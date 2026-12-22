@@ -362,6 +362,8 @@ def safe_eval_formula(expr, cell_values, _depth=0):
         result = evaluate(ast.parse(expression, mode="eval"))
         if result is None: return "0"
         if isinstance(result, bool): return "TRUE" if result else "FALSE"
+        # Excel displays integral numeric results without a trailing .0.
+        if isinstance(result, float) and result.is_integer(): return str(int(result))
         return str(result)
     except ZeroDivisionError:
         return "#DIV/0!"
