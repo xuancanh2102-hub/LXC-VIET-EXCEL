@@ -452,6 +452,79 @@ def safe_eval_formula(expr, cell_values, _depth=0):
                 if k < 1 or k > len(nums): raise ValueError(name + " k")
                 ordered = sorted(nums, reverse=(name == "LARGE"))
                 return ordered[k-1]
+            if name in ("VAR", "STDEV", "VARP", "STDEVP"):
+                import statistics
+                sample = name in ("VAR", "STDEV")
+                if len(nums) < (2 if sample else 1): raise ValueError(name + " sample")
+                variance = statistics.variance(nums) if sample else statistics.pvariance(nums)
+                return variance ** 0.5 if name.startswith("STDEV") else variance
+            if name == "SUMPRODUCT":
+                if not args: raise ValueError("SUMPRODUCT arguments")
+                arrays = [list(flatten([arg])) for arg in args]
+                size = min(len(values) for values in arrays)
+                total = 0.0
+                for index in range(size):
+                    product = 1.0
+                    for values in arrays:
+                        value = values[index]
+                        product *= 0.0 if value in (None, "") else numeric(value)
+                    total += product
+                return total
+            if name in ("DATE", "TIME", "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TODAY", "NOW", "WEEKDAY"):
+                import datetime as _dt
+                def date_serial(date_value):
+                    if isinstance(date_value, _dt.datetime):
+                        moment = date_value
+                    elif isinstance(date_value, _dt.date):
+                        moment = _dt.datetime.combine(date_value, _dt.time())
+                    elif isinstance(date_value, (int, float, Decimal)) and not isinstance(date_value, bool):
+                        moment = _dt.datetime(1899, 12, 30) + _dt.timedelta(days=float(date_value))
+                    else:
+                        text_value = str(date_value)
+                        moment = None
+                        for date_format in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d"):
+                            try:
+                                moment = _dt.datetime.strptime(text_value, date_format)
+                                break
+                            except ValueError:
+                                pass
+                        if moment is None: raise ValueError("Invalid date")
+                    return moment
+                if name == "DATE":
+                    if len(args) != 3: raise ValueError("DATE arguments")
+                    year, month, day = [int(numeric(x)) for x in args]
+                    if 0 <= year <= 1899: year += 1900
+                    month_index = year * 12 + month - 1
+                    normalized_year, normalized_month = divmod(month_index, 12)
+                    date_value = _dt.date(normalized_year, normalized_month + 1, 1) + _dt.timedelta(days=day-1)
+                    return (date_value - _dt.date(1899, 12, 30)).days
+                if name == "TIME":
+                    if len(args) != 3: raise ValueError("TIME arguments")
+                    hour, minute, second = [int(numeric(x)) for x in args]
+                    return ((hour*3600 + minute*60 + second) % 86400) / 86400
+                if name == "TODAY":
+                    if args: raise ValueError("TODAY arguments")
+                    today = _dt.date.today()
+                    return (today - _dt.date(1899, 12, 30)).days
+                if name == "NOW":
+                    if args: raise ValueError("NOW arguments")
+                    current = _dt.datetime.now()
+                    return (current - _dt.datetime(1899, 12, 30)).total_seconds() / 86400
+                if name in ("YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "WEEKDAY"):
+                    if len(args) not in (1, 2) or (name != "WEEKDAY" and len(args) != 1):
+                        raise ValueError(name + " arguments")
+                    moment = date_serial(args[0])
+                    if name == "YEAR": return moment.year
+                    if name == "MONTH": return moment.month
+                    if name == "DAY": return moment.day
+                    if name == "HOUR": return moment.hour
+                    if name == "MINUTE": return moment.minute
+                    if name == "SECOND": return moment.second
+                    return_type = int(numeric(args[1])) if len(args) == 2 else 1
+                    if return_type == 1: return (moment.weekday() + 1) % 7 + 1
+                    if return_type == 2: return moment.weekday() + 1
+                    if return_type == 3: return moment.weekday()
+                    raise ValueError("WEEKDAY return_type")
             raise NameError(name)
         raise NameError("unsupported expression")
 
