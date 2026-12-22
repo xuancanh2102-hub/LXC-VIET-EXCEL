@@ -134,10 +134,8 @@ class FormulaInteroperabilityTests(unittest.TestCase):
             result.close()
             self.assertEqual(
                 differences, [],
-                "LXC formula results differ from independent Calc results:
-" +
-                "
-".join(map(str, differences))
+                "LXC formula results differ from independent Calc results:\n" +
+                "\n".join(map(str, differences))
             )
 
 
