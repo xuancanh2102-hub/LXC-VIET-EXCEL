@@ -18,6 +18,7 @@ once(
     "        self._calc_poll_id=None\n        self._build_menu()",
     """        self._calc_poll_id=None
         self.ai_api_key=None
+        self.ai_data_consent=False
         self._ai_window=None
         self._ai_log=None
         self._ai_prompt=None
@@ -111,6 +112,16 @@ methods = r'''    def open_ai_assistant(self):
         prompt = self._ai_prompt.get("1.0", "end").strip() if self._ai_prompt else ""
         if not prompt:
             return
+        if not self.ai_data_consent:
+            approved = messagebox.askyesno(
+                "Chia sẻ dữ liệu với AI",
+                "Khi gửi câu hỏi, LXC sẽ gửi nội dung tối đa 40 dòng × 12 cột "
+                "của trang tính hiện tại cùng ô đang chọn đến OpenAI để phân tích. "
+                "Không gửi nếu bảng có dữ liệu mật. Bạn đồng ý chứ?",
+                parent=self._ai_window)
+            if not approved:
+                return
+            self.ai_data_consent = True
         context = self._ai_context()
         self._ai_prompt.delete("1.0", "end")
         self._ai_append("Bạn", prompt)
