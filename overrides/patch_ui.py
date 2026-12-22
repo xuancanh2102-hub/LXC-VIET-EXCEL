@@ -17,24 +17,11 @@ def replace_method(name, next_name, body):
 
 once('APP_VERSION = "0.3.1"', 'APP_VERSION = "0.3.2"', "version")
 once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
-once('''        self.root.configure(bg="#eef2f7")
-        style.configure("TFrame", background="#eef2f7")
-        style.configure("Toolbar.TFrame", background="#ffffff")
-        style.configure("TLabel", background="#eef2f7", foreground="#243247", font=("Segoe UI", 9))
-        style.configure("TButton", font=("Segoe UI", 9), padding=(10, 6),
-                        background="#ffffff", foreground="#243247", borderwidth=1)
-        style.map("TButton", background=[("active", "#e7f4ec"), ("pressed", "#d6ecdf")],
-                  foreground=[("active", "#126b3a")])
-        style.configure("Treeview", background="#ffffff", fieldbackground="#ffffff",
-                        foreground="#1f2937", rowheight=27, font=("Segoe UI", 9),
-                        bordercolor="#d8e0e9", borderwidth=1)
-        style.configure("Treeview.Heading", background="#e8eef5", foreground="#26364a",
-                        font=("Segoe UI", 9, "bold"), padding=(5, 7), relief="flat")
-        style.map("Treeview", background=[("selected", "#d9f0e2")],
-                  foreground=[("selected", "#14532d")])
-        style.configure("Horizontal.TScrollbar", background="#e8eef5")
-        style.configure("Vertical.TScrollbar", background="#e8eef5")''',
+once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill="x")''',
 '''        # Match the supplied demo: classic grey desktop chrome and a white sheet.
+        style = ttk.Style(self.root)
+        try: style.theme_use("clam")
+        except tk.TclError: pass
         self.root.configure(bg="#d9d9d9")
         style.configure("TFrame", background="#d9d9d9")
         style.configure("Toolbar.TFrame", background="#d9d9d9")
@@ -50,8 +37,10 @@ once('''        self.root.configure(bg="#eef2f7")
         style.map("Treeview", background=[("selected", "#c8dcf2")],
                   foreground=[("selected", "#111111")])
         style.configure("Horizontal.TScrollbar", background="#d6d6d6")
-        style.configure("Vertical.TScrollbar", background="#d6d6d6")''',
+        style.configure("Vertical.TScrollbar", background="#d6d6d6")
+        self.top=ttk.Frame(self.root,style="Toolbar.TFrame",padding=(8,6)); self.top.pack(fill="x")''',
 "demo appearance")
+
 once('''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
                         ("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("add_sheet",self.add_sheet)]:''',
 '''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
