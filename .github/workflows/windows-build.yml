@@ -40,6 +40,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_file_compatibility.py') (Join-Path $project 'tests/test_file_compatibility.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_stress_compatibility.py') (Join-Path $project 'tests/test_stress_compatibility.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_stress_thousands.py') (Join-Path $project 'tests/test_stress_thousands.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_experience.py') (Join-Path $project 'patch_experience.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_plus.py') (Join-Path $project 'patch_ribbon_plus.py') -Force
           Push-Location $project
@@ -99,7 +100,11 @@ jobs:
             if ($soffice) { $officeDir = $soffice.DirectoryName }
           }
           if (!$officeDir) { throw 'LibreOffice installed but soffice.exe was not found; interoperability tests must not be skipped.' }
-          "$officeDir" | Out-File -FilePath $env:GITHUB_PATH -Append
+          $pythonDir = $env:pythonLocation
+          if (!(Test-Path (Join-Path $pythonDir 'python.exe'))) { throw "CPython not found at $pythonDir" }
+          # Keep the application interpreter ahead of LibreOffice's bundled Python.
+          $env:PATH = "$pythonDir;$officeDir;$env:PATH"
+          "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           & (Join-Path $officeDir 'soffice.exe') --version
 
       - name: Run automated unit, stress and cross-suite tests
@@ -207,7 +212,7 @@ jobs:
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.5.0-Source-Audit
+          name: LXC-VIET-EXCEL-0.5.1-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -217,7 +222,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.0
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.1
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
