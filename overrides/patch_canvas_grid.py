@@ -152,7 +152,7 @@ def _lxc_grid_paste(self,event=None):
 import ast
 patch_source = Path(__file__).read_text(encoding="utf-8")
 helper_start = patch_source.rindex("\ndef _lxc_grid_cell_text")
-assign_start = patch_source.rindex("\nSpreadsheetApp._lxc_grid_cell_text")
+assign_start = patch_source.index("\n# Inject the helpers into app.py;")
 runtime_helpers = patch_source[helper_start:assign_start]
 runtime_assignments = r"""
 SpreadsheetApp._lxc_grid_cell_text=_lxc_grid_cell_text
