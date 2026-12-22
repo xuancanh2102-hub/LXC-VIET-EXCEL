@@ -24,6 +24,10 @@ jobs:
           $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
           if (!(Test-Path (Join-Path $project 'app.py'))) { throw "app.py not found in $project" }
           Copy-Item (Join-Path $PWD 'overrides/installer.iss') (Join-Path $project 'installer.iss') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ui.py') (Join-Path $project 'patch_ui.py') -Force
+          Push-Location $project
+          python patch_ui.py
+          Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Set up Python 3.11 x64
