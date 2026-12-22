@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.4.8
+# LXC VIET EXCEL 0.4.9
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -24,10 +24,10 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.8**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.9**.
 
 
-## Bản 0.4.8 — phạm vi tương thích đã kiểm tra
+## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
 - Lưới nội bộ dùng giới hạn tọa độ Excel XFD / 1.048.576 hàng; chỉ vẽ vùng đang nhìn để tránh tạo hàng triệu widget.
 - Mở/lưu XLSX, mở/lưu XLSM bằng chế độ giữ VBA của openpyxl (giữ mã VBA dạng nhị phân, không chỉnh sửa hoặc chạy macro); XLS vẫn là luồng dữ liệu giá trị, không cam kết giữ định dạng/công thức.
 - CSV đọc UTF-8, UTF-16 và Windows-1258/1252; tự nhận diện dấu phân cách dấu phẩy, chấm phẩy, tab hoặc pipe. CSV chỉ lưu trang hiện hành.
@@ -36,7 +36,7 @@ GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, kh�
 - Kiểm thử tương thích tạo workbook thật và mở/lưu qua phương thức của LXC, kiểm tra nhiều trang tính, công thức, kiểu chữ/màu, ô gộp, Freeze Panes, AutoFilter, Data Validation, Conditional Formatting, Table, Chart, hyperlink, comment, CSV, XLS, XLSM container và LXCVE.
 
 
-## Bản 0.4.8 — giao diện và trải nghiệm nâng cấp
+## Bản 0.4.9 — giao diện và trải nghiệm nâng cấp
 - Bộ chọn ngôn ngữ có cờ Việt Nam, Vương quốc Anh và Trung Quốc được vẽ bằng vector, màu sắc và trạng thái đang chọn rõ ràng; bố cục tự canh theo chiều rộng banner.
 - Bổ sung thanh lệnh nhanh cho tạo/mở/lưu, Undo/Redo, định dạng chữ, căn lề, tiền tệ, phần trăm, màu ô, tự tính tổng và xuất PDF.
 - Lưới vẽ theo vùng đang nhìn, hỗ trợ zoom, chọn vùng kéo chuột, sao chép/cắt/dán vùng TSV, phím Tab và Enter, hiển thị kiểu chữ/màu nền/căn lề/định dạng số/ô gộp cơ bản, và menu chuột phải cho trang tính.

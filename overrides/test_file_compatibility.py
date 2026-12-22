@@ -298,6 +298,46 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
         ws["A2"].number_format="0.00%"
         self.assertEqual(app._lxc_cell_display_v048(instance,ws["A2"]),"25.00%")
 
+
+    def test_blank_cells_are_not_counted_as_numbers_in_display(self):
+        instance=make_app()
+        ws=instance.wb.active
+        ws["A1"]=2
+        ws["A2"]="text"
+        ws["A3"]=None
+        self.assertEqual(float(instance._display_value("=COUNT(A1:A3)")),1.0)
+        self.assertEqual(float(instance._display_value("=COUNTA(A1:A3)")),2.0)
+
+    def test_chart_insertion_and_data_tools(self):
+        instance=make_app()
+        ws=instance.wb.active
+        ws.append(["Item","Amount"])
+        ws.append(["Glass",10])
+        ws.append(["Machine",20])
+        instance._lxc_selection_range_v048=(1,1,3,2)
+        app._lxc_insert_chart_v049(instance)
+        self.assertEqual(len(ws._charts),1)
+        app._lxc_apply_autofilter_v049(instance)
+        self.assertEqual(ws.auto_filter.ref,"A1:B3")
+        app._lxc_clear_autofilter_v049(instance)
+        self.assertIsNone(ws.auto_filter.ref)
+
+    def test_sort_and_remove_duplicates_on_selected_range(self):
+        instance=make_app()
+        ws=instance.wb.active
+        ws.append(["Name","Value"])
+        ws.append(["Beta",2])
+        ws.append(["Alpha",1])
+        ws.append(["Beta",2])
+        instance._lxc_selection_range_v048=(2,1,4,2)
+        app._lxc_sort_selection_v049(instance,False)
+        self.assertEqual(ws["A2"].value,"Alpha")
+        self.assertEqual(ws["A3"].value,"Beta")
+        app._lxc_remove_duplicates_v049(instance)
+        self.assertEqual(ws["A2"].value,"Alpha")
+        self.assertEqual(ws["A3"].value,"Beta")
+        self.assertIsNone(ws["A4"].value)
+
     def test_invalid_or_unsupported_file_does_not_crash_app(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad.bin"
