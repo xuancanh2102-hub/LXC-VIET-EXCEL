@@ -44,6 +44,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_stress_thousands.py') (Join-Path $project 'tests/test_stress_thousands.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_experience.py') (Join-Path $project 'patch_experience.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_plus.py') (Join-Path $project 'patch_ribbon_plus.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_toolbar_audit.py') (Join-Path $project 'patch_toolbar_audit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_visual_refresh.py') (Join-Path $project 'patch_visual_refresh.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_collapsible_workspace.py') (Join-Path $project 'patch_collapsible_workspace.py') -Force
           Push-Location $project
@@ -67,13 +68,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Professional UI and worksheet experience patch failed.' }
           python patch_ribbon_plus.py
           if ($LASTEXITCODE -ne 0) { throw 'Dynamic Ribbon and data tools patch failed.' }
+          python patch_toolbar_audit.py
+          if ($LASTEXITCODE -ne 0) { throw 'Toolbar functionality audit patch failed.' }
           python patch_visual_refresh.py
           if ($LASTEXITCODE -ne 0) { throw 'Modern visual refresh patch failed.' }
           python patch_collapsible_workspace.py
           if ($LASTEXITCODE -ne 0) { throw 'Collapsible workspace patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_visual_refresh.py patch_collapsible_workspace.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_tests.py compatibility_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
