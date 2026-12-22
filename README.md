@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.4.9
+# LXC VIET EXCEL 0.5.0
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -24,7 +24,7 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.9**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.0**.
 
 
 ## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
@@ -50,3 +50,19 @@ GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, kh�
 - Find chuyển tới kết quả đầu tiên; Replace mới ghi thay đổi và tạo trạng thái Undo.
 - Khi hiển thị công thức COUNT/COUNTA, ô trống được giữ là rỗng thay vì biến thành số 0.
 - Giới hạn vẫn còn: chưa có PivotTable/Power Query/macro VBA thực thi, chưa hỗ trợ tất cả hàm Excel, chưa có lọc dữ liệu tương tác ngay trong lưới và chưa bảo đảm giữ các extension độc quyền hoặc tính năng cộng tác của Excel.
+
+
+## Bản 0.5.0 — kiểm thử hồi quy và tương thích liên phần mềm
+- Bổ sung 435 ca công thức độc lập, 20 ca mở/lưu XLSX với nhiều trang tính, định dạng, ô gộp, Data Validation, Freeze Panes và AutoFilter, cùng 16 ca CSV theo bốn dấu phân cách và bốn bảng mã.
+- CI cài LibreOffice riêng trong máy kiểm thử để chạy các bài chuyển đổi XLSX/ODS. Đây chỉ là công cụ kiểm thử tương thích; bộ cài và ứng dụng LXC không yêu cầu LibreOffice.
+- Ribbon được tinh chỉnh màu nền, màu chữ, khoảng đệm, cỡ chữ và trạng thái hover để đồng bộ giao diện hiện đại hơn.
+- Tổng số ca stress mới: 471; toàn bộ suite sẽ lớn hơn 500 ca sau khi gộp các bài kiểm thử nền hiện có. Kết quả cuối cùng phải căn cứ vào log Windows build; nếu bài tích hợp không chạy hoặc bị skip thì không xem là đạt.
+
+## Ma trận tương thích — giới hạn phải công khai
+- XLSX: kiểm thử mở/lưu và giữ một tập hợp tính năng phổ biến; không bảo đảm giữ mọi định dạng, đối tượng nhúng, add-in, external connection, Power Pivot, Data Model hay extension riêng của Microsoft.
+- XLSM: đường dẫn mã hỗ trợ keep_vba, nhưng vẫn cần tệp thật có vbaProject.bin để xác minh bảo toàn macro; LXC không chạy macro VBA.
+- XLS: chỉ là nhập/xuất dữ liệu giá trị qua thư viện hỗ trợ định dạng cũ; không tương đương bảo toàn đầy đủ công thức, style, biểu đồ và đối tượng trong Excel 97–2003.
+- ODS: kiểm tra vòng chuyển đổi qua LibreOffice trong CI; đây không phải bảo đảm mọi tính năng Excel chuyển nguyên vẹn qua ODS.
+- CSV: dữ liệu văn bản dạng phẳng; không thể chứa công thức, nhiều sheet, định dạng, biểu đồ hay macro.
+- Microsoft Excel, LibreOffice, OnlyOffice và Google Sheets có cách diễn giải và hỗ trợ tính năng khác nhau. Một bộ test hữu hạn không thể chứng minh tương thích 100% với mọi phiên bản và mọi phần mở rộng; cần kiểm tra thêm bằng các workbook thực tế, đã ẩn dữ liệu nhạy cảm.
+- Các tính năng chưa đạt tương đương Excel đầy đủ gồm: toàn bộ thư viện hàm và tính toán tự động đầy đủ, PivotTable/PivotChart tương tác, Power Query, slicer, Data Model/Power Pivot, VBA execution, đồng tác giả thời gian thực, add-in Excel, biểu đồ xem trực tiếp trong lưới và các bộ lọc tương tác hoàn chỉnh.
