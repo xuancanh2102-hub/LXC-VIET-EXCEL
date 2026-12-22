@@ -82,26 +82,36 @@ def _lxc_format_cell_054(self,kind,value=None):
     return _lxc_format_range_054(self,kind,value)
 
 def _lxc_grid_begin_edit_054(self,event=None):
-    # Double-click edits the already selected cell; it must not re-hit-test or
-    # change the active worksheet while the editor is being created.
+    # Each editor owns one fixed cell. A stale FocusOut must not affect a new editor.
     try:
-        editor=getattr(self,"_grid_editor",None)
-        if editor is not None and editor.winfo_exists():
-            return "break"
+        current=getattr(self,"_grid_editor",None)
+        if current is not None and current.winfo_exists():
+            editor_cell=getattr(self,"_lxc_editor_cell_054",self.selected_cell)
+            if editor_cell==self.selected_cell:
+                return "break"
+            _lxc_grid_finish_edit_054(self,True,current)
         cw,rh,rowhead,colhead=self._lxc_grid_metrics_v048()
         cell=self._sheet()[self.selected_cell]
+        target=self.selected_cell
         x=rowhead+(cell.column-1)*cw-self.grid_canvas.canvasx(0)
         y=colhead+(cell.row-1)*rh-self.grid_canvas.canvasy(0)
-        editor=__import__("tkinter").Entry(self.grid_canvas,font=(cell.font.name or "Segoe UI",max(8,int((cell.font.sz or 10)*getattr(self,"_zoom_percent",100)/100))),bd=1,relief="solid")
+        editor=__import__("tkinter").Entry(
+            self.grid_canvas,
+            font=(cell.font.name or "Segoe UI",
+                  max(8,int((cell.font.sz or 10)*getattr(self,"_zoom_percent",100)/100))),
+            bd=1,relief="solid")
         self._grid_editor=editor
+        self._lxc_editor_cell_054=target
         self._lxc_editor_finishing_054=False
         editor.insert(0,"" if cell.value is None else str(cell.value))
-        self.grid_canvas.create_window(x+cw/2,y+rh/2,window=editor,width=max(40,cw-2),height=max(18,rh-2))
+        self.grid_canvas.create_window(x+cw/2,y+rh/2,window=editor,
+                                       width=max(40,cw-2),height=max(18,rh-2))
         editor.focus_set()
         editor.selection_range(0,"end")
-        editor.bind("<Return>",lambda e:_lxc_grid_finish_edit_054(self,True))
-        editor.bind("<Escape>",lambda e:_lxc_grid_finish_edit_054(self,False))
-        editor.bind("<FocusOut>",lambda e:self.root.after_idle(lambda:_lxc_grid_finish_edit_054(self,True)))
+        editor.bind("<Return>",lambda e,owner=editor:_lxc_grid_finish_edit_054(self,True,owner))
+        editor.bind("<Escape>",lambda e,owner=editor:_lxc_grid_finish_edit_054(self,False,owner))
+        editor.bind("<FocusOut>",lambda e,owner=editor:
+            self.root.after_idle(lambda:_lxc_grid_finish_edit_054(self,True,owner)))
     except Exception as exc:
         try:
             from tkinter import messagebox
@@ -109,25 +119,28 @@ def _lxc_grid_begin_edit_054(self,event=None):
         except Exception: pass
     return "break"
 
-def _lxc_grid_finish_edit_054(self,save=True):
+def _lxc_grid_finish_edit_054(self,save=True,expected_editor=None):
     if getattr(self,"_lxc_editor_finishing_054",False): return "break"
     editor=getattr(self,"_grid_editor",None)
-    if editor is None:
+    if editor is None or (expected_editor is not None and editor is not expected_editor):
         return "break"
     try:
         if not editor.winfo_exists(): return "break"
         self._lxc_editor_finishing_054=True
+        target=getattr(self,"_lxc_editor_cell_054",self.selected_cell)
         if save:
-            from app import parse_cell_value
             value=editor.get()
-            cell=self._sheet()[self.selected_cell]
-            if cell.value != parse_cell_value(value):
+            cell=self._sheet()[target]
+            parsed=parse_cell_value(value)
+            if cell.value != parsed:
                 self._lxc_history_push()
-                cell.value=parse_cell_value(value)
+                cell.value=parsed
                 self._dirty=True
+            if target==self.selected_cell:
                 self.formula_var.set(value)
         editor.destroy()
         self._grid_editor=None
+        self._lxc_editor_cell_054=None
         self._lxc_grid_draw_v048()
     finally:
         self._lxc_editor_finishing_054=False
