@@ -195,6 +195,7 @@ startup_diag = r'''
 def _lxc_startup_diag(message):
     try:
         import tempfile, datetime, traceback
+        from pathlib import Path
         path = Path(tempfile.gettempdir()) / "LXC_VIET_EXCEL_startup.log"
         with path.open("a", encoding="utf-8") as stream:
             stream.write(datetime.datetime.now().isoformat() + " " + str(message) + "\\n")
