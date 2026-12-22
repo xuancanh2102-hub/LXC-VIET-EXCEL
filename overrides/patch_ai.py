@@ -95,7 +95,21 @@ methods = r'''    def _external_app_path(self, key):
         self._launch_external_app("autocad", "AutoCAD 2007")
 
     def launch_libreoffice(self):
-        self._launch_external_app("libreoffice", "LibreOffice Calc")
+        path = self._external_app_path("libreoffice")
+        if not path:
+            return
+        try:
+            # Hand the current workbook to Calc as a normal separate application.
+            # Saved XLSX files are opened in place; other formats use a safe XLSX copy.
+            target = self._handoff_path_for_calc()
+            subprocess.Popen([path, target], cwd=os.path.dirname(path) or None)
+            if self.path and Path(self.path).suffix.lower() in (".xlsx", ".xlsm"):
+                self.status.config(text="Đã mở tệp hiện tại bằng LibreOffice Calc.")
+            else:
+                self.status.config(text="Đã mở bản XLSX tạm trong Calc; dùng Save As trong Calc để lưu bản hoàn chỉnh.")
+        except Exception as exc:
+            from tkinter import messagebox
+            messagebox.showerror("LibreOffice Calc", f"Không mở được bảng tính bằng Calc: {exc}", parent=self.root)
 
     def open_ai_assistant(self):
         if self._ai_panel is not None and self._ai_panel.winfo_exists():
