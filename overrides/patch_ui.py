@@ -1,4 +1,4 @@
-from pathlib import Path
+from pathlib import Path\nimport re
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
@@ -15,7 +15,10 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-once('APP_VERSION = "0.3.4"', 'APP_VERSION = "0.3.5"', "version")
+version_match = re.subn(r'^APP_VERSION\\s*=\\s*["\\'][^"\\']+["\\']', 'APP_VERSION = "0.3.5"', s, count=1, flags=re.M)
+if version_match[1] != 1:
+    raise SystemExit("Could not update APP_VERSION")
+s = version_match[0]
 once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
 once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill="x")''',
 '''        # Match the supplied demo: classic grey desktop chrome and a white sheet.
@@ -38,7 +41,20 @@ once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill=
                   foreground=[("selected", "#111111")])
         style.configure("Horizontal.TScrollbar", background="#d6d6d6")
         style.configure("Vertical.TScrollbar", background="#d6d6d6")
-        self.top=ttk.Frame(self.root,style="Toolbar.TFrame",padding=(8,6)); self.top.pack(fill="x")''',
+        self.top=ttk.Frame(self.root,style="Toolbar.TFrame",padding=(8,4)); self.top.pack(fill="x")
+        # Official LXC logo shared with the Windows executable and installer.
+        try:
+            logo_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+            logo_path = logo_root / "assets" / "lxc-icon.png"
+            self._brand_logo = tk.PhotoImage(file=str(logo_path))
+            factor = max(1, (self._brand_logo.width() + 47) // 48)
+            if factor > 1:
+                self._brand_logo = self._brand_logo.subsample(factor, factor)
+            ttk.Label(self.top, image=self._brand_logo, background="#d9d9d9").pack(side="left", padx=(0,7))
+            ttk.Label(self.top, text="LXC VIET EXCEL", background="#d9d9d9",
+                      font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0,10))
+        except Exception:
+            self._brand_logo = None''',
 "demo appearance")
 
 once('''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
