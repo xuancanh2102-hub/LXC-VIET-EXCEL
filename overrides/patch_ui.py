@@ -61,8 +61,21 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
             tk.Button(side,text=f" {sym}   {label}",anchor="w",command=cmd,bg="#d4e8f8" if label=="Trang chủ" else "#e2effa",fg="#174a78",activebackground="#c5e1f5",relief="flat",bd=0,font=("Segoe UI",10,"bold"),padx=13,pady=10,cursor="hand2").pack(fill="x",padx=8,pady=2)
         tk.Frame(side,bg="#c7dced",height=1).pack(fill="x",padx=12,pady=14)
         tk.Label(side,text="TÍNH NĂNG",bg="#e2effa",fg="#47759c",font=("Segoe UI",9,"bold")).pack(anchor="w",padx=15,pady=(0,7))
-        for x in ["✓  Bộ máy bảng tính LXC","✓  Tệp XLSX / CSV","✓  Hoạt động offline"]:
-            tk.Label(side,text=x,bg="#e2effa",fg="#26754b",font=("Segoe UI",9),anchor="w").pack(fill="x",padx=13,pady=4)
+        for label, command in [
+            ("✦  CAD AI", self.open_cad_ai),
+            ("▣  Mở bản vẽ DWG", self.open_cad_drawing),
+            ("◈  Trợ lý AI", self.open_ai_assistant),
+            ("⌁  AutoCAD 2007", self.launch_autocad),
+        ]:
+            tk.Button(side,text=label,command=command,anchor="w",bg="#d6e9f8",
+                      fg="#174a78",activebackground="#c1def4",relief="flat",bd=0,
+                      font=("Segoe UI",9,"bold"),padx=12,pady=8,
+                      cursor="hand2").pack(fill="x",padx=8,pady=2)
+        tk.Label(side,text="BẢNG TÍNH NỘI BỘ",bg="#e2effa",fg="#47759c",
+                 font=("Segoe UI",8,"bold")).pack(anchor="w",padx=13,pady=(12,4))
+        for x in ["✓  Lưới ô có hàng / cột","✓  Tệp XLSX / CSV","✓  Làm việc offline"]:
+            tk.Label(side,text=x,bg="#e2effa",fg="#26754b",
+                     font=("Segoe UI",8),anchor="w").pack(fill="x",padx=13,pady=3)
         tk.Label(side,text="© 2026 LXC VIET EXCEL",bg="#e2effa",fg="#66839b",font=("Segoe UI",8)).pack(side="bottom",pady=12)
 
         main=tk.Frame(body,bg="white"); main.pack(side="left",fill="both",expand=True,padx=(8,0),pady=8)
@@ -78,9 +91,10 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         "Chèn":[("＋","Thêm trang",self.add_sheet),("ƒx","Hàm",lambda:self.formula_entry.focus_set())],
         "Định dạng":[("B","Đậm",lambda:self.format_cell("bold")),("I","Nghiêng",lambda:self.format_cell("italic")),("A","Màu chữ",lambda:self.format_cell("font_color")),("▰","Màu nền",lambda:self.format_cell("fill_color"))],
         "Dữ liệu":[("⌕","Tìm kiếm",self.find_replace),("⇄","Thay thế",lambda:self.find_replace(True))],
-        "Công cụ":[("▦","Mở Calc",self.launch_libreoffice),("CAD","AutoCAD 2007",self.launch_autocad),("AI","Trợ lý AI",self.open_ai_assistant)],
+        "CAD & AI":[("CAD","AutoCAD 2007",self.launch_autocad),("AI","Trợ lý AI",self.open_ai_assistant)],
         "Cửa sổ":[("▤","Trang tính",lambda:self.status.config(text="Chọn trang tính ở thanh dưới"))],
         "Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]}
+        groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.formula_entry.focus_set())]
         for tab,items in groups.items():
             for ico,label,cmd in items:
                 tk.Button(self.ribbon_pages[tab],text=f"{ico}\\n{label}",command=cmd,bg="#f4f8fc",fg="#24577f",activebackground="#dceeff",relief="flat",bd=0,font=("Segoe UI",9),width=10,height=3,cursor="hand2").pack(side="left",padx=3,pady=3)

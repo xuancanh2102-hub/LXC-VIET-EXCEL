@@ -161,6 +161,41 @@ methods = r'''    def _external_app_path(self, key):
             "Dùng Gemini API qua gói miễn phí nếu tài khoản được cấp hạn mức. "
             "Cần Internet khi hỏi AI; LXC vẫn làm việc offline bình thường.")
     
+    def open_cad_drawing(self):
+        from tkinter import filedialog
+        drawing = filedialog.askopenfilename(
+            parent=self.root, title="Mở bản vẽ CAD",
+            filetypes=[("Bản vẽ AutoCAD", "*.dwg *.dxf"),
+                       ("Tất cả tệp", "*.*")])
+        if not drawing:
+            return
+        executable = self._external_app_path("autocad")
+        if not executable:
+            return
+        try:
+            subprocess.Popen([executable, drawing],
+                             cwd=os.path.dirname(executable) or None)
+            self.status.config(text="Đã gửi bản vẽ cho AutoCAD 2007: " + os.path.basename(drawing))
+        except Exception as exc:
+            messagebox.showerror("AutoCAD 2007", "Không mở được bản vẽ: " + str(exc),
+                                 parent=self.root)
+
+    def open_cad_ai(self):
+        self._ai_mode = "cad"
+        self.open_ai_assistant()
+        if self._ai_prompt is not None:
+            self._ai_prompt.delete("1.0", "end")
+            self._ai_prompt.insert("1.0",
+                "Tôi cần hỗ trợ CAD. Hãy hỏi thông số còn thiếu rồi tạo quy trình, "
+                "lệnh hoặc AutoLISP tương thích AutoCAD 2007. Không tự chạy lệnh "
+                "phá huỷ bản vẽ. Mục tiêu của tôi là: ")
+        self._ai_append("CAD AI",
+            "Chế độ CAD AI đã bật. Có thể yêu cầu tạo AutoLISP, giải thích lệnh, "
+            "tính kích thước hoặc hướng dẫn thao tác AutoCAD 2007. "
+            "Hiện tại chưa đọc trực tiếp hình học bên trong DWG; hãy mô tả chi tiết "
+            "hoặc cung cấp thông số cần xử lý.")
+        self.status.config(text="CAD AI — sẵn sàng hỗ trợ AutoCAD 2007")
+
     def _ai_append(self, speaker, message):
         if self._ai_log is None:
             return
@@ -229,13 +264,23 @@ methods = r'''    def _external_app_path(self, key):
 
         def worker():
             try:
-                system = (
-                    "Bạn là trợ lý chuyên gia bảng tính trong LXC VIET EXCEL. "
-                    "Trả lời bằng tiếng Việt, ngắn gọn, chỉ rõ ô/công thức gây lỗi nếu có. "
-                    "Phân biệt điều đã xác minh và điều suy đoán. Đề xuất từng bước sửa, "
-                    "không tự ý sửa hoặc tuyên bố đã sửa dữ liệu. Nếu thiếu dữ liệu, "
-                    "hỏi lại đúng một câu."
-                )
+                if getattr(self, "_ai_mode", "spreadsheet") == "cad":
+                    system = (
+                        "Bạn là LXC CAD AI, trợ lý CAD cho AutoCAD 2007. "
+                        "Trả lời tiếng Việt. Hỗ trợ bản vẽ kỹ thuật, kích thước, quy trình "
+                        "và AutoLISP tương thích AutoCAD 2007; kiểm tra cú pháp và nêu rõ "
+                        "đơn vị, giả định. Không bịa khả năng đọc DWG trực tiếp. "
+                        "Không đề xuất chạy lệnh phá huỷ dữ liệu khi chưa có bản sao lưu. "
+                        "Khi viết mã, cung cấp mã đầy đủ và cách chạy an toàn."
+                    )
+                else:
+                    system = (
+                        "Bạn là trợ lý chuyên gia bảng tính trong LXC VIET EXCEL. "
+                        "Trả lời bằng tiếng Việt, ngắn gọn, chỉ rõ ô/công thức gây lỗi nếu có. "
+                        "Phân biệt điều đã xác minh và điều suy đoán. Đề xuất từng bước sửa, "
+                        "không tự ý sửa hoặc tuyên bố đã sửa dữ liệu. Nếu thiếu dữ liệu, "
+                        "hỏi lại đúng một câu."
+                    )
                 user_text = (
                     "Ngữ cảnh bảng tính (JSON):\n" +
                     json.dumps(context, ensure_ascii=False, default=str) +

@@ -3,9 +3,9 @@ import re
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
-s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.1"', s, count=1, flags=re.M)
+s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.2"', s, count=1, flags=re.M)
 if n != 1:
-    raise SystemExit("Cannot bump app version to 0.4.1")
+    raise SystemExit("Cannot bump app version to 0.4.2")
 
 anchor = '        self.banner.bind("<Configure>",self._paint_banner)\n'
 insert = '''        self.banner.bind("<Configure>",self._paint_banner)
@@ -34,7 +34,7 @@ if anchor not in s:
 s = s.replace(anchor, insert, 1)
 
 old = 'for name in ["Tệp","Chỉnh sửa","Xem","Chèn","Định dạng","Dữ liệu","Công cụ","Cửa sổ","Trợ giúp"]:'
-new = 'for name in ["Tệp","Trang đầu","Chèn","Bố trí trang","Công thức","Dữ liệu","Xem","Trợ giúp"]:'
+new = 'for name in ["Tệp","Trang đầu","Chèn","Bố trí trang","Công thức","Dữ liệu","CAD & AI","Xem","Trợ giúp"]:'
 if old not in s:
     raise SystemExit("Ribbon tab anchor missing")
 s = s.replace(old, new, 1)
@@ -68,4 +68,4 @@ if old not in s:
 s = s.replace(old, new, 1)
 
 p.write_text(s, encoding="utf-8")
-print("LXC 0.4.1 Excel-style title/QAT/ribbon/formula-bar patch applied")
+print("LXC 0.4.2 Excel-style title/QAT/ribbon/formula-bar patch applied")
