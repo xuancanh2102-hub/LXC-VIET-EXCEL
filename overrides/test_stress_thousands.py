@@ -323,8 +323,8 @@ for _n in range(1, 51):
     _register_undo_test(_n)
 
 
-TOTAL_NEW_CASES = FORMULA_CASES + CSV_CASES + XLSX_CASES + 250 + 50
-if TOTAL_NEW_CASES != 2550:
+TOTAL_NEW_CASES = FORMULA_CASES + CSV_CASES + XLSX_CASES + 250 + 50 + 11
+if TOTAL_NEW_CASES != 2561:
     raise RuntimeError(f"Unexpected generated stress-test count: {TOTAL_NEW_CASES}")
 
 
