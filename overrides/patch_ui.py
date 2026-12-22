@@ -16,6 +16,7 @@ def replace_method(name, next_name, body):
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
 once('APP_VERSION = "0.3.1"', 'APP_VERSION = "0.3.2"', "version")
+once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
 once('''        self.root.configure(bg="#eef2f7")
         style.configure("TFrame", background="#eef2f7")
         style.configure("Toolbar.TFrame", background="#ffffff")
