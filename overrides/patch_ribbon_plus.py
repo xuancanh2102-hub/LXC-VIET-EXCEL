@@ -259,8 +259,8 @@ runtime=helpers+"\n"+assignments
 entry=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
 if not entry: raise SystemExit("Cannot find module startup guard for Ribbon patch")
 s=s[:entry.start()]+runtime+"\n\n"+s[entry.start():]
-s, version_count = re.subn(r"(?m)^APP_VERSION\s*=\s*['\"][^'\"]+['\"]", 'APP_VERSION = "0.5.0"', s, count=1)
+s, version_count = re.subn(r"(?m)^APP_VERSION\s*=\s*['\"][^'\"]+['\"]", 'APP_VERSION = "0.5.1"', s, count=1)
 if version_count != 1:
     raise SystemExit("Cannot set release version to 0.5.0")
 p.write_text(s,encoding="utf-8")
-print("LXC 0.5.0 modern Ribbon, AutoFilter, sort, remove duplicates, freeze panes, charts and improved find/replace added")
+print("LXC 0.5.1 Ribbon polish and large-scale regression pipeline, AutoFilter, sort, remove duplicates, freeze panes, charts and improved find/replace added")
