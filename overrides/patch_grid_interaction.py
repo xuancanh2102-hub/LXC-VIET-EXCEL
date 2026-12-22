@@ -78,8 +78,8 @@ def _lxc_format_range_054(self,kind,value=None):
     except Exception as exc:
         messagebox.showerror("LXC VIET EXCEL","Không thể định dạng vùng chọn: "+str(exc),parent=self.root)
 
-def _lxc_format_cell_054(self,kind):
-    return _lxc_format_range_054(self,kind)
+def _lxc_format_cell_054(self,kind,value=None):
+    return _lxc_format_range_054(self,kind,value)
 
 def _lxc_grid_begin_edit_054(self,event=None):
     # Double-click edits the already selected cell; it must not re-hit-test or
