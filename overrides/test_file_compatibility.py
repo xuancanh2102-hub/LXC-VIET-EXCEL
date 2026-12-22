@@ -333,7 +333,8 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
         app._lxc_sort_selection_v049(instance,False)
         self.assertEqual(ws["A2"].value,"Alpha")
         self.assertEqual(ws["A3"].value,"Beta")
-        app._lxc_remove_duplicates_v049(instance)
+        with mock.patch.object(app.messagebox, "showinfo"):
+            app._lxc_remove_duplicates_v049(instance)
         self.assertEqual(ws["A2"].value,"Alpha")
         self.assertEqual(ws["A3"].value,"Beta")
         self.assertIsNone(ws["A4"].value)

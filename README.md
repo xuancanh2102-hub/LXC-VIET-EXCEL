@@ -42,3 +42,11 @@ GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, kh�
 - Lưới vẽ theo vùng đang nhìn, hỗ trợ zoom, chọn vùng kéo chuột, sao chép/cắt/dán vùng TSV, phím Tab và Enter, hiển thị kiểu chữ/màu nền/căn lề/định dạng số/ô gộp cơ bản, và menu chuột phải cho trang tính.
 - Thêm xác nhận lưu khi có thay đổi trước khi tạo workbook, mở workbook khác hoặc thoát; đặt chế độ tính lại công thức khi mở tệp bằng Excel.
 - Đây vẫn là engine bảng tính nội bộ đang phát triển, không phải bản thay thế đầy đủ Excel: chưa cam kết tính tất cả công thức, macro VBA, PivotTable, Power Query, slicer, mô hình dữ liệu, đồng tác giả hoặc giữ mọi extension độc quyền của Excel.
+
+
+## Bản 0.4.9 — Ribbon theo thẻ và công cụ dữ liệu
+- Ribbon chỉ hiển thị nhóm lệnh của thẻ đang chọn, không còn hai hàng nút bị lặp; nhóm lệnh được dịch theo ngôn ngữ đang chọn.
+- Bổ sung chèn biểu đồ cột từ vùng dữ liệu, sắp xếp tăng/giảm trong vùng chọn, loại bỏ dòng trùng trong vùng chọn, bật/tắt AutoFilter và cố định hàng/cột tại ô hiện hành.
+- Find chuyển tới kết quả đầu tiên; Replace mới ghi thay đổi và tạo trạng thái Undo.
+- Khi hiển thị công thức COUNT/COUNTA, ô trống được giữ là rỗng thay vì biến thành số 0.
+- Giới hạn vẫn còn: chưa có PivotTable/Power Query/macro VBA thực thi, chưa hỗ trợ tất cả hàm Excel, chưa có lọc dữ liệu tương tác ngay trong lưới và chưa bảo đảm giữ các extension độc quyền hoặc tính năng cộng tác của Excel.
