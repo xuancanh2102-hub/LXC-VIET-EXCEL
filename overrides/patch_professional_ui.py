@@ -44,7 +44,6 @@ replacements = [
     ('"Chỉnh sửa":[', '"Trang đầu":['),
     ('"Định dạng":[', '"Bố trí trang":['),
     ('"Xem":[', '"Xem":['),
-    ('"Công cụ":[', '"Công thức":['),
     ('"Cửa sổ":[', '"Trợ giúp":['),
     ('"Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]', '"Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]'),
 ]
