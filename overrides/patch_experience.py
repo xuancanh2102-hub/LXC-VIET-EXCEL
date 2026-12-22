@@ -220,22 +220,27 @@ def _lxc_cell_color_v048(color, default):
 
 def _lxc_cell_display_v048(self, cell):
     value=cell.value
-    if value is None: return ""
+    fmt=str(cell.number_format or "General")
     if isinstance(value,str) and value.startswith("="):
-        try: return str(self._display_value(value))
+        try:
+            value=self._display_value(value)
+            try: value=float(value)
+            except (TypeError,ValueError): return str(value)
         except Exception: return "#VALUE!"
+    if cell.is_date:
+        try: return value.strftime("%d/%m/%Y")
+        except Exception: pass
     if isinstance(value,bool): return "TRUE" if value else "FALSE"
     if isinstance(value,(int,float)):
-        fmt=str(cell.number_format or "General")
         if "%" in fmt:
             decimals=len(fmt.split(".")[-1].split("%")[0]) if "." in fmt else 0
             return f"{value*100:,.{min(decimals,8)}f}%"
-        if cell.is_date:
-            try: return value.strftime("%d/%m/%Y")
-            except Exception: pass
+        if "₫" in fmt or "$" in fmt or "€" in fmt:
+            symbol="₫" if "₫" in fmt else ("$" if "$" in fmt else "€")
+            decimals=2 if "#,##0.00" in fmt else 0
+            return f"{value:,.{decimals}f} {symbol}"
         if "#,##0.00" in fmt: return f"{value:,.2f}"
         if "#,##0" in fmt: return f"{value:,.0f}"
-        if "[$₫" in fmt or "₫" in fmt: return f"{value:,.0f} ₫"
     return self._lxc_grid_cell_text_v045(value)
 
 def _lxc_grid_draw_v048(self):
