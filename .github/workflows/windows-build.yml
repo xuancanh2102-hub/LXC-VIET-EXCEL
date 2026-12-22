@@ -118,7 +118,8 @@ jobs:
             @{ Name = 'files'; Pattern = 'test_file_compatibility.py' },
             @{ Name = 'compatibility'; Pattern = 'test_stress_compatibility.py' },
             @{ Name = 'stress-thousands'; Pattern = 'test_stress_thousands.py' },
-            @{ Name = 'stress-10000'; Pattern = 'test_stress_10000.py' }
+            @{ Name = 'stress-10000'; Pattern = 'test_stress_10000.py' },
+            @{ Name = 'formula-expansion'; Pattern = 'test_formula_expansion.py' }
           )
           $running = @()
           foreach ($suite in $suites) {
