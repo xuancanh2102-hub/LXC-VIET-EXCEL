@@ -352,6 +352,106 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "LOWER": return str(args[0]).lower()
             if name == "TRIM": return " ".join(str(args[0]).split())
             if name in ("CONCAT", "CONCATENATE"): return "".join(str(x) for x in flat if x is not None)
+            if name == "COUNTBLANK":
+                if not args: raise ValueError("COUNTBLANK arguments")
+                return sum(1 for value in flat if value is None or value == "")
+            if name in ("ISBLANK", "ISNUMBER", "ISTEXT", "ISLOGICAL"):
+                if len(args) != 1: raise ValueError(name + " arguments")
+                value = args[0]
+                if name == "ISBLANK": return value is None or value == ""
+                if name == "ISNUMBER": return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
+                if name == "ISTEXT": return isinstance(value, str)
+                return isinstance(value, bool)
+            if name == "EXACT":
+                if len(args) != 2: raise ValueError("EXACT arguments")
+                return str(args[0] if args[0] is not None else "") == str(args[1] if args[1] is not None else "")
+            if name == "PROPER":
+                if len(args) != 1: raise ValueError("PROPER arguments")
+                return str(args[0] if args[0] is not None else "").title()
+            if name == "VALUE":
+                if len(args) != 1: raise ValueError("VALUE arguments")
+                value = str(args[0]).strip().replace(",", "")
+                number = Decimal(value)
+                return int(number) if number == number.to_integral_value() else float(number)
+            if name == "MID":
+                if len(args) != 3: raise ValueError("MID arguments")
+                value = str(args[0] if args[0] is not None else "")
+                start = int(numeric(args[1]))
+                count = int(numeric(args[2]))
+                if start < 1 or count < 0: raise ValueError("MID range")
+                return value[start-1:start-1+count]
+            if name in ("FIND", "SEARCH"):
+                if len(args) not in (2, 3): raise ValueError(name + " arguments")
+                needle = str(args[0] if args[0] is not None else "")
+                haystack = str(args[1] if args[1] is not None else "")
+                start = int(numeric(args[2]))-1 if len(args) == 3 else 0
+                if start < 0: raise ValueError(name + " start")
+                pos = (haystack.casefold().find(needle.casefold(), start) if name == "SEARCH"
+                       else haystack.find(needle, start))
+                if pos < 0: raise ValueError(name + " not found")
+                return pos + 1
+            if name == "SUBSTITUTE":
+                if len(args) not in (3, 4): raise ValueError("SUBSTITUTE arguments")
+                value = str(args[0] if args[0] is not None else "")
+                old = str(args[1] if args[1] is not None else "")
+                new = str(args[2] if args[2] is not None else "")
+                if old == "": return value
+                if len(args) == 4:
+                    instance = int(numeric(args[3]))
+                    if instance < 1: raise ValueError("SUBSTITUTE instance")
+                    parts = value.split(old)
+                    if instance >= len(parts): return value
+                    return old.join(parts[:instance]) + new + old.join(parts[instance:])
+                return value.replace(old, new)
+            if name == "REPLACE":
+                if len(args) != 4: raise ValueError("REPLACE arguments")
+                value = str(args[0] if args[0] is not None else "")
+                start = int(numeric(args[1]))
+                count = int(numeric(args[2]))
+                if start < 1 or count < 0: raise ValueError("REPLACE range")
+                return value[:start-1] + str(args[3] if args[3] is not None else "") + value[start-1+count:]
+            if name == "REPT":
+                if len(args) != 2: raise ValueError("REPT arguments")
+                count = int(numeric(args[1]))
+                if count < 0 or count > 32767: raise ValueError("REPT count")
+                return str(args[0] if args[0] is not None else "") * count
+            if name in ("ROUNDUP", "ROUNDDOWN"):
+                if len(args) not in (1, 2): raise ValueError(name + " arguments")
+                from decimal import ROUND_UP, ROUND_DOWN
+                value = Decimal(str(numeric(args[0])))
+                digits = int(numeric(args[1])) if len(args) == 2 else 0
+                factor = Decimal(10) ** digits
+                scaled = value * factor
+                rounded = scaled.quantize(Decimal("1"), rounding=ROUND_UP if name == "ROUNDUP" else ROUND_DOWN)
+                result = rounded / factor
+                return int(result) if result == result.to_integral_value() else float(result)
+            if name in ("CEILING", "FLOOR"):
+                if len(args) not in (1, 2): raise ValueError(name + " arguments")
+                import math
+                value = numeric(args[0])
+                significance = abs(numeric(args[1])) if len(args) == 2 else 1.0
+                if significance == 0: return 0
+                ratio = value / significance
+                result = (math.ceil(ratio) if name == "CEILING" else math.floor(ratio)) * significance
+                return int(result) if float(result).is_integer() else result
+            if name == "QUOTIENT":
+                if len(args) != 2: raise ValueError("QUOTIENT arguments")
+                divisor = numeric(args[1])
+                if divisor == 0: raise ZeroDivisionError()
+                return int(numeric(args[0]) / divisor)
+            if name == "MROUND":
+                if len(args) != 2: raise ValueError("MROUND arguments")
+                value, multiple = numeric(args[0]), abs(numeric(args[1]))
+                if multiple == 0: return 0
+                import math
+                result = math.floor(abs(value) / multiple + 0.5) * multiple
+                return -result if value < 0 else result
+            if name in ("LARGE", "SMALL"):
+                if len(args) != 2: raise ValueError(name + " arguments")
+                k = int(numeric(args[1]))
+                if k < 1 or k > len(nums): raise ValueError(name + " k")
+                ordered = sorted(nums, reverse=(name == "LARGE"))
+                return ordered[k-1]
             raise NameError(name)
         raise NameError("unsupported expression")
 
