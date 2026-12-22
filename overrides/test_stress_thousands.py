@@ -255,9 +255,12 @@ class UndoRedoStabilityTests(unittest.TestCase):
             ws = instance.wb.active
             ws.cell(index, 1).value = f"row-{index}"
             ws.cell(index, 2).value = index * 10
+        # Undo history intentionally retains only the newest 30 snapshots.
         for _ in range(50):
             instance.undo()
-        self.assertIsNone(instance.wb.active["A1"].value)
+        self.assertEqual(instance.wb.active["A1"].value, "row-1")
+        self.assertEqual(instance.wb.active["A20"].value, "row-20")
+        self.assertIsNone(instance.wb.active["A21"].value)
         for _ in range(50):
             instance.redo()
         self.assertEqual(instance.wb.active["A50"].value, "row-50")
