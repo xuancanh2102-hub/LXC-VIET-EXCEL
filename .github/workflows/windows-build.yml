@@ -25,8 +25,12 @@ jobs:
           if (!(Test-Path (Join-Path $project 'app.py'))) { throw "app.py not found in $project" }
           Copy-Item (Join-Path $PWD 'overrides/installer.iss') (Join-Path $project 'installer.iss') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ui.py') (Join-Path $project 'patch_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data.py') (Join-Path $project 'patch_data.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_tests.py') (Join-Path $project 'patch_tests.py') -Force
           Push-Location $project
           python patch_ui.py
+          python patch_data.py
+          python patch_tests.py
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
