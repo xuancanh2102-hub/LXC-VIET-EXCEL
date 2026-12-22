@@ -57,8 +57,11 @@ helpers = r'''
 def _lxc_refresh_ribbon_bar_v049(self):
     bar=getattr(self,"command_bar",None)
     if bar is None: return
+    # Preserve permanent controls (font family/size selectors and common formatting
+    # buttons). Only remove buttons created by the previous dynamic Ribbon refresh.
     for child in bar.winfo_children():
-        child.destroy()
+        if getattr(child, "_lxc_ribbon_dynamic_v049", False):
+            child.destroy()
     selected=str(self.ribbon.select())
     key=next((name for name,page in self.ribbon_pages.items() if str(page)==selected),"Tệp")
     items=getattr(self,"_lxc_ribbon_commands_v049",{}).get(key,[])
@@ -91,6 +94,7 @@ def _lxc_refresh_ribbon_bar_v049(self):
             bg="#f7faff",fg="#1e496f",activebackground="#d9ebfc",activeforeground="#163d63",
             relief="flat",bd=0,font=("Segoe UI",9,"bold" if ico in ("B","I","U","Σ") else "normal"),
             padx=7,pady=4,cursor="hand2",takefocus=True)
+        button._lxc_ribbon_dynamic_v049=True
         button.pack(side="left",fill="y",padx=1,pady=2)
         button.bind("<Enter>",lambda e,w=button:w.configure(bg="#e5f2fe"))
         button.bind("<Leave>",lambda e,w=button:w.configure(bg="#f7faff"))
