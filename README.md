@@ -1,14 +1,26 @@
-# LXC VIET EXCEL
+# LXC VIET EXCEL 0.3.5
 
-Phần mềm bảng tính LXC VIET EXCEL dành cho Windows 10/11 x64.
+Ứng dụng bảng tính Windows 10/11 x64, giao diện tiếng Việt, English và 中文.
 
-## Mã nguồn
-Mã nguồn ban đầu nằm trong tệp `LXC_VIET_EXCEL_Calc_Integrated_0.3.1_Source.zip`.
+## Tình trạng chức năng trong bản 0.3.5
 
-## Tạo bản cài đặt Windows
-GitHub Actions tự động chạy quy trình build khi có cập nhật trên nhánh `main`. Quy trình sẽ kiểm thử mã nguồn, đóng gói ứng dụng và tạo bộ cài offline kèm LibreOffice Calc.
+- Giao diện bảng tính riêng của LXC: thanh menu, thanh công cụ, ô địa chỉ, thanh công thức, lưới ô và các tab trang tính.
+- Tạo, mở, lưu, lưu thành, sao lưu/khôi phục, xuất PDF và quản lý trang tính.
+- Sửa ô, nhập công thức cơ bản, điều hướng bằng bàn phím và sao chép/dán dữ liệu dạng bảng.
+- LibreOffice Calc được cài kèm trong bộ cài offline; nút Calc mở bảng tính hiện tại trong một cửa sổ ứng dụng riêng để xử lý các tính năng bảng tính nâng cao.
+- Nút AutoCAD 2007 mở bản AutoCAD đã có trên máy; LXC không cài lại hoặc phân phối AutoCAD.
+- AI trợ lý nằm trong cửa sổ LXC; cần Internet và Gemini API key do người dùng tự nhập. LXC hỏi xác nhận trước khi gửi dữ liệu trang tính lên dịch vụ AI.
 
-Khi build thành công, tải tệp `LXC_VIET_EXCEL_Complete_Setup_x64.exe` tại:
-**Actions → Build LXC VIET EXCEL for Windows x64 → Artifacts**.
+## Giới hạn cần biết
 
-Lưu ý: bản cài đặt chỉ được xem là sẵn sàng sau khi GitHub Actions hoàn tất thành công và artifact được tạo.
+- Lưới LXC hiện chưa tương đương toàn bộ Microsoft Excel; các công thức/phần tử phức tạp nên xử lý bằng LibreOffice Calc.
+- DWG viewer tích hợp để xem bản vẽ trực tiếp bên trong LXC chưa được triển khai; AutoCAD vẫn mở riêng.
+- Build và unit tests thành công không thay thế việc kiểm tra cài đặt, thao tác thực tế trên máy Windows của người dùng.
+
+## Bộ cài Windows
+
+GitHub Actions tạo một Setup EXE x64 duy nhất, kèm LibreOffice Calc MSI chính thức đã kiểm tra chữ ký. Khi build thành công, tải artifact **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.5** tại Actions. Artifact cũng chứa ảnh chụp giao diện thực tế từ máy Windows build.
+
+## Build
+
+GitHub Actions tự động chạy khi cập nhật nhánh `main`. Bộ cài chỉ được xem là sẵn sàng sau khi toàn bộ bước kiểm thử, build, chụp ảnh và biên dịch Setup hoàn tất thành công.
