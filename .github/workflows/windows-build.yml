@@ -114,12 +114,10 @@ jobs:
             [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
             [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
-            public static IntPtr FindMainWindow(uint pid) {
+            public static IntPtr FindMainWindow() {
               IntPtr found = IntPtr.Zero;
               EnumWindows((hWnd, extra) => {
-                uint owner;
-                GetWindowThreadProcessId(hWnd, out owner);
-                if (owner == pid && IsWindowVisible(hWnd)) {
+                if (IsWindowVisible(hWnd)) {
                   StringBuilder title = new StringBuilder(512);
                   GetWindowText(hWnd, title, title.Capacity);
                   if (title.ToString().IndexOf("LXC VIET EXCEL", StringComparison.OrdinalIgnoreCase) >= 0) {
@@ -138,7 +136,7 @@ jobs:
             while ((Get-Date) -lt $deadline) {
               $proc.Refresh()
               if ($proc.HasExited) { throw "LXC exited during startup (exit code $($proc.ExitCode))." }
-              $hwnd = [LxcWindowCapture]::FindMainWindow([uint32]$proc.Id)
+              $hwnd = [LxcWindowCapture]::FindMainWindow()
               if ($hwnd -ne [IntPtr]::Zero) { break }
               Start-Sleep -Milliseconds 500
             }
