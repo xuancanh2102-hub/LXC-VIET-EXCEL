@@ -84,7 +84,7 @@ class ExtendedFormulaFunctionTests(unittest.TestCase):
         self.assertEqual(app.safe_eval_formula('=SUMIF(A1:A4,">2",B1:B4)', self.VALUES), "70")
 
     def test_averageif(self):
-        self.assertEqual(app.safe_eval_formula('=AVERAGEIF(A1:A4,">2",B1:B4)', self.VALUES), "35.0")
+        self.assertEqual(app.safe_eval_formula('=AVERAGEIF(A1:A4,">2",B1:B4)', self.VALUES), "35")
 
     def test_countifs(self):
         values = {"A1": 1, "A2": 2, "A3": 3, "B1": 10, "B2": 20, "B3": 30}
@@ -95,7 +95,7 @@ class ExtendedFormulaFunctionTests(unittest.TestCase):
         self.assertEqual(app.safe_eval_formula('=SUMIFS(C1:C3,A1:A3,">1",B1:B3,">15")', values), "500")
 
     def test_product(self):
-        self.assertEqual(app.safe_eval_formula("=PRODUCT(2,3,4)", {}), "24.0")
+        self.assertEqual(app.safe_eval_formula("=PRODUCT(2,3,4)", {}), "24")
 
     def test_median(self):
         self.assertEqual(app.safe_eval_formula("=MEDIAN(1,3,2,8)", {}), "2.5")
