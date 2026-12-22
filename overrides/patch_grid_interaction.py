@@ -93,8 +93,8 @@ def _lxc_grid_begin_edit_054(self,event=None):
         cw,rh,rowhead,colhead=self._lxc_grid_metrics_v048()
         cell=self._sheet()[self.selected_cell]
         target=self.selected_cell
-        x=rowhead+(cell.column-1)*cw-self.grid_canvas.canvasx(0)
-        y=colhead+(cell.row-1)*rh-self.grid_canvas.canvasy(0)
+        x=rowhead+(cell.column-1)*cw
+        y=colhead+(cell.row-1)*rh
         editor=__import__("tkinter").Entry(
             self.grid_canvas,
             font=(cell.font.name or "Segoe UI",
@@ -239,6 +239,36 @@ class GridInteractionTests(unittest.TestCase):
         app._lxc_format_range_054(self.instance,"font_name","Arial")
         self.assertEqual(self.instance.wb.active["A1"].font.name,"Arial")
         self.assertEqual(self.instance.wb.active["B2"].font.name,"Arial")
+
+    def test_editor_uses_document_coordinates_after_canvas_scroll(self):
+        class Canvas:
+            def __init__(self): self.window = None
+            def canvasx(self, value): return 320
+            def canvasy(self, value): return 240
+            def create_window(self, x, y, **kwargs):
+                self.window = (x, y, kwargs)
+        class Root:
+            def after_idle(self, callback): pass
+        class Editor:
+            def __init__(self, *args, **kwargs): self.value = ""
+            def insert(self, index, value): self.value = str(value)
+            def focus_set(self): pass
+            def selection_range(self, *args): pass
+            def bind(self, *args): pass
+        x = SimpleNamespace()
+        x.wb = Workbook()
+        x.current_sheet = x.wb.active.title
+        x.selected_cell = "C4"
+        x.root = Root()
+        x.grid_canvas = Canvas()
+        x._zoom_percent = 100
+        x._lxc_grid_metrics_v048 = lambda: (80, 24, 44, 28)
+        x._sheet = lambda: x.wb.active
+        with mock.patch("tkinter.Entry", Editor):
+            app._lxc_grid_begin_edit_054(x)
+        self.assertIsNotNone(x.grid_canvas.window)
+        self.assertEqual(x.grid_canvas.window[:2], (244.0, 112.0),
+                         "Scrolled editor must use document coordinates, not subtract viewport offset")
 
 if __name__=="__main__":
     unittest.main()
