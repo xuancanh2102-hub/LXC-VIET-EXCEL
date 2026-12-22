@@ -36,6 +36,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_data.py') (Join-Path $project 'patch_data.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_csv_compat.py') (Join-Path $project 'patch_csv_compat.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_tests.py') (Join-Path $project 'patch_tests.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/parallel_unittest.py') (Join-Path $project 'parallel_unittest.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ai.py') (Join-Path $project 'patch_ai.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_canvas_grid.py') (Join-Path $project 'patch_canvas_grid.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
@@ -135,9 +136,43 @@ jobs:
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           & (Join-Path $officeDir 'soffice.exe') --version
 
-      - name: Run automated unit, stress and cross-suite tests
-        run: '& (Join-Path $env:pythonLocation ''python.exe'') -m unittest discover -s tests -v'
-        working-directory: ${{ env.PROJECT_DIR }}
+      - name: Run unit, stress and cross-suite tests in a 4-shard parallel matrix
+        shell: pwsh
+        timeout-minutes: 35
+        run: |
+          $shardCount = 4
+          $python = Join-Path $env:pythonLocation 'python.exe'
+          $workers = @()
+          for ($i = 0; $i -lt $shardCount; $i++) {
+            $workerDir = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i"
+            New-Item -ItemType Directory -Force $workerDir | Out-Null
+            Copy-Item -Path (Join-Path $env:PROJECT_DIR '*') -Destination $workerDir -Recurse -Force
+            $stdout = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i.stdout.log"
+            $stderr = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i.stderr.log"
+            $process = Start-Process -FilePath $python -ArgumentList @(
+              'parallel_unittest.py',
+              '--shard-index', "$i",
+              '--shard-count', "$shardCount"
+            ) -WorkingDirectory $workerDir -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            $workers += [PSCustomObject]@{ Index = $i; Process = $process; Stdout = $stdout; Stderr = $stderr }
+            Write-Host "Started test shard $i/$shardCount (PID $($process.Id))."
+          }
+          $failed = $false
+          foreach ($worker in $workers) {
+            $worker.Process.WaitForExit()
+            Write-Host "===== TEST SHARD $($worker.Index) STDOUT ====="
+            if (Test-Path $worker.Stdout) { Get-Content $worker.Stdout }
+            Write-Host "===== TEST SHARD $($worker.Index) STDERR ====="
+            if (Test-Path $worker.Stderr) { Get-Content $worker.Stderr }
+            if ($worker.Process.ExitCode -ne 0) {
+              Write-Error "Test shard $($worker.Index) failed with exit code $($worker.Process.ExitCode)."
+              $failed = $true
+            } else {
+              Write-Host "Test shard $($worker.Index) passed."
+            }
+          }
+          if ($failed) { throw 'At least one parallel test shard failed; packaging is blocked.' }
+          Write-Host 'All four parallel test shards passed; packaging may proceed.'
 
       - name: Create source and Excel compatibility audit package
         shell: pwsh
