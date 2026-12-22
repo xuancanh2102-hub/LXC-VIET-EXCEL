@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.4.0
+# LXC VIET EXCEL 0.4.1
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -12,7 +12,7 @@
 ## Chức năng
 - Tạo, mở, lưu, lưu thành, sao lưu/khôi phục, xuất PDF và quản lý trang tính.
 - Xử lý XLSX, CSV và định dạng riêng của LXC theo khả năng của bộ máy hiện tại.
-- Vùng lưới bảng tính được xử lý trực tiếp trong LXC; bộ cài không tải hoặc cài LibreOffice.
+- Vùng lưới bảng tính được xử lý trực tiếp trong LXC; bộ cài không tải hoặc cài LibreOffice. Không cần cài ứng dụng bảng tính bên ngoài.
 - AutoCAD 2007 được gọi từ máy người dùng nếu đã cài; LXC không phân phối AutoCAD.
 - Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
 
@@ -23,4 +23,4 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.4.0**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.4.1**.
