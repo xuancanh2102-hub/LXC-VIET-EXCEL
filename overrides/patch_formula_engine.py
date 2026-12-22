@@ -340,7 +340,12 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "COUNTA": return sum(1 for value in flat if value is not None and value != "")
             if name == "ROUND":
                 if len(args) not in (1, 2): raise ValueError("ROUND arguments")
-                return round(numeric(args[0]), int(numeric(args[1])) if len(args) == 2 else 0)
+                from decimal import ROUND_HALF_UP
+                value = Decimal(str(numeric(args[0])))
+                digits = int(numeric(args[1])) if len(args) == 2 else 0
+                quantum = Decimal("1").scaleb(-digits)
+                rounded = value.quantize(quantum, rounding=ROUND_HALF_UP)
+                return int(rounded) if rounded == rounded.to_integral_value() else float(rounded)
             if name == "ABS": return abs(numeric(args[0]))
             if name == "SQRT": return numeric(args[0]) ** 0.5
             if name == "POWER": return numeric(args[0]) ** numeric(args[1])
@@ -352,6 +357,179 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "LOWER": return str(args[0]).lower()
             if name == "TRIM": return " ".join(str(args[0]).split())
             if name in ("CONCAT", "CONCATENATE"): return "".join(str(x) for x in flat if x is not None)
+            if name == "COUNTBLANK":
+                if not args: raise ValueError("COUNTBLANK arguments")
+                return sum(1 for value in flat if value is None or value == "")
+            if name in ("ISBLANK", "ISNUMBER", "ISTEXT", "ISLOGICAL"):
+                if len(args) != 1: raise ValueError(name + " arguments")
+                value = args[0]
+                if name == "ISBLANK": return value is None or value == ""
+                if name == "ISNUMBER": return isinstance(value, (int, float, Decimal)) and not isinstance(value, bool)
+                if name == "ISTEXT": return isinstance(value, str)
+                return isinstance(value, bool)
+            if name == "EXACT":
+                if len(args) != 2: raise ValueError("EXACT arguments")
+                return str(args[0] if args[0] is not None else "") == str(args[1] if args[1] is not None else "")
+            if name == "PROPER":
+                if len(args) != 1: raise ValueError("PROPER arguments")
+                return str(args[0] if args[0] is not None else "").title()
+            if name == "VALUE":
+                if len(args) != 1: raise ValueError("VALUE arguments")
+                value = str(args[0]).strip().replace(",", "")
+                number = Decimal(value)
+                return int(number) if number == number.to_integral_value() else float(number)
+            if name == "MID":
+                if len(args) != 3: raise ValueError("MID arguments")
+                value = str(args[0] if args[0] is not None else "")
+                start = int(numeric(args[1]))
+                count = int(numeric(args[2]))
+                if start < 1 or count < 0: raise ValueError("MID range")
+                return value[start-1:start-1+count]
+            if name in ("FIND", "SEARCH"):
+                if len(args) not in (2, 3): raise ValueError(name + " arguments")
+                needle = str(args[0] if args[0] is not None else "")
+                haystack = str(args[1] if args[1] is not None else "")
+                start = int(numeric(args[2]))-1 if len(args) == 3 else 0
+                if start < 0: raise ValueError(name + " start")
+                pos = (haystack.casefold().find(needle.casefold(), start) if name == "SEARCH"
+                       else haystack.find(needle, start))
+                if pos < 0: raise ValueError(name + " not found")
+                return pos + 1
+            if name == "SUBSTITUTE":
+                if len(args) not in (3, 4): raise ValueError("SUBSTITUTE arguments")
+                value = str(args[0] if args[0] is not None else "")
+                old = str(args[1] if args[1] is not None else "")
+                new = str(args[2] if args[2] is not None else "")
+                if old == "": return value
+                if len(args) == 4:
+                    instance = int(numeric(args[3]))
+                    if instance < 1: raise ValueError("SUBSTITUTE instance")
+                    parts = value.split(old)
+                    if instance >= len(parts): return value
+                    return old.join(parts[:instance]) + new + old.join(parts[instance:])
+                return value.replace(old, new)
+            if name == "REPLACE":
+                if len(args) != 4: raise ValueError("REPLACE arguments")
+                value = str(args[0] if args[0] is not None else "")
+                start = int(numeric(args[1]))
+                count = int(numeric(args[2]))
+                if start < 1 or count < 0: raise ValueError("REPLACE range")
+                return value[:start-1] + str(args[3] if args[3] is not None else "") + value[start-1+count:]
+            if name == "REPT":
+                if len(args) != 2: raise ValueError("REPT arguments")
+                count = int(numeric(args[1]))
+                if count < 0 or count > 32767: raise ValueError("REPT count")
+                return str(args[0] if args[0] is not None else "") * count
+            if name in ("ROUNDUP", "ROUNDDOWN"):
+                if len(args) not in (1, 2): raise ValueError(name + " arguments")
+                from decimal import ROUND_UP, ROUND_DOWN
+                value = Decimal(str(numeric(args[0])))
+                digits = int(numeric(args[1])) if len(args) == 2 else 0
+                factor = Decimal(10) ** digits
+                scaled = value * factor
+                rounded = scaled.quantize(Decimal("1"), rounding=ROUND_UP if name == "ROUNDUP" else ROUND_DOWN)
+                result = rounded / factor
+                return int(result) if result == result.to_integral_value() else float(result)
+            if name in ("CEILING", "FLOOR"):
+                if len(args) not in (1, 2): raise ValueError(name + " arguments")
+                import math
+                value = numeric(args[0])
+                significance = abs(numeric(args[1])) if len(args) == 2 else 1.0
+                if significance == 0: return 0
+                ratio = value / significance
+                result = (math.ceil(ratio) if name == "CEILING" else math.floor(ratio)) * significance
+                return int(result) if float(result).is_integer() else result
+            if name == "QUOTIENT":
+                if len(args) != 2: raise ValueError("QUOTIENT arguments")
+                divisor = numeric(args[1])
+                if divisor == 0: raise ZeroDivisionError()
+                return int(numeric(args[0]) / divisor)
+            if name == "MROUND":
+                if len(args) != 2: raise ValueError("MROUND arguments")
+                value, multiple = numeric(args[0]), abs(numeric(args[1]))
+                if multiple == 0: return 0
+                import math
+                result = math.floor(abs(value) / multiple + 0.5) * multiple
+                return -result if value < 0 else result
+            if name in ("LARGE", "SMALL"):
+                if len(args) != 2: raise ValueError(name + " arguments")
+                k = int(numeric(args[1]))
+                if k < 1 or k > len(nums): raise ValueError(name + " k")
+                ordered = sorted(nums, reverse=(name == "LARGE"))
+                return ordered[k-1]
+            if name in ("VAR", "STDEV", "VARP", "STDEVP"):
+                import statistics
+                sample = name in ("VAR", "STDEV")
+                if len(nums) < (2 if sample else 1): raise ValueError(name + " sample")
+                variance = statistics.variance(nums) if sample else statistics.pvariance(nums)
+                return variance ** 0.5 if name.startswith("STDEV") else variance
+            if name == "SUMPRODUCT":
+                if not args: raise ValueError("SUMPRODUCT arguments")
+                arrays = [list(flatten([arg])) for arg in args]
+                size = min(len(values) for values in arrays)
+                total = 0.0
+                for index in range(size):
+                    product = 1.0
+                    for values in arrays:
+                        value = values[index]
+                        product *= 0.0 if value in (None, "") else numeric(value)
+                    total += product
+                return total
+            if name in ("DATE", "TIME", "YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "TODAY", "NOW", "WEEKDAY"):
+                import datetime as _dt
+                def date_serial(date_value):
+                    if isinstance(date_value, _dt.datetime):
+                        moment = date_value
+                    elif isinstance(date_value, _dt.date):
+                        moment = _dt.datetime.combine(date_value, _dt.time())
+                    elif isinstance(date_value, (int, float, Decimal)) and not isinstance(date_value, bool):
+                        moment = _dt.datetime(1899, 12, 30) + _dt.timedelta(days=float(date_value))
+                    else:
+                        text_value = str(date_value)
+                        moment = None
+                        for date_format in ("%Y-%m-%d", "%d/%m/%Y", "%m/%d/%Y", "%Y/%m/%d"):
+                            try:
+                                moment = _dt.datetime.strptime(text_value, date_format)
+                                break
+                            except ValueError:
+                                pass
+                        if moment is None: raise ValueError("Invalid date")
+                    return moment
+                if name == "DATE":
+                    if len(args) != 3: raise ValueError("DATE arguments")
+                    year, month, day = [int(numeric(x)) for x in args]
+                    if 0 <= year <= 1899: year += 1900
+                    month_index = year * 12 + month - 1
+                    normalized_year, normalized_month = divmod(month_index, 12)
+                    date_value = _dt.date(normalized_year, normalized_month + 1, 1) + _dt.timedelta(days=day-1)
+                    return (date_value - _dt.date(1899, 12, 30)).days
+                if name == "TIME":
+                    if len(args) != 3: raise ValueError("TIME arguments")
+                    hour, minute, second = [int(numeric(x)) for x in args]
+                    return ((hour*3600 + minute*60 + second) % 86400) / 86400
+                if name == "TODAY":
+                    if args: raise ValueError("TODAY arguments")
+                    today = _dt.date.today()
+                    return (today - _dt.date(1899, 12, 30)).days
+                if name == "NOW":
+                    if args: raise ValueError("NOW arguments")
+                    current = _dt.datetime.now()
+                    return (current - _dt.datetime(1899, 12, 30)).total_seconds() / 86400
+                if name in ("YEAR", "MONTH", "DAY", "HOUR", "MINUTE", "SECOND", "WEEKDAY"):
+                    if len(args) not in (1, 2) or (name != "WEEKDAY" and len(args) != 1):
+                        raise ValueError(name + " arguments")
+                    moment = date_serial(args[0])
+                    if name == "YEAR": return moment.year
+                    if name == "MONTH": return moment.month
+                    if name == "DAY": return moment.day
+                    if name == "HOUR": return moment.hour
+                    if name == "MINUTE": return moment.minute
+                    if name == "SECOND": return moment.second
+                    return_type = int(numeric(args[1])) if len(args) == 2 else 1
+                    if return_type == 1: return (moment.weekday() + 1) % 7 + 1
+                    if return_type == 2: return moment.weekday() + 1
+                    if return_type == 3: return moment.weekday()
+                    raise ValueError("WEEKDAY return_type")
             raise NameError(name)
         raise NameError("unsupported expression")
 
