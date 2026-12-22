@@ -53,10 +53,10 @@ GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, kh�
 
 
 ## Bản 0.5.0 — kiểm thử hồi quy và tương thích liên phần mềm
-- Bổ sung 435 ca công thức độc lập, 20 ca mở/lưu XLSX với nhiều trang tính, định dạng, ô gộp, Data Validation, Freeze Panes và AutoFilter, cùng 16 ca CSV theo bốn dấu phân cách và bốn bảng mã.
+- Bổ sung 465 ca công thức độc lập, 20 ca mở/lưu XLSX với nhiều trang tính, định dạng, ô gộp, Data Validation, Freeze Panes và AutoFilter, cùng 16 ca CSV theo bốn dấu phân cách và bốn bảng mã.
 - CI cài LibreOffice riêng trong máy kiểm thử để chạy các bài chuyển đổi XLSX/ODS. Đây chỉ là công cụ kiểm thử tương thích; bộ cài và ứng dụng LXC không yêu cầu LibreOffice.
 - Ribbon được tinh chỉnh màu nền, màu chữ, khoảng đệm, cỡ chữ và trạng thái hover để đồng bộ giao diện hiện đại hơn.
-- Tổng số ca stress mới: 471; toàn bộ suite sẽ lớn hơn 500 ca sau khi gộp các bài kiểm thử nền hiện có. Kết quả cuối cùng phải căn cứ vào log Windows build; nếu bài tích hợp không chạy hoặc bị skip thì không xem là đạt.
+- Tổng số ca stress mới: 501; toàn bộ suite sẽ lớn hơn 500 ca sau khi gộp các bài kiểm thử nền hiện có. Kết quả cuối cùng phải căn cứ vào log Windows build; nếu bài tích hợp không chạy hoặc bị skip thì không xem là đạt.
 
 ## Ma trận tương thích — giới hạn phải công khai
 - XLSX: kiểm thử mở/lưu và giữ một tập hợp tính năng phổ biến; không bảo đảm giữ mọi định dạng, đối tượng nhúng, add-in, external connection, Power Pivot, Data Model hay extension riêng của Microsoft.
