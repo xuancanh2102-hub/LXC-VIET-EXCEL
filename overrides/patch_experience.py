@@ -26,30 +26,28 @@ old_flags = '''        self.lang_var=tk.StringVar(value="VI")
 new_flags = '''        self.lang_var=tk.StringVar(value="VI")
         self._lang_controls={}
         self._lang_window_ids=[]
-        for code,label,subtitle in [("vi","Tiếng Việt","VI"),("en","English","EN"),("zh","中文","简体中文")]:
-            selected=(code==getattr(self,"lang","vi"))
-            card=tk.Frame(self.banner,bg="#fff7dc" if selected else "#f3f8ff",
-                          highlightthickness=2,highlightbackground="#ffcf42" if selected else "#c2ddf5",
-                          bd=0,padx=7,pady=5,cursor="hand2")
-            flag=tk.Canvas(card,width=34,height=22,bg="#f3f8ff",highlightthickness=0,bd=0)
-            flag.pack(side="left",padx=(0,7))
+        # Compact pill selectors: less visual weight, rounded corners and a clear active state.
+        for code,label,subtitle,width in [("vi","Tiếng Việt","VI",116),("en","English","EN",98),("zh","中文","简体中文",96)]:
+            card=tk.Canvas(self.banner,width=width,height=36,highlightthickness=0,
+                           bd=0,bg="#17618c",cursor="hand2")
+            shape=card.create_polygon(10,1,width-10,1,width-2,8,width-2,28,
+                width-10,35,10,35,2,28,2,8,fill="#fff4d2" if code=="vi" else "#f3f8ff",
+                outline="#f1bd28" if code=="vi" else "#c5dced",width=1.2,smooth=True,splinesteps=24)
+            flag=tk.Canvas(card,width=28,height=18,bg="#f3f8ff",highlightthickness=0,bd=0)
             _lxc_draw_flag_v048(flag,code)
-            labels=tk.Frame(card,bg=card.cget("bg"))
-            labels.pack(side="left")
-            main_label=tk.Label(labels,text=label,bg=card.cget("bg"),fg="#153d68",
-                                font=("Segoe UI",9,"bold"),anchor="w")
-            main_label.pack(anchor="w")
-            sub_label=tk.Label(labels,text=subtitle,bg=card.cget("bg"),fg="#56728c",
-                               font=("Segoe UI",7),anchor="w")
-            sub_label.pack(anchor="w")
-            for widget in (card,flag,labels,main_label,sub_label):
+            flag_id=card.create_window(12,9,window=flag,anchor="nw")
+            main_id=card.create_text(48,12,text=label,anchor="w",fill="#12395f",
+                                     font=("Segoe UI",8,"bold"))
+            sub_id=card.create_text(48,24,text=subtitle,anchor="w",fill="#65809a",
+                                    font=("Segoe UI",6))
+            for widget in (card,flag):
                 widget.bind("<Button-1>",lambda e,c=code:self.set_language(c))
-                widget.bind("<Enter>",lambda e,w=card:w.configure(bg="#e3f2ff"))
-                widget.bind("<Leave>",lambda e,w=card,c=code:self._lxc_refresh_language_controls_v048())
+            card.bind("<Enter>",lambda e,w=card:self._lxc_language_hover_v049(w,True))
+            card.bind("<Leave>",lambda e,w=card:self._lxc_language_hover_v049(w,False))
             wid=self.banner.create_window(0,58,window=card,anchor="center")
             self._lang_window_ids.append(wid)
-            self._lang_controls[code]={"frame":card,"flag":flag,"labels":labels,
-                                       "main":main_label,"sub":sub_label,"window":wid}
+            self._lang_controls[code]={"frame":card,"shape":shape,"main":main_id,
+                                       "sub":sub_id,"window":wid}
         self._lxc_refresh_language_controls_v048()'''
 once(old_flags,new_flags,"custom language flag cards")
 
@@ -129,16 +127,23 @@ def _lxc_draw_flag_v048(canvas, code):
         canvas.create_rectangle(0,9,34,13,fill="#c8102e",outline="")
     canvas.create_rectangle(0,0,34,22,outline="#c4d4e3")
 
+def _lxc_language_hover_v049(self, canvas, hovered):
+    code=next((key for key,item in getattr(self,"_lang_controls",{}).items()
+               if item["frame"] is canvas),None)
+    active=(code==getattr(self,"lang","vi"))
+    fill="#e2f1ff" if hovered and not active else ("#fff4d2" if active else "#f3f8ff")
+    outline="#e7ad19" if active else ("#8bb9dc" if hovered else "#c5dced")
+    canvas.itemconfigure("pill-bg",fill=fill,outline=outline)
+
 def _lxc_refresh_language_controls_v048(self):
     controls=getattr(self,"_lang_controls",{})
     for code,item in controls.items():
         active=(code==getattr(self,"lang","vi"))
         bg="#fff4d2" if active else "#f3f8ff"
         border="#f1bd28" if active else "#c5dced"
-        item["frame"].configure(bg=bg,highlightbackground=border,highlightthickness=2 if active else 1)
-        item["labels"].configure(bg=bg)
-        item["main"].configure(bg=bg,fg="#12395f" if active else "#214c73")
-        item["sub"].configure(bg=bg,fg="#9a6b00" if active else "#65809a")
+        item["frame"].itemconfigure(item["shape"],fill=bg,outline=border,width=1.5 if active else 1)
+        item["frame"].itemconfigure(item["main"],fill="#12395f" if active else "#214c73")
+        item["frame"].itemconfigure(item["sub"],fill="#9a6b00" if active else "#65809a")
 
 def _lxc_localize_tree_v048(self):
     lang=getattr(self,"lang","vi")
@@ -692,7 +697,7 @@ cls=next((n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="Spread
 if cls is None: raise SystemExit("SpreadsheetApp class not found")
 assignments = r'''
 SpreadsheetApp._lxc_draw_flag_v048=staticmethod(_lxc_draw_flag_v048)
-SpreadsheetApp._lxc_refresh_language_controls_v048=_lxc_refresh_language_controls_v048
+SpreadsheetApp._lxc_language_hover_v049=_lxc_language_hover_v049\nSpreadsheetApp._lxc_refresh_language_controls_v048=_lxc_refresh_language_controls_v048
 SpreadsheetApp._lxc_localize_tree_v048=_lxc_localize_tree_v048
 SpreadsheetApp.set_language=_lxc_set_language_v048
 SpreadsheetApp._lxc_grid_metrics_v048=_lxc_grid_metrics_v048
