@@ -39,6 +39,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_file_compatibility.py') (Join-Path $project 'tests/test_file_compatibility.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_stress_compatibility.py') (Join-Path $project 'tests/test_stress_compatibility.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_experience.py') (Join-Path $project 'patch_experience.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_plus.py') (Join-Path $project 'patch_ribbon_plus.py') -Force
           Push-Location $project
@@ -84,7 +85,24 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Run automated tests
+      - name: Install LibreOffice for independent interoperability tests
+        shell: pwsh
+        run: |
+          choco install libreoffice-fresh --yes --no-progress
+          $officePaths = @(
+            "$env:ProgramFiles\LibreOffice\program",
+            "${env:ProgramFiles(x86)}\LibreOffice\program"
+          )
+          $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          if (!$officeDir) {
+            $soffice = Get-ChildItem -Path $env:ProgramFiles -Filter soffice.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($soffice) { $officeDir = $soffice.DirectoryName }
+          }
+          if (!$officeDir) { throw 'LibreOffice installed but soffice.exe was not found; interoperability tests must not be skipped.' }
+          "$officeDir" | Out-File -FilePath $env:GITHUB_PATH -Append
+          & (Join-Path $officeDir 'soffice.exe') --version
+
+      - name: Run automated unit, stress and cross-suite tests
         run: python -m unittest discover -s tests -v
         working-directory: ${{ env.PROJECT_DIR }}
 
@@ -189,7 +207,7 @@ jobs:
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.4.9-Source-Audit
+          name: LXC-VIET-EXCEL-0.5.0-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -199,7 +217,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.9
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.0
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
