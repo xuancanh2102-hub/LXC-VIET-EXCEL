@@ -159,6 +159,30 @@ replace_method("on_select", "commit_formula", '''    def on_select(self, event=N
         return "break"
 ''')
 
+once('''    def commit_formula(self,event=None):
+        if self.wb is None: return
+        self._sheet()[self.selected_cell]=self.formula_var.get()
+        self.render_sheet()
+        self.status.config(text=f"{self.selected_cell}  |  {self.tr('done')}")
+        return "break"''',
+'''    def commit_formula(self,event=None):
+        if self.wb is None: return
+        self._sheet()[self.selected_cell].value = self.formula_var.get() or None
+        self.render_sheet()
+        self._focus_selected_cell()
+        self.status.config(text=f"{self.selected_cell}  |  {self.tr('done')}")
+        return "break"''',
+"formula entry write")
+
+once('''    def clear_cell(self,event=None):
+        self._sheet()[self.selected_cell]=None; self.render_sheet()''',
+'''    def clear_cell(self,event=None):
+        self._sheet()[self.selected_cell].value = None
+        self.render_sheet()
+        self._focus_selected_cell()
+        return "break"''',
+"clear cell write")
+
 once('''    def paste_cell(self,event=None):
         try: value=self.root.clipboard_get()
         except Exception: return "break"
@@ -169,7 +193,7 @@ once('''    def paste_cell(self,event=None):
         except Exception:
             return "break"
         start = self._sheet()[self.selected_cell]
-        rows = list(csv.reader(value.splitlines(), delimiter="\t"))
+        rows = list(csv.reader(value.splitlines(), delimiter="\\t"))
         for r_offset, values in enumerate(rows):
             for c_offset, item in enumerate(values):
                 r, c = start.row + r_offset, start.column + c_offset
