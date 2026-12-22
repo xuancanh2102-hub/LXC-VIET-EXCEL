@@ -228,7 +228,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.1
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.2
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
