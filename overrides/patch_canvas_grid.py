@@ -148,6 +148,13 @@ def _lxc_grid_paste(self,event=None):
             if row<=MAX_ROWS and col<=MAX_COLS: self._sheet().cell(row,col).value=parse_cell_value(item)
     self._lxc_grid_render_sheet(); return "break"
 
+# Inject the helpers into app.py; this patcher runs in a separate process.
+import ast
+patch_source = Path(__file__).read_text(encoding="utf-8")
+helper_start = patch_source.index("\ndef _lxc_grid_cell_text")
+assign_start = patch_source.index("\nSpreadsheetApp._lxc_grid_cell_text")
+runtime_helpers = patch_source[helper_start:assign_start]
+runtime_assignments = r"""
 SpreadsheetApp._lxc_grid_cell_text=_lxc_grid_cell_text
 SpreadsheetApp._lxc_grid_draw=_lxc_grid_draw
 SpreadsheetApp._lxc_grid_refresh=_lxc_grid_refresh
@@ -161,3 +168,15 @@ SpreadsheetApp.clear_cell=_lxc_grid_clear
 SpreadsheetApp.copy_cell=_lxc_grid_copy
 SpreadsheetApp.paste_cell=_lxc_grid_paste
 SpreadsheetApp.render_sheet=_lxc_grid_render_sheet
+"""
+tree = ast.parse(s)
+app_class = next((node.name for node in tree.body
+                  if isinstance(node, ast.ClassDef) and node.name == "SpreadsheetApp"), None)
+if app_class is None:
+    raise SystemExit("Cannot locate SpreadsheetApp class in app.py")
+runtime = runtime_helpers + "\n" + runtime_assignments
+runtime = runtime.replace("SpreadsheetApp", app_class)
+if "_lxc_grid_draw" not in s:
+    s += "\n\n# LXC standalone worksheet canvas implementation\n" + runtime
+p.write_text(s, encoding="utf-8")
+print("LXC standalone canvas grid injected into application module")
