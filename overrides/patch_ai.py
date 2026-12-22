@@ -103,7 +103,7 @@ methods = r'''    def open_ai_assistant(self):
             "sheet": self.current_sheet,
             "selected_cell": cell,
             "selected_value": selected.value,
-            "selected_display": self._display_value(selected.value),
+            "selected_display": str(selected.value) if selected.value is not None else "",
             "sample_data_max_40_rows_12_columns": rows,
         }
 
