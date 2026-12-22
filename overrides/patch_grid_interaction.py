@@ -201,12 +201,14 @@ test_file=tests/"test_grid_interaction.py"
 test_source=r'''
 import unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 from openpyxl import Workbook
 import app
 
 class GridInteractionTests(unittest.TestCase):
     def setUp(self):
+        self._modal_errors=patch.object(app.messagebox,"showerror")
+        self._modal_errors.start()
         self.instance=SimpleNamespace()
         self.instance.wb=Workbook()
         self.instance.current_sheet=self.instance.wb.active.title
@@ -217,6 +219,11 @@ class GridInteractionTests(unittest.TestCase):
         self.instance.status=SimpleNamespace(config=Mock())
         self.instance._lxc_grid_draw_v048=Mock()
         self.instance._sheet=lambda:self.instance.wb.active
+
+    def tearDown(self):
+        error_count=self._modal_errors.call_count
+        self._modal_errors.stop()
+        self.assertEqual(error_count,0,"Formatting/editor action raised a modal error")
 
     def test_font_bold_applies_to_entire_selected_range(self):
         app._lxc_format_range_054(self.instance,"bold")
