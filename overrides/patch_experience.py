@@ -252,6 +252,9 @@ def _lxc_cell_display_v048(self, cell):
     return self._lxc_grid_cell_text_v045(value)
 
 def _lxc_grid_draw_v048(self):
+    # First render may run before the zoom slider callback initializes state.
+    zoom=max(70,min(160,int(getattr(self,"_zoom_percent",100))))
+    self._zoom_percent=zoom
     if not hasattr(self,"grid_canvas") or not self.grid_canvas.winfo_exists(): return
     canvas=self.grid_canvas
     canvas.delete("all")
@@ -279,14 +282,14 @@ def _lxc_grid_draw_v048(self):
         fill="#d3e8fb" if c1<=col<=c2 else "#e6f0fa"
         canvas.create_rectangle(x,top,x+cw,top+colhead,fill=fill,outline="#c4d4e2")
         canvas.create_text(x+cw/2,top+colhead/2,text=col_name(col),fill="#244f75",
-                           font=("Segoe UI",max(7,int(9*self._zoom_percent/100)),"bold"))
+                           font=("Segoe UI",max(7,int(9*zoom/100)),"bold"))
     for row in range(first_row,last_row+1):
         y=colhead+(row-1)*rh
         canvas.create_rectangle(left,y,left+rowhead,y+rh,
                                 fill="#d3e8fb" if r1<=row<=r2 else "#eff5fa",
                                 outline="#d4e0e9")
         canvas.create_text(left+rowhead/2,y+rh/2,text=str(row),fill="#55718a",
-                           font=("Segoe UI",max(7,int(9*self._zoom_percent/100))))
+                           font=("Segoe UI",max(7,int(9*zoom/100))))
         col=first_col
         while col<=last_col:
             cell=ws.cell(row,col)
@@ -319,7 +322,7 @@ def _lxc_grid_draw_v048(self):
                 font=cell.font
                 fg=_lxc_cell_color_v048(font.color,"#23384a")
                 family=font.name or "Segoe UI"
-                size=max(7,min(20,int((font.sz or 9)*self._zoom_percent/100)))
+                size=max(7,min(20,int((font.sz or 9)*zoom/100)))
                 style=[]
                 if font.bold: style.append("bold")
                 if font.italic: style.append("italic")
