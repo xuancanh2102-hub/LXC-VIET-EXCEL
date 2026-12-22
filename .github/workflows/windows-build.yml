@@ -126,7 +126,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.5
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.6
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt
