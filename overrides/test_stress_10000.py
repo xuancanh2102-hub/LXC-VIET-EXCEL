@@ -25,6 +25,7 @@ class _Canvas:
     def canvasx(self,v): return v
     def canvasy(self,v): return v
     def create_window(self,*a,**k): return 1
+    def focus_set(self): pass
 class _Editor:
     creations=0
     def __init__(self,*a,**k): type(self).creations+=1; self.value=""; self.alive=True
@@ -97,30 +98,32 @@ class TenThousandRegressionScenarios(unittest.TestCase):
         errors=[]
         with mock.patch.object(app.messagebox,"showerror",side_effect=lambda *a,**k:errors.append(a)):
             for i in range(2000):
-                row=i+1; x.selected_cell=f"A{row}"; x._lxc_selection_range_v048=(row,1,row,1)
+                row=i*2+1; x.selected_cell=f"A{row}"; x._lxc_selection_range_v048=(row,1,row+1,2)
                 kind=kinds[i%10]; value=None
                 if kind=="font_size": value=8+i%40
                 elif kind=="font_name": value="Arial" if i%2 else "Calibri"
                 elif kind=="font_color": value=f"{i+1:06X}"
                 elif kind=="fill_color": value=f"{i+100:06X}"
-                app._lxc_format_range_054(x,kind,value); c=x.wb.active.cell(row,1)
-                if kind=="bold": actual=c.font.bold
-                elif kind=="italic": actual=c.font.italic
-                elif kind=="underline": actual=c.font.underline
-                elif kind=="font_size": actual=c.font.sz
-                elif kind=="font_name": actual=c.font.name
-                elif kind=="font_color": actual=c.font.color.rgb[-6:]
-                elif kind=="fill_color": actual=c.fill.fgColor.rgb[-6:]
-                elif kind=="align_center": actual=c.alignment.horizontal
-                else: actual=c.number_format
-                expected={"bold":True,"italic":True,"underline":"single",
+                app._lxc_format_range_054(x,kind,value)
+                cells=[x.wb.active.cell(r,c) for r in (row,row+1) for c in (1,2)]
+                if kind=="bold": actual=tuple(c.font.bold for c in cells)
+                elif kind=="italic": actual=tuple(c.font.italic for c in cells)
+                elif kind=="underline": actual=tuple(c.font.underline for c in cells)
+                elif kind=="font_size": actual=tuple(c.font.sz for c in cells)
+                elif kind=="font_name": actual=tuple(c.font.name for c in cells)
+                elif kind=="font_color": actual=tuple(c.font.color.rgb[-6:] for c in cells)
+                elif kind=="fill_color": actual=tuple(c.fill.fgColor.rgb[-6:] for c in cells)
+                elif kind=="align_center": actual=tuple(c.alignment.horizontal for c in cells)
+                elif kind=="number_currency": actual=tuple(c.number_format for c in cells)
+                else: actual=tuple(c.number_format for c in cells)
+                expected_value={"bold":True,"italic":True,"underline":"single",
                   "font_size":value if kind=="font_size" else None,
                   "font_name":value if kind=="font_name" else None,
                   "font_color":value if kind=="font_color" else None,
                   "fill_color":value if kind=="fill_color" else None,
                   "align_center":"center","number_currency":'#,##0" ₫"',
                   "number_percent":"0.00%"}[kind]
-                self.eq(actual,expected,f"format {kind} {i}")
+                self.eq(actual,(expected_value,)*4,f"format whole selected range {kind} {i}")
         self.assertEqual(errors,[],"Formatting must not show errors")
 
     def test_1500_xlsx_roundtrip_assertions(self):
@@ -214,17 +217,18 @@ class TenThousandRegressionScenarios(unittest.TestCase):
             self.eq(x.current_sheet,"Sheet1",f"active after delete {i}")
 
     def test_500_range_selection_and_500_double_click_editor_scenarios(self):
-        x=app.SpreadsheetApp.__new__(app.SpreadsheetApp)
-        x.root=_Root(); x.status=_Status(); x.lang="vi"; x.path=None
-        x.current_sheet="Sheet1"; x.selected_cell="A1"; x.wb=Workbook(); x.wb.active.title="Sheet1"
-        x.render_sheet=lambda:None; x.commit_formula=lambda:None; x.tr=lambda k:k
-        x._undo_stack=[]; x._redo_stack=[]; x._dirty=False
+        x=_new_app(); x.grid_canvas=_Canvas(); x.cell_var=_Var(); x.formula_var=_Var()
+        x._lxc_grid_metrics_v048=lambda:(80,24,44,28); x._lxc_grid_draw_v048=lambda:None
         for i in range(500):
-            r1=i*13%1000+1; c1=i*7%26+1; r2=i*17%1000+1; c2=i*11%26+1
-            x.selected_cell=f"{openpyxl.utils.get_column_letter(c1)}{r1}"
-            x._lxc_selection_range_v048=(r1,c1,r2,c2)
-            self.eq(app._lxc_selected_bounds_054(x),(min(r1,r2),min(c1,c2),max(r1,r2),max(c1,c2)),f"selection {i}")
-        x.formula_var=_Var(); x.grid_canvas=_Canvas()
+            r1=i*13%1000+1; c1=i*7%26+1; r2=r1+5; c2=c1+3
+            click=SimpleNamespace(x=44+(c1-1)*80+2,y=28+(r1-1)*24+2)
+            drag=SimpleNamespace(x=44+(c2-1)*80+2,y=28+(r2-1)*24+2)
+            app._lxc_grid_click_v048(x,click)
+            app._lxc_grid_drag_v048(x,drag)
+            actual=(x.selected_cell,x._lxc_selection_range_v048,app._lxc_selected_bounds_054(x))
+            expected=(f"{openpyxl.utils.get_column_letter(c2)}{r2}",(r1,c1,r2,c2),(r1,c1,r2,c2))
+            self.eq(actual,expected,f"mouse select and drag range {i}")
+        x=_new_app(); x.formula_var=_Var(); x.grid_canvas=_Canvas()
         x._lxc_grid_metrics_v048=lambda:(80,24,44,28); x._lxc_grid_draw_v048=lambda:None
         with mock.patch("tkinter.Entry",_Editor):
             for i in range(500):
