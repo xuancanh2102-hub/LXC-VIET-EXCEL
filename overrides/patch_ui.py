@@ -204,5 +204,13 @@ once('''    def paste_cell(self,event=None):
         return "break"''',
 "paste tabular data")
 
+
+once('''        path=filedialog.asksaveasfilename(defaultextension=".xlsx",
+            filetypes=[("Excel Workbook","*.xlsx"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])''',
+'''        path=filedialog.asksaveasfilename(defaultextension=".xlsx",
+            filetypes=[("Excel Workbook","*.xlsx"),("Excel 97-2003 Workbook","*.xls"),
+                       ("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])''',
+"include XLS in Save As")
+
 p.write_text(s, encoding="utf-8")
 print("LXC VIET EXCEL UI/editor patch applied")
