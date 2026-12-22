@@ -288,12 +288,7 @@ methods = r'''    def _external_app_path(self, key):
 
 '''
 
-once(
-    '        for label,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),\n                          ("save_as",self.save_as),("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("restore",self.restore_dialog),\n                          ("export_pdf",self.export_pdf),("exit",self.on_exit)]:',
-    '        for label,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),\n                          ("save_as",self.save_as),("backup",self.backup),("restore",self.restore_dialog),\n                          ("export_pdf",self.export_pdf),("exit",self.on_exit)]:',
-    "remove embedded Calc menu actions; use separate application launcher",
-)
-
+# The custom LXC UI no longer uses the legacy embedded-Calc menu; omit its obsolete source-specific patch.
 once(
     "    def _build_ui(self):",
     methods + "    def _build_ui(self):",
