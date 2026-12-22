@@ -137,7 +137,7 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         width=max(900,int(event.width) if event is not None else 1440)
         self.banner.delete("gradient")
         if hasattr(self,"_lang_window_ids"):
-            for window_id,x in zip(self._lang_window_ids,(width-340,width-220,width-100)):
+            for window_id,x in zip(self._lang_window_ids,(width-280,width-170,width-75)):
                 self.banner.coords(window_id,x,58)
         top=(7,82,153); bottom=(5,139,132)
         for y in range(116):
