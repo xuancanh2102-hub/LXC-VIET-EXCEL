@@ -65,7 +65,7 @@ once('''        self.tree.bind("<<TreeviewSelect>>",self.on_select)
 "keyboard bindings")
 
 replace_method("on_select", "commit_formula", '''    def on_select(self, event=None):
-        if event is not None and getattr(event, "keysym", None) is None:
+        if event is not None and getattr(event, "type", None) in (tk.EventType.ButtonPress, tk.EventType.ButtonRelease):
             rowid = self.tree.identify_row(event.y)
             colid = self.tree.identify_column(event.x)
         else:
@@ -85,7 +85,7 @@ replace_method("on_select", "commit_formula", '''    def on_select(self, event=N
             try: self._editor.destroy()
             except tk.TclError: pass
             self._editor = None
-        if event is not None and getattr(event, "keysym", None) is None:
+        if event is not None and getattr(event, "type", None) in (tk.EventType.ButtonPress, tk.EventType.ButtonRelease):
             rowid = self.tree.identify_row(event.y)
             colid = self.tree.identify_column(event.x)
             if not rowid or not colid or colid == "#1":
