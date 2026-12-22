@@ -1,11 +1,14 @@
 """Real SpreadsheetApp Tk integration tests for worksheet mouse selection."""
 import tkinter as tk
 import unittest
+from unittest import mock
 import app
 
 
 class GridSelectionFullAppIntegrationTests(unittest.TestCase):
     def setUp(self):
+        self._modal_errors = mock.patch.object(app.messagebox, "showerror")
+        self._modal_errors.start()
         self.root = tk.Tk()
         self.root.geometry("1320x820+10+10")
         self.application = app.SpreadsheetApp(self.root)
@@ -17,6 +20,9 @@ class GridSelectionFullAppIntegrationTests(unittest.TestCase):
             self.root.destroy()
         except tk.TclError:
             pass
+        error_count = self._modal_errors.call_count
+        self._modal_errors.stop()
+        self.assertEqual(error_count, 0, "A UI action raised a modal error during integration testing")
 
     def _cell_center(self, row, col):
         cw, rh, row_head, col_head = self.application._lxc_grid_metrics_v048()
