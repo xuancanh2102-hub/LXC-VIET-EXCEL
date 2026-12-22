@@ -1,6 +1,6 @@
 ; LXC VIET EXCEL standalone offline installer — no external spreadsheet package.
 #define MyAppName "LXC VIET EXCEL"
-#define MyAppVersion "0.4.9"
+#define MyAppVersion "0.5.0"
 [Setup]
 AppId={{A6A9D7E8-3A4C-4C0B-90E1-1F2D70B8A6C1}
 AppName={#MyAppName}
