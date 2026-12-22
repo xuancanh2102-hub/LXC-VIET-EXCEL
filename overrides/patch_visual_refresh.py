@@ -117,7 +117,7 @@ def _lxc_modern_build_ui_052(self):
                         font=("Segoe UI", 9, "bold"), padding=(7, 8), relief="flat")
         style.map("Treeview", background=[("selected", "#cfe7ff")],
                   foreground=[("selected", "#103e68")])
-        self._lxc_modern_style_widget_052(self, self.root)
+        _lxc_modern_style_widget_052(self, self.root)
         if hasattr(self, "status"):
             try: self.status.configure(background="#eaf0f7", foreground="#49657d",
                                         font=("Segoe UI", 9), padding=(10, 7))
