@@ -124,31 +124,40 @@ class TenThousandRegressionScenarios(unittest.TestCase):
         self.assertEqual(errors,[],"Formatting must not show errors")
 
     def test_1500_xlsx_roundtrip_assertions(self):
-        for i in range(125):
-            wb=Workbook(); ws=wb.active; ws.title="Sales"
-            ws.append(["ID","Item","Qty","Price","Total"])
-            ws.append([f"{i+1:06d}","Kính cường lực",i+1,2500+i,"=C2*D2"])
-            ws["A1"].font=Font(name="Arial",size=12,bold=True,color="FF0000")
-            ws["A1"].fill=PatternFill("solid",fgColor="1F4E78")
-            ws["A1"].alignment=Alignment(horizontal="center",vertical="center")
-            ws["D2"].number_format='#,##0" ₫"'; ws.merge_cells("G1:H1"); ws["G1"]="Báo cáo"
-            ws.freeze_panes="C2"; ws.auto_filter.ref="A1:E2"
-            ws.column_dimensions["B"].width=26; ws.row_dimensions[2].height=24
-            dv=DataValidation(type="whole",operator="greaterThan",formula1="0")
-            ws.add_data_validation(dv); dv.add("C2:C100")
-            wb.create_sheet("中文")["B2"]=f"越南-{i}"
-            mem=io.BytesIO(); wb.save(mem); mem.seek(0)
-            result=openpyxl.load_workbook(mem,data_only=False); s=result["Sales"]
-            checks=[((result.sheetnames,result["中文"]["B2"].value),(["Sales","中文"],f"越南-{i}")),
-              (s["A2"].value,f"{i+1:06d}"),(s["E2"].value,"=C2*D2"),
-              ((s["A1"].font.name,s["A1"].font.sz,s["A1"].font.bold),("Arial",12.0,True)),
-              (s["A1"].font.color.rgb[-6:],"FF0000"),(s["A1"].fill.fgColor.rgb[-6:],"1F4E78"),
-              (s["A1"].alignment.horizontal,"center"),(s["D2"].number_format,'#,##0" ₫"'),
-              ({str(r) for r in s.merged_cells.ranges},{"G1:H1"}),(s.freeze_panes,"C2"),
-              (s.auto_filter.ref,"A1:E2"),
-              ((s.column_dimensions["B"].width,s.row_dimensions[2].height),(26.0,24.0))]
-            self.assertEqual(len(checks),12)
-            for actual,expected in checks: self.eq(actual,expected,f"xlsx {i}")
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td)
+            for i in range(125):
+                wb=Workbook(); ws=wb.active; ws.title="Sales"
+                ws.append(["ID","Item","Qty","Price","Total"])
+                ws.append([f"{i+1:06d}","Kính cường lực",i+1,2500+i,"=C2*D2"])
+                ws["A1"].font=Font(name="Arial",size=12,bold=True,color="FF0000")
+                ws["A1"].fill=PatternFill("solid",fgColor="1F4E78")
+                ws["A1"].alignment=Alignment(horizontal="center",vertical="center")
+                ws["D2"].number_format='#,##0" ₫"'; ws.merge_cells("G1:H1"); ws["G1"]="Báo cáo"
+                ws.freeze_panes="C2"; ws.auto_filter.ref="A1:E2"
+                ws.column_dimensions["B"].width=26; ws.row_dimensions[2].height=24
+                dv=DataValidation(type="whole",operator="greaterThan",formula1="0")
+                ws.add_data_validation(dv); dv.add("C2:C100")
+                wb.create_sheet("中文")["B2"]=f"越南-{i}"
+                source=root/f"source_{i}.xlsx"; target=root/f"target_{i}.xlsx"
+                wb.save(source)
+                instance=_new_app()
+                with mock.patch.object(app.messagebox,"showerror") as errors, \
+                     mock.patch.object(app.messagebox,"showinfo"):
+                    instance.open_file(source)
+                    opened=(errors.call_count==0)
+                    saved=instance.save_to(target)
+                result=openpyxl.load_workbook(target,data_only=False); s=result["Sales"]
+                checks=[((opened,saved,result.sheetnames,result["中文"]["B2"].value),(True,True,["Sales","中文"],f"越南-{i}")),
+                  (s["A2"].value,f"{i+1:06d}"),(s["E2"].value,"=C2*D2"),
+                  ((s["A1"].font.name,s["A1"].font.sz,s["A1"].font.bold),("Arial",12.0,True)),
+                  (s["A1"].font.color.rgb[-6:],"FF0000"),(s["A1"].fill.fgColor.rgb[-6:],"1F4E78"),
+                  (s["A1"].alignment.horizontal,"center"),(s["D2"].number_format,'#,##0" ₫"'),
+                  ({str(r) for r in s.merged_cells.ranges},{"G1:H1"}),(s.freeze_panes,"C2"),
+                  (s.auto_filter.ref,"A1:E2"),
+                  ((s.column_dimensions["B"].width,s.row_dimensions[2].height),(26.0,24.0))]
+                self.assertEqual(len(checks),12)
+                for actual,expected in checks: self.eq(actual,expected,f"LXC XLSX roundtrip {i}")
 
     def test_1000_csv_application_roundtrips(self):
         delimiters=[",",";","\t","|"]; encodings=["utf-8-sig","utf-16","cp1258","cp1252"]
