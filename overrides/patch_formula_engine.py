@@ -35,7 +35,17 @@ def safe_eval_formula(expr, cell_values, _depth=0):
         key = ref.replace("$", "").upper()
         raw = cell_values.get(key)
         if isinstance(raw, str) and raw.startswith("="):
-            return safe_eval_formula(raw, cell_values, _depth + 1)
+            result = safe_eval_formula(raw, cell_values, _depth + 1)
+            # Recursive calculations are serialized for display at the public
+            # boundary; restore numeric scalar types before using them in a
+            # dependent formula, otherwise 10.0 + 1 could become "10.01".
+            if isinstance(result, str) and result not in ("#DIV/0!", "#NAME?", "#REF!", "#VALUE!", "#NUM!"):
+                try:
+                    number = float(result)
+                    return int(number) if number.is_integer() else number
+                except ValueError:
+                    pass
+            return result
         return raw
 
     def range_value(ref):
