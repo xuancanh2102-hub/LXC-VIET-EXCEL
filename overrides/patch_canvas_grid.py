@@ -1,8 +1,9 @@
 from pathlib import Path
+import re
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
-s=s.replace('APP_VERSION = "0.3.15"','APP_VERSION = "0.4.0"',1)
-if 'APP_VERSION = "0.4.0"' not in s: raise SystemExit("Cannot set standalone version")
+s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.1"', s, count=1, flags=re.M)
+if version_count != 1: raise SystemExit("Cannot set standalone version to 0.4.1")
 s=s.replace('("▦","Mở Calc",self.launch_libreoffice)','("▦","Mở tệp",self.open_dialog)')
 p.write_text(s,encoding="utf-8")
 
