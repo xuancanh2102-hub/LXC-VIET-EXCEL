@@ -102,29 +102,53 @@ jobs:
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           $proc = Start-Process -FilePath $exe -PassThru
           try {
-            $deadline = (Get-Date).AddSeconds(35)
-            $ready = $false
-            while ((Get-Date) -lt $deadline) {
-              $proc.Refresh()
-              if ($proc.HasExited) { throw "LXC exited during startup (exit code $($proc.ExitCode))." }
-              if ($proc.MainWindowHandle -ne 0 -and $proc.MainWindowTitle -like '*LXC VIET EXCEL*') {
-                $ready = $true
-                break
-              }
-              Start-Sleep -Seconds 1
-            }
-            if (!$ready) { $detail = if (Test-Path $diag) { Get-Content $diag -Raw } else { "No startup diagnostic log was written." }; throw "LXC main window did not appear. Title: '$($proc.MainWindowTitle)'. Startup log: $detail" }
-            Add-Type -AssemblyName System.Drawing
-            Add-Type @'
+            Add-Type -TypeDefinition @'
           using System;
+          using System.Text;
           using System.Runtime.InteropServices;
           public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
           public class LxcWindowCapture {
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extra);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
             [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            public static IntPtr FindMainWindow(uint pid) {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                uint owner;
+                GetWindowThreadProcessId(hWnd, out owner);
+                if (owner == pid && IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (title.ToString().IndexOf("LXC VIET EXCEL", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return true;
+            }
           }
           '@
+            $deadline = (Get-Date).AddSeconds(40)
+            $hwnd = [IntPtr]::Zero
+            while ((Get-Date) -lt $deadline) {
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "LXC exited during startup (exit code $($proc.ExitCode))." }
+              $hwnd = [LxcWindowCapture]::FindMainWindow([uint32]$proc.Id)
+              if ($hwnd -ne [IntPtr]::Zero) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($hwnd -eq [IntPtr]::Zero) {
+              $detail = if (Test-Path $diag) { Get-Content $diag -Raw } else { "No startup diagnostic log was written." }
+              throw "No visible LXC VIET EXCEL window was found for process $($proc.Id). Startup log: $detail"
+            }
+            Add-Type -AssemblyName System.Drawing
             $rect = New-Object RECT
-            if (![LxcWindowCapture]::GetWindowRect($proc.MainWindowHandle, [ref]$rect)) { throw 'Cannot read LXC window bounds.' }
+            if (![LxcWindowCapture]::GetWindowRect($hwnd, [ref]$rect)) { throw 'Cannot read LXC window bounds.' }
             $width = $rect.Right - $rect.Left
             $height = $rect.Bottom - $rect.Top
             if ($width -lt 900 -or $height -lt 600) { throw "LXC window is unexpectedly small: ${width}x${height}." }
