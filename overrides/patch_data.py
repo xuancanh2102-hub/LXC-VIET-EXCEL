@@ -37,7 +37,7 @@ def parse_cell_value(value):
         return False
     # Accept plain integers and decimal/scientific notation; keep IDs and
     # strings such as 00123 as text when they have leading zeroes.
-    if re.fullmatch(r"[+-]?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?", text):
+    if re.fullmatch(r"[+-]?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", text):
         try:
             number = Decimal(text)
             if number == number.to_integral_value() and "e" not in text.lower() and "." not in text:
