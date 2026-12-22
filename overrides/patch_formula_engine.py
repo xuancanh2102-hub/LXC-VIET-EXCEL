@@ -269,6 +269,69 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             args = [evaluate(arg) for arg in node.args]
             flat = list(flatten(args))
             nums = numeric_items(args)
+            def criteria_match(value, criterion):
+                import fnmatch
+                if value is None: value = ""
+                criterion = str(criterion)
+                op = "="
+                for candidate in (">=", "<=", "<>", ">", "<", "="):
+                    if criterion.startswith(candidate):
+                        op, criterion = candidate, criterion[len(candidate):]
+                        break
+                left, right = value, criterion
+                try:
+                    left_num, right_num = float(left), float(right)
+                    left, right = left_num, right_num
+                except (TypeError, ValueError):
+                    left, right = str(left).casefold(), str(right).casefold()
+                if op == "=":
+                    if isinstance(right, str) and any(ch in right for ch in "*?~"):
+                        pattern = right.replace("~*", "[*]").replace("~?", "[?]").replace("*", "*").replace("?", "?")
+                        return fnmatch.fnmatchcase(str(left), pattern)
+                    return left == right
+                if op == "<>": return left != right
+                if op == ">": return left > right
+                if op == "<": return left < right
+                if op == ">=": return left >= right
+                if op == "<=": return left <= right
+                return False
+            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
+                if len(args) < 2 or len(args) > 3: raise ValueError(name + " arguments")
+                criteria_values = list(flatten([args[0]]))
+                selected = [i for i, value in enumerate(criteria_values) if criteria_match(value, args[1])]
+                if name == "COUNTIF": return len(selected)
+                sum_values = list(flatten([args[2] if len(args) == 3 else args[0]]))
+                chosen = [sum_values[i] for i in selected if i < len(sum_values)]
+                chosen_nums = numeric_items(chosen)
+                if name == "SUMIF": return sum(chosen_nums)
+                return sum(chosen_nums) / len(chosen_nums) if chosen_nums else (_raise_zero())
+            if name in ("COUNTIFS", "SUMIFS"):
+                if (len(args) < 2 or len(args) % 2 != 0) if name == "COUNTIFS" else (len(args) < 3 or len(args) % 2 != 1):
+                    raise ValueError(name + " arguments")
+                if name == "SUMIFS":
+                    sum_values = list(flatten([args[0]]))
+                    pairs = [(list(flatten([args[i]])), args[i+1]) for i in range(1, len(args), 2)]
+                else:
+                    pairs = [(list(flatten([args[i]])), args[i+1]) for i in range(0, len(args), 2)]
+                    sum_values = []
+                lengths = [len(values) for values, _ in pairs]
+                size = min(lengths) if lengths else 0
+                matched = [idx for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs)]
+                if name == "COUNTIFS": return len(matched)
+                return sum(numeric(sum_values[idx]) for idx in matched if idx < len(sum_values))
+            if name == "PRODUCT":
+                result = 1.0
+                for value in nums: result *= value
+                return result
+            if name == "MEDIAN":
+                import statistics
+                return statistics.median(nums) if nums else (_raise_zero())
+            if name == "INT": return int(numeric(args[0]) // 1)
+            if name == "TRUNC":
+                value = numeric(args[0]); digits = int(numeric(args[1])) if len(args) > 1 else 0
+                factor = 10 ** digits
+                return (int(value * factor) if digits >= 0 else int(value / (10 ** -digits))) / (factor if digits >= 0 else 1)
+            if name == "SIGN": return (numeric(args[0]) > 0) - (numeric(args[0]) < 0)
             if name == "SUM": return sum(nums)
             if name == "AVERAGE": return sum(nums) / len(nums) if nums else (_raise_zero())
             if name == "MIN": return min(nums) if nums else 0
