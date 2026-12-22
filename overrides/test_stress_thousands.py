@@ -78,7 +78,7 @@ def _register_csv_case(case_id, delimiter, encoding):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / f"input_{case_id}.csv"
             output = Path(td) / f"output_{case_id}.csv"
-            sample_text = ("Kính cường lực" if encoding == "cp1258" else
+            sample_text = ("Kính" if encoding == "cp1258" else
                            "Café" if encoding == "cp1252" else "Bình Dương")
             rows = [
                 ["Code", "Description", "Quantity", "Price"],
