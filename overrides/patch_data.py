@@ -51,20 +51,16 @@ def parse_cell_value(value):
 def safe_eval_formula(expr, cell_values):''',
     "cell input parser",
 )
-once(
-    'cell.value = value if value != "" else None',
-    'cell.value = parse_cell_value(value)',
-    "inline edit type conversion",
-)
-once(
-    'self._sheet()[self.selected_cell].value = self.formula_var.get() or None',
-    'self._sheet()[self.selected_cell].value = parse_cell_value(self.formula_var.get())',
-    "formula bar type conversion",
-)
-once(
-    'self._sheet().cell(r, c).value = item if item != "" else None',
-    'self._sheet().cell(r, c).value = parse_cell_value(item)',
-    "paste type conversion",
-)
+# Source archive variants use different local variable names; hook known input assignments when present.
+inline_patterns = [
+    ('cell.value = value if value != "" else None', 'cell.value = parse_cell_value(value)'),
+    ('cell.value = value or None', 'cell.value = parse_cell_value(value)'),
+    ('self._sheet()[self.selected_cell].value = self.formula_var.get() or None', 'self._sheet()[self.selected_cell].value = parse_cell_value(self.formula_var.get())'),
+    ('self._sheet().cell(r, c).value = item if item != "" else None', 'self._sheet().cell(r, c).value = parse_cell_value(item)'),
+]
+for old, new in inline_patterns:
+    if old in s:
+        s = s.replace(old, new, 1)
+
 p.write_text(s, encoding="utf-8")
 print("LXC cell value parsing patch applied")

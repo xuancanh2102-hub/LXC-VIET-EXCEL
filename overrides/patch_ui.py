@@ -184,77 +184,15 @@ s=s.replace('''    def paste_cell(self,event=None):
 s=s.replace('("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("restore",self.restore_dialog),','("backup",self.backup),("restore",self.restore_dialog),',1)
 # Include XLS in Save As.
 s=s.replace('filetypes=[("Excel Workbook","*.xlsx"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])','filetypes=[("Excel Workbook","*.xlsx"),("Excel 97-2003 Workbook","*.xls"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])',1)
-p.write_text(s,encoding="utf-8")
-print("LXC 0.3.6 UI patch applied")
 
 
-# Replace the base language handler so the complete custom LXC UI changes language.
-def _lxc_set_language(self, code):
-    code = {"VI": "vi", "EN": "en", "ZH": "zh"}.get(str(code).upper(), str(code).lower())
-    if code not in ("vi", "en", "zh"):
-        code = "vi"
-    self.lang = code
-    translations = {
-        "en": {
-            "DANH MỤC":"MENU", "TÍNH NĂNG":"FEATURES", "Trang chủ":"Home",
-            "Mở tệp":"Open file", "Lưu tệp":"Save file", "Chuyển đổi":"Convert",
-            "Cài đặt":"Settings", "Giới thiệu":"About", "Thoát":"Exit",
-            "Tích hợp Calc":"Calc integrated", "Hỗ trợ XLSX, ODS":"XLSX, ODS support",
-            "Hoạt động offline":"Works offline", "Tệp":"File", "Chỉnh sửa":"Edit",
-            "Xem":"View", "Chèn":"Insert", "Định dạng":"Format", "Dữ liệu":"Data",
-            "Công cụ":"Tools", "Cửa sổ":"Window", "Trợ giúp":"Help",
-            "Mới":"New", "Mở":"Open", "Lưu":"Save", "Xuất PDF":"Export PDF",
-            "Sao chép":"Copy", "Dán":"Paste", "Tìm":"Find", "Thay thế":"Replace",
-            "Phóng to":"Zoom in", "Thu nhỏ":"Zoom out", "Mặc định":"Default",
-            "Thêm trang":"Add sheet", "Hàm":"Function", "Đậm":"Bold",
-            "Nghiêng":"Italic", "Màu chữ":"Font color", "Màu nền":"Fill color",
-            "Mở Calc":"Open Calc", "Trợ lý AI":"AI assistant",
-            "Sẵn sàng":"Ready", "Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ":"Powerful - Easy to use - Multilingual",
-            "Tổng cộng":"Grand total"
-        },
-        "zh": {
-            "DANH MỤC":"菜单", "TÍNH NĂNG":"功能", "Trang chủ":"首页",
-            "Mở tệp":"打开文件", "Lưu tệp":"保存文件", "Chuyển đổi":"转换",
-            "Cài đặt":"设置", "Giới thiệu":"关于", "Thoát":"退出",
-            "Tích hợp Calc":"集成 Calc", "Hỗ trợ XLSX, ODS":"支持 XLSX、ODS",
-            "Hoạt động offline":"离线使用", "Tệp":"文件", "Chỉnh sửa":"编辑",
-            "Xem":"视图", "Chèn":"插入", "Định dạng":"格式", "Dữ liệu":"数据",
-            "Công cụ":"工具", "Cửa sổ":"窗口", "Trợ giúp":"帮助",
-            "Mới":"新建", "Mở":"打开", "Lưu":"保存", "Xuất PDF":"导出 PDF",
-            "Sao chép":"复制", "Dán":"粘贴", "Tìm":"查找", "Thay thế":"替换",
-            "Phóng to":"放大", "Thu nhỏ":"缩小", "Mặc định":"默认",
-            "Thêm trang":"添加工作表", "Hàm":"函数", "Đậm":"加粗",
-            "Nghiêng":"斜体", "Màu chữ":"字体颜色", "Màu nền":"填充颜色",
-            "Mở Calc":"打开 Calc", "Trợ lý AI":"AI 助手",
-            "Sẵn sàng":"就绪", "Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ":"强大 · 易用 · 多语言",
-            "Tổng cộng":"合计"
-        }
-    }
-    mapping = translations.get(code, {})
-    def visit(widget):
-        try:
-            current = widget.cget("text")
-            if current:
-                updated = current
-                for vi, translated in mapping.items():
-                    updated = updated.replace(vi, translated)
-                if updated != current:
-                    widget.configure(text=updated)
-        except Exception:
-            pass
-        try:
-            if widget.winfo_class() == "TNotebook":
-                for i in range(widget.index("end")):
-                    tab = widget.tab(i, "text")
-                    for vi, translated in mapping.items():
-                        tab = tab.replace(vi, translated)
-                    widget.tab(i, text=tab)
-        except Exception:
-            pass
-        for child in widget.winfo_children():
-            visit(child)
-    visit(self.root)
-    self.status.config(text={"vi":"Sẵn sàng","en":"Ready","zh":"就绪"}[code])
-    self.render_sheet()
 
-SpreadsheetApp.set_language = _lxc_set_language
+
+# Add the language handler to the generated application module (not this patch script).
+language_source = "def _lxc_set_language(self, code):\n    code = {\"VI\": \"vi\", \"EN\": \"en\", \"ZH\": \"zh\"}.get(str(code).upper(), str(code).lower())\n    if code not in (\"vi\", \"en\", \"zh\"):\n        code = \"vi\"\n    self.lang = code\n    translations = {\n        \"en\": {\n            \"DANH MỤC\":\"MENU\", \"TÍNH NĂNG\":\"FEATURES\", \"Trang chủ\":\"Home\",\n            \"Mở tệp\":\"Open file\", \"Lưu tệp\":\"Save file\", \"Chuyển đổi\":\"Convert\",\n            \"Cài đặt\":\"Settings\", \"Giới thiệu\":\"About\", \"Thoát\":\"Exit\",\n            \"Tích hợp Calc\":\"Calc integrated\", \"Hỗ trợ XLSX, ODS\":\"XLSX, ODS support\",\n            \"Hoạt động offline\":\"Works offline\", \"Tệp\":\"File\", \"Chỉnh sửa\":\"Edit\",\n            \"Xem\":\"View\", \"Chèn\":\"Insert\", \"Định dạng\":\"Format\", \"Dữ liệu\":\"Data\",\n            \"Công cụ\":\"Tools\", \"Cửa sổ\":\"Window\", \"Trợ giúp\":\"Help\",\n            \"Mới\":\"New\", \"Mở\":\"Open\", \"Lưu\":\"Save\", \"Xuất PDF\":\"Export PDF\",\n            \"Sao chép\":\"Copy\", \"Dán\":\"Paste\", \"Tìm\":\"Find\", \"Thay thế\":\"Replace\",\n            \"Phóng to\":\"Zoom in\", \"Thu nhỏ\":\"Zoom out\", \"Mặc định\":\"Default\",\n            \"Thêm trang\":\"Add sheet\", \"Hàm\":\"Function\", \"Đậm\":\"Bold\",\n            \"Nghiêng\":\"Italic\", \"Màu chữ\":\"Font color\", \"Màu nền\":\"Fill color\",\n            \"Mở Calc\":\"Open Calc\", \"Trợ lý AI\":\"AI assistant\",\n            \"Sẵn sàng\":\"Ready\", \"Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ\":\"Powerful - Easy to use - Multilingual\",\n            \"Tổng cộng\":\"Grand total\"\n        },\n        \"zh\": {\n            \"DANH MỤC\":\"菜单\", \"TÍNH NĂNG\":\"功能\", \"Trang chủ\":\"首页\",\n            \"Mở tệp\":\"打开文件\", \"Lưu tệp\":\"保存文件\", \"Chuyển đổi\":\"转换\",\n            \"Cài đặt\":\"设置\", \"Giới thiệu\":\"关于\", \"Thoát\":\"退出\",\n            \"Tích hợp Calc\":\"集成 Calc\", \"Hỗ trợ XLSX, ODS\":\"支持 XLSX、ODS\",\n            \"Hoạt động offline\":\"离线使用\", \"Tệp\":\"文件\", \"Chỉnh sửa\":\"编辑\",\n            \"Xem\":\"视图\", \"Chèn\":\"插入\", \"Định dạng\":\"格式\", \"Dữ liệu\":\"数据\",\n            \"Công cụ\":\"工具\", \"Cửa sổ\":\"窗口\", \"Trợ giúp\":\"帮助\",\n            \"Mới\":\"新建\", \"Mở\":\"打开\", \"Lưu\":\"保存\", \"Xuất PDF\":\"导出 PDF\",\n            \"Sao chép\":\"复制\", \"Dán\":\"粘贴\", \"Tìm\":\"查找\", \"Thay thế\":\"替换\",\n            \"Phóng to\":\"放大\", \"Thu nhỏ\":\"缩小\", \"Mặc định\":\"默认\",\n            \"Thêm trang\":\"添加工作表\", \"Hàm\":\"函数\", \"Đậm\":\"加粗\",\n            \"Nghiêng\":\"斜体\", \"Màu chữ\":\"字体颜色\", \"Màu nền\":\"填充颜色\",\n            \"Mở Calc\":\"打开 Calc\", \"Trợ lý AI\":\"AI 助手\",\n            \"Sẵn sàng\":\"就绪\", \"Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ\":\"强大 · 易用 · 多语言\",\n            \"Tổng cộng\":\"合计\"\n        }\n    }\n    mapping = translations.get(code, {})\n    def visit(widget):\n        try:\n            current = widget.cget(\"text\")\n            if current:\n                updated = current\n                for vi, translated in mapping.items():\n                    updated = updated.replace(vi, translated)\n                if updated != current:\n                    widget.configure(text=updated)\n        except Exception:\n            pass\n        try:\n            if widget.winfo_class() == \"TNotebook\":\n                for i in range(widget.index(\"end\")):\n                    tab = widget.tab(i, \"text\")\n                    for vi, translated in mapping.items():\n                        tab = tab.replace(vi, translated)\n                    widget.tab(i, text=tab)\n        except Exception:\n            pass\n        for child in widget.winfo_children():\n            visit(child)\n    visit(self.root)\n    self.status.config(text={\"vi\":\"Sẵn sàng\",\"en\":\"Ready\",\"zh\":\"就绪\"}[code])\n    self.render_sheet()\n\nSpreadsheetApp.set_language = _lxc_set_language"
+entry = s.rfind("\nif __name__")
+if entry < 0:
+    entry = len(s)
+s = s[:entry] + "\n\n" + language_source + "\n" + s[entry:]
+p.write_text(s, encoding="utf-8")
+print("LXC 0.3.8 UI patch applied")

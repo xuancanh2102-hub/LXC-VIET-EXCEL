@@ -35,10 +35,15 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_ai.py') (Join-Path $project 'patch_ai.py') -Force
           Push-Location $project
           python patch_ui.py
+          if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
           python patch_data.py
+          if ($LASTEXITCODE -ne 0) { throw 'Data patch failed.' }
           python patch_ai.py
+          if ($LASTEXITCODE -ne 0) { throw 'AI/external-app patch failed.' }
           python patch_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
           python -m py_compile app.py patch_ui.py patch_data.py patch_ai.py patch_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
