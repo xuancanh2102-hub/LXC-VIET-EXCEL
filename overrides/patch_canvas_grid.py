@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
-s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.4"', s, count=1, flags=re.M)
+s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.5"', s, count=1, flags=re.M)
 if version_count != 1: raise SystemExit("Cannot set standalone version to 0.4.2")
 s=s.replace('("▦","Mở Calc",self.launch_libreoffice)','("▦","Mở tệp",self.open_dialog)')
 p.write_text(s,encoding="utf-8")
@@ -179,21 +179,32 @@ runtime = runtime_helpers + "\n" + runtime_assignments
 runtime = runtime.replace("SpreadsheetApp", app_class)
 # Force-install current helpers under unique names so legacy helpers cannot suppress this grid.
 for old_name, new_name in [
-    ("_lxc_grid_cell_text", "_lxc_grid_cell_text_v044"),
-    ("_lxc_grid_draw", "_lxc_grid_draw_v044"),
-    ("_lxc_grid_refresh", "_lxc_grid_refresh_v044"),
-    ("_lxc_grid_render_sheet", "_lxc_grid_render_sheet_v044"),
-    ("_lxc_grid_click", "_lxc_grid_click_v044"),
-    ("_lxc_grid_navigate", "_lxc_grid_navigate_v044"),
-    ("_lxc_grid_move", "_lxc_grid_move_v044"),
-    ("_lxc_grid_begin_edit", "_lxc_grid_begin_edit_v044"),
-    ("_lxc_grid_finish_edit", "_lxc_grid_finish_edit_v044"),
-    ("_lxc_grid_commit_formula", "_lxc_grid_commit_formula_v044"),
-    ("_lxc_grid_clear", "_lxc_grid_clear_v044"),
-    ("_lxc_grid_copy", "_lxc_grid_copy_v044"),
-    ("_lxc_grid_paste", "_lxc_grid_paste_v044"),
+    ("_lxc_grid_cell_text", "_lxc_grid_cell_text_v045"),
+    ("_lxc_grid_draw", "_lxc_grid_draw_v045"),
+    ("_lxc_grid_refresh", "_lxc_grid_refresh_v045"),
+    ("_lxc_grid_render_sheet", "_lxc_grid_render_sheet_v045"),
+    ("_lxc_grid_click", "_lxc_grid_click_v045"),
+    ("_lxc_grid_navigate", "_lxc_grid_navigate_v045"),
+    ("_lxc_grid_move", "_lxc_grid_move_v045"),
+    ("_lxc_grid_begin_edit", "_lxc_grid_begin_edit_v045"),
+    ("_lxc_grid_finish_edit", "_lxc_grid_finish_edit_v045"),
+    ("_lxc_grid_commit_formula", "_lxc_grid_commit_formula_v045"),
+    ("_lxc_grid_clear", "_lxc_grid_clear_v045"),
+    ("_lxc_grid_copy", "_lxc_grid_copy_v045"),
+    ("_lxc_grid_paste", "_lxc_grid_paste_v045"),
 ]:
     runtime = runtime.replace(old_name, new_name)
-s += "\n\n# LXC standalone canvas grid implementation — forced current version\n" + runtime
+# Install the canvas overrides BEFORE the application startup guard.  The old
+# patch appended methods after mainloop(), so the visible window kept the legacy grid.
+entry = re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]\\s*:", s)
+if entry:
+    s = s[:entry.start()] + runtime + "\\n\\n" + s[entry.start():]
+else:
+    # Some source releases expose a callable main() without a module guard.
+    # In that case put the overrides before the first direct startup call.
+    startup = re.search(r"(?m)^main\\(\\)\\s*$", s)
+    if not startup:
+        raise SystemExit("Cannot locate app startup guard; refusing to build with inactive grid overrides")
+    s = s[:startup.start()] + runtime + "\\n\\n" + s[startup.start():]
 p.write_text(s, encoding="utf-8")
-print("LXC standalone canvas grid injected into application module")
+print("LXC standalone canvas grid injected before application startup")
