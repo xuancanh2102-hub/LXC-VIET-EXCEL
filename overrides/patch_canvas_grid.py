@@ -196,15 +196,14 @@ for old_name, new_name in [
     runtime = runtime.replace(old_name, new_name)
 # Install the canvas overrides BEFORE the application startup guard.  The old
 # patch appended methods after mainloop(), so the visible window kept the legacy grid.
-entry = re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]\\s*:", s)
+entry = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
 if entry:
-    s = s[:entry.start()] + runtime + "\\n\\n" + s[entry.start():]
+    s = s[:entry.start()] + runtime + "\n\n" + s[entry.start():]
 else:
     # Some source releases expose a callable main() without a module guard.
-    # In that case put the overrides before the first direct startup call.
-    startup = re.search(r"(?m)^main\\(\\)\\s*$", s)
+    startup = re.search(r"(?m)^main\(\)\s*$", s)
     if not startup:
         raise SystemExit("Cannot locate app startup guard; refusing to build with inactive grid overrides")
-    s = s[:startup.start()] + runtime + "\\n\\n" + s[startup.start():]
+    s = s[:startup.start()] + runtime + "\n\n" + s[startup.start():]
 p.write_text(s, encoding="utf-8")
 print("LXC standalone canvas grid injected before application startup")
