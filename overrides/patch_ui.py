@@ -193,7 +193,7 @@ once('''    def paste_cell(self,event=None):
         except Exception:
             return "break"
         start = self._sheet()[self.selected_cell]
-        rows = list(csv.reader(value.splitlines(), delimiter="\\t"))
+        rows = list(csv.reader(value.splitlines(), delimiter="\t"))
         for r_offset, values in enumerate(rows):
             for c_offset, item in enumerate(values):
                 r, c = start.row + r_offset, start.column + c_offset
