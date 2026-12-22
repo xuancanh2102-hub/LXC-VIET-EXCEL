@@ -11,7 +11,7 @@ def once(old, new, label):
 
 once(
     "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time\nfrom decimal import Decimal, InvalidOperation",
-    "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time, threading, urllib.request, urllib.error\nfrom decimal import Decimal, InvalidOperation",
+    "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time, threading, urllib.request, urllib.error\nfrom pathlib import Path\nfrom decimal import Decimal, InvalidOperation",
     "network and threading imports",
 )
 once(
