@@ -26,8 +26,8 @@ def main() -> int:
 
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         parser.error("invalid shard index/count")
-    if args.repeat_count < 1 or args.repeat_count > 20:
-        parser.error("repeat-count must be between 1 and 20")
+    if args.repeat_count < 1 or args.repeat_count > 200:
+        parser.error("repeat-count must be between 1 and 200")
 
     discovered = unittest.defaultTestLoader.discover(
         start_dir="tests", pattern="test*.py"
@@ -41,12 +41,26 @@ def main() -> int:
         print("ERROR: unittest discovery found no tests.")
         return 2
 
-    # Greedy load balancing by test count; keep each module in one shard.
+    # Keep Tk GUI modules together in shard 0: parallel Tk roots on one
+    # Windows desktop session can interfere with each other. Balance all
+    # non-GUI modules over the remaining isolated shards.
     assignments = [[] for _ in range(args.shard_count)]
     loads = [0] * args.shard_count
-    modules = sorted(by_module, key=lambda name: (-len(by_module[name]), name))
+    gui_modules = {
+        name for name in by_module
+        if name.rsplit(".", 1)[-1] in {"test_formatting_toolbar_ui", "test_grid_selection_ui"}
+    }
+    for module in sorted(gui_modules):
+        assignments[0].append(module)
+        loads[0] += len(by_module[module])
+
+    available_shards = list(range(1, args.shard_count)) or [0]
+    modules = sorted(
+        (name for name in by_module if name not in gui_modules),
+        key=lambda name: (-len(by_module[name]), name),
+    )
     for module in modules:
-        target = min(range(args.shard_count), key=lambda index: (loads[index], index))
+        target = min(available_shards, key=lambda index: (loads[index], index))
         assignments[target].append(module)
         loads[target] += len(by_module[module])
 
@@ -80,6 +94,12 @@ def main() -> int:
             ),
             flush=True,
         )
+        # Stateful stress-test counters must be scoped to one round so
+        # every round independently verifies exactly 10,000 assertions.
+        for case in selected_cases:
+            cls = case.__class__
+            if "scenarios" in cls.__dict__:
+                cls.scenarios = 0
         result = unittest.TextTestRunner(verbosity=2).run(
             unittest.TestSuite(selected_cases)
         )
