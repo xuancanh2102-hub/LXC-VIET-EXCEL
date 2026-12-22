@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.5.1
+# LXC VIET EXCEL 0.5.2
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
