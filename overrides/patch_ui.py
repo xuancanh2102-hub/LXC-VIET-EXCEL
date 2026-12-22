@@ -8,9 +8,9 @@ def replace_method(name, next_name, body):
     global s
     start = s.index(f"    def {name}(")
     end = s.index(f"    def {next_name}(", start)
-    s = s[:start] + body.rstrip() + "\\n\\n" + s[end:]
+    s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-s,n=re.subn(r'^APP_VERSION\\s*=\\s*["\\'][^"\\']+["\\']','APP_VERSION = "0.3.6"',s,count=1,flags=re.M)
+s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.6"',s,count=1,flags=re.M)
 if n != 1: raise SystemExit("APP_VERSION anchor missing")
 s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
 
@@ -80,7 +80,7 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         "Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]}
         for tab,items in groups.items():
             for ico,label,cmd in items:
-                tk.Button(self.ribbon_pages[tab],text=f"{ico}\\n{label}",command=cmd,bg="#f4f8fc",fg="#24577f",activebackground="#dceeff",relief="flat",bd=0,font=("Segoe UI",9),width=10,height=3,cursor="hand2").pack(side="left",padx=3,pady=3)
+                tk.Button(self.ribbon_pages[tab],text=f"{ico}\n{label}",command=cmd,bg="#f4f8fc",fg="#24577f",activebackground="#dceeff",relief="flat",bd=0,font=("Segoe UI",9),width=10,height=3,cursor="hand2").pack(side="left",padx=3,pady=3)
 
         self.formula_frame=ttk.Frame(main,padding=(10,8)); self.formula_frame.pack(fill="x")
         self.cell_var=tk.StringVar(value="A1")
@@ -167,7 +167,7 @@ s=s.replace('''    def paste_cell(self,event=None):
         try: value=self.root.clipboard_get()
         except Exception: return "break"
         start=self._sheet()[self.selected_cell]
-        for ro,row in enumerate(csv.reader(value.splitlines(),delimiter="\\t")):
+        for ro,row in enumerate(csv.reader(value.splitlines(),delimiter="\t")):
             for co,item in enumerate(row):
                 rr,cc=start.row+ro,start.column+co
                 if rr<=MAX_ROWS and cc<=MAX_COLS: self._sheet().cell(rr,cc).value=item or None
