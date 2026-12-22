@@ -134,7 +134,7 @@ for _n in range(1, 11):
         (f'=TRIM("  LXC   Viet {_n}  ")', f"LXC Viet {_n}"),
         (f'=CONCAT("LXC","VIET",{_n})', f"LXCVIET{_n}"),
         (f'=CONCATENATE("Sheet",{_n})', f"Sheet{_n}"),
-        (f"=ROUND({_n * 13}/10,1)", str(round(_n * 1.3, 1))),
+        (f"=ROUND({_n * 13}/10,1)", str(int(round(_n * 1.3, 1))) if round(_n * 1.3, 1).is_integer() else str(round(_n * 1.3, 1))),
     ]
     for _formula, _expected in _entries:
         _case += 1
