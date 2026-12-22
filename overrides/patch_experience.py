@@ -11,9 +11,9 @@ def once(old, new, label):
     s = s.replace(old, new, 1)
 
 # Version is controlled by the same patch pipeline as the final installer.
-s, n = re.subn(r"(?m)^APP_VERSION\s*=\s*['\"][^'\"]+['\"]", 'APP_VERSION = "0.4.8"', s, count=1)
+s, n = re.subn(r"(?m)^APP_VERSION\s*=\s*['\"][^'\"]+['\"]", 'APP_VERSION = "0.5.2"', s, count=1)
 if n != 1:
-    raise SystemExit("Cannot set app version to 0.4.8")
+    raise SystemExit("Cannot set app version to 0.5.2")
 
 # Rebuild the language selector with crisp, vector-drawn flags. This avoids
 # dependence on the Windows emoji font and follows the user's LXC demo.

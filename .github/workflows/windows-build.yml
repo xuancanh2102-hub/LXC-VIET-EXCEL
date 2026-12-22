@@ -92,23 +92,32 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Cache LibreOffice installation
+        uses: actions/cache@v4
+        with:
+          path: C:\\Program Files\\LibreOffice
+          key: windows-libreoffice-fresh-v1
+
       - name: Install LibreOffice for independent interoperability tests
         shell: pwsh
+        timeout-minutes: 22
         run: |
-          choco install libreoffice-fresh --yes --no-progress
           $officePaths = @(
-            "$env:ProgramFiles\LibreOffice\program",
-            "${env:ProgramFiles(x86)}\LibreOffice\program"
+            "$env:ProgramFiles\\LibreOffice\\program",
+            "${env:ProgramFiles(x86)}\\LibreOffice\\program"
           )
           $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
           if (!$officeDir) {
-            $soffice = Get-ChildItem -Path $env:ProgramFiles -Filter soffice.exe -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($soffice) { $officeDir = $soffice.DirectoryName }
+            Write-Host "LibreOffice cache miss; starting bounded Chocolatey installation."
+            choco install libreoffice-fresh --yes --no-progress --limit-output --execution-timeout=1200
+            if ($LASTEXITCODE -ne 0) { throw "LibreOffice installation failed with exit code $LASTEXITCODE." }
+            $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          } else {
+            Write-Host "Using cached LibreOffice installation at $officeDir"
           }
           if (!$officeDir) { throw 'LibreOffice installed but soffice.exe was not found; interoperability tests must not be skipped.' }
           $pythonDir = $env:pythonLocation
           if (!(Test-Path (Join-Path $pythonDir 'python.exe'))) { throw "CPython not found at $pythonDir" }
-          # Keep the application interpreter ahead of LibreOffice's bundled Python.
           $env:PATH = "$pythonDir;$officeDir;$env:PATH"
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           & (Join-Path $officeDir 'soffice.exe') --version
