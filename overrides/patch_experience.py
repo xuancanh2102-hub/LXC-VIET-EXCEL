@@ -700,7 +700,8 @@ cls=next((n for n in tree.body if isinstance(n,ast.ClassDef) and n.name=="Spread
 if cls is None: raise SystemExit("SpreadsheetApp class not found")
 assignments = r'''
 SpreadsheetApp._lxc_draw_flag_v048=staticmethod(_lxc_draw_flag_v048)
-SpreadsheetApp._lxc_language_hover_v049=_lxc_language_hover_v049\nSpreadsheetApp._lxc_refresh_language_controls_v048=_lxc_refresh_language_controls_v048
+SpreadsheetApp._lxc_language_hover_v049=_lxc_language_hover_v049
+SpreadsheetApp._lxc_refresh_language_controls_v048=_lxc_refresh_language_controls_v048
 SpreadsheetApp._lxc_localize_tree_v048=_lxc_localize_tree_v048
 SpreadsheetApp.set_language=_lxc_set_language_v048
 SpreadsheetApp._lxc_grid_metrics_v048=_lxc_grid_metrics_v048
