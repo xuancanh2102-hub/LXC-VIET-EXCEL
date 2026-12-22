@@ -20,6 +20,7 @@ once(
         self.ai_api_key=None
         self.ai_data_consent=False
         self._ai_window=None
+        self._ai_panel=None
         self._ai_log=None
         self._ai_prompt=None
         self._ai_send_button=None
@@ -32,56 +33,58 @@ once(
     "AI toolbar button",
 )
 methods = r'''    def open_ai_assistant(self):
-        if self._ai_window is not None and self._ai_window.winfo_exists():
-            self._ai_window.deiconify()
-            self._ai_window.lift()
+        if self._ai_panel is not None and self._ai_panel.winfo_exists():
+            if self._ai_panel.winfo_manager():
+                self._ai_panel.pack_forget()
+            else:
+                self._ai_panel.pack(side="right", fill="y", padx=(6, 0), pady=4)
             return
-        win = tk.Toplevel(self.root)
-        self._ai_window = win
-        win.title("LXC AI Assistant")
-        win.geometry("540x580")
-        win.transient(self.root)
-        head = ttk.Frame(win, padding=8)
-        head.pack(fill="x")
-        ttk.Label(head, text="Trợ lý AI — hỏi về ô đang chọn, công thức và dữ liệu",
-                  wraplength=500).pack(anchor="w")
-        self._ai_log = tk.Text(win, wrap="word", height=20, state="disabled",
-                               font=("Segoe UI", 10))
-        self._ai_log.pack(fill="both", expand=True, padx=8, pady=(0, 8))
-        entry_frame = ttk.Frame(win, padding=8)
-        entry_frame.pack(fill="x")
-        self._ai_prompt = tk.Text(entry_frame, height=4, wrap="word",
-                                  font=("Segoe UI", 10))
-        self._ai_prompt.pack(fill="x", expand=True)
-        controls = ttk.Frame(win, padding=(8, 0, 8, 8))
+        panel = ttk.Frame(self.root, padding=8, relief="solid", borderwidth=1)
+        self._ai_panel = panel
+        self._ai_window = self.root
+        panel.pack(side="right", fill="y", padx=(6, 0), pady=4)
+        head = ttk.Frame(panel)
+        head.pack(fill="x", pady=(0, 8))
+        ttk.Label(head, text="LXC AI — Trợ lý bảng tính",
+                  wraplength=300).pack(side="left", anchor="w")
+        ttk.Button(head, text="Ẩn", command=panel.pack_forget).pack(side="right")
+        ttk.Label(panel, text="Hỏi về ô đang chọn, công thức hoặc dữ liệu.",
+                  wraplength=310).pack(anchor="w", pady=(0, 6))
+        self._ai_log = tk.Text(panel, wrap="word", width=38, height=22,
+                               state="disabled", font=("Segoe UI", 9))
+        self._ai_log.pack(fill="both", expand=True, pady=(0, 8))
+        self._ai_prompt = tk.Text(panel, height=4, width=38, wrap="word",
+                                  font=("Segoe UI", 9))
+        self._ai_prompt.pack(fill="x", pady=(0, 6))
+        controls = ttk.Frame(panel)
         controls.pack(fill="x")
-        ttk.Button(controls, text="Thiết lập API key",
+        ttk.Button(controls, text="Thiết lập AI miễn phí",
                    command=self._ai_set_key).pack(side="left")
-        self._ai_send_button = ttk.Button(controls, text="Gửi câu hỏi",
+        self._ai_send_button = ttk.Button(controls, text="Gửi",
                                           command=self._ai_send)
         self._ai_send_button.pack(side="right")
-        win.protocol("WM_DELETE_WINDOW", win.withdraw)
         self._ai_append("LXC AI",
-            "Tôi có thể phân tích công thức và dữ liệu của trang tính hiện tại. "
-            "Cần Internet và OpenAI API key; bảng tính vẫn hoạt động offline khi không kết nối.")
-
+            "Dùng Gemini API qua gói miễn phí nếu tài khoản được cấp hạn mức. "
+            "Cần Internet khi hỏi AI; LXC vẫn làm việc offline bình thường.")
+    
     def _ai_append(self, speaker, message):
         if self._ai_log is None:
             return
         self._ai_log.configure(state="normal")
-        self._ai_log.insert("end", f"\n{speaker}:\n{message}\n")
+        self._ai_log.insert("end", f"\\n{speaker}:\\n{message}\\n")
         self._ai_log.see("end")
         self._ai_log.configure(state="disabled")
 
     def _ai_set_key(self):
         key = simpledialog.askstring(
-            "Thiết lập AI",
-            "Nhập OpenAI API key (chỉ lưu trong phiên chạy này):",
-            show="*", parent=self._ai_window)
+            "Thiết lập Gemini AI miễn phí",
+            "Dán Gemini API key từ Google AI Studio. Chọn dự án Free Tier; "
+            "key chỉ được giữ trong phiên chạy LXC này:",
+            show="*", parent=self.root)
         if key and key.strip():
             self.ai_api_key = key.strip()
             self._ai_append("LXC AI",
-                "Đã nhận API key cho phiên hiện tại. Key không được ghi vào tệp bảng tính hay lưu xuống đĩa.")
+                "Đã nhận Gemini API key cho phiên hiện tại. Key không được lưu xuống đĩa.")
 
     def _ai_context(self):
         ws = self._sheet()
@@ -114,11 +117,12 @@ methods = r'''    def open_ai_assistant(self):
             return
         if not self.ai_data_consent:
             approved = messagebox.askyesno(
-                "Chia sẻ dữ liệu với AI",
-                "Khi gửi câu hỏi, LXC sẽ gửi nội dung tối đa 40 dòng × 12 cột "
-                "của trang tính hiện tại cùng ô đang chọn đến OpenAI để phân tích. "
-                "Không gửi nếu bảng có dữ liệu mật. Bạn đồng ý chứ?",
-                parent=self._ai_window)
+                "Xác nhận gửi dữ liệu cho AI",
+                "LXC sẽ gửi tối đa 40 dòng × 12 cột của trang tính hiện tại "
+                "cùng ô đang chọn đến Google Gemini để phân tích. Với gói miễn phí, "
+                "Google có thể sử dụng nội dung gửi lên để cải thiện sản phẩm và "
+                "có thể có người xem xét. Không gửi dữ liệu mật/nhạy cảm. Bạn đồng ý?",
+                parent=self.root)
             if not approved:
                 return
             self.ai_data_consent = True
@@ -135,35 +139,41 @@ methods = r'''    def open_ai_assistant(self):
                     "Bạn là trợ lý chuyên gia bảng tính trong LXC VIET EXCEL. "
                     "Trả lời bằng tiếng Việt, ngắn gọn, chỉ rõ ô/công thức gây lỗi nếu có. "
                     "Phân biệt điều đã xác minh và điều suy đoán. Đề xuất từng bước sửa, "
-                    "không tuyên bố đã sửa dữ liệu. Nếu thiếu dữ liệu, hỏi lại đúng một câu."
+                    "không tự ý sửa hoặc tuyên bố đã sửa dữ liệu. Nếu thiếu dữ liệu, "
+                    "hỏi lại đúng một câu."
+                )
+                user_text = (
+                    "Ngữ cảnh bảng tính (JSON):\\n" +
+                    json.dumps(context, ensure_ascii=False, default=str) +
+                    "\\n\\nCâu hỏi: " + prompt
                 )
                 payload = {
-                    "model": "gpt-4o-mini",
-                    "messages": [
-                        {"role": "system", "content": system},
-                        {"role": "user", "content":
-                         "Ngữ cảnh bảng tính (JSON):\n" +
-                         json.dumps(context, ensure_ascii=False, default=str) +
-                         "\n\nCâu hỏi: " + prompt},
-                    ],
-                    "temperature": 0.2,
+                    "model": "gemini-3.5-flash-lite",
+                    "input": system + "\\n\\n" + user_text,
                 }
                 data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 req = urllib.request.Request(
-                    "https://api.openai.com/v1/chat/completions",
+                    "https://generativelanguage.googleapis.com/v1beta/interactions",
                     data=data,
-                    headers={"Authorization": "Bearer " + self.ai_api_key,
+                    headers={"x-goog-api-key": self.ai_api_key,
                              "Content-Type": "application/json"},
                     method="POST")
-                with urllib.request.urlopen(req, timeout=45) as response:
+                with urllib.request.urlopen(req, timeout=60) as response:
                     result = json.loads(response.read().decode("utf-8"))
-                answer = result["choices"][0]["message"]["content"]
+                answer = result.get("output_text")
+                if not answer:
+                    parts = []
+                    for step in result.get("steps", []):
+                        if step.get("type") == "model_output":
+                            parts.extend(x.get("text", "") for x in step.get("content", [])
+                                         if x.get("type") == "text")
+                    answer = "\\n".join(parts) or "AI không trả về nội dung văn bản."
                 self.root.after(0, lambda a=answer: self._ai_result(a, None))
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", errors="replace")[:1200]
                 code = e.code
                 self.root.after(0, lambda d=detail, c=code:
-                    self._ai_result(None, "Lỗi API (HTTP " + str(c) + "): " + d))
+                    self._ai_result(None, "Lỗi Gemini API (HTTP " + str(c) + "): " + d))
             except Exception as e:
                 message = str(e)
                 self.root.after(0, lambda m=message:
@@ -172,7 +182,7 @@ methods = r'''    def open_ai_assistant(self):
         threading.Thread(target=worker, daemon=True).start()
 
     def _ai_result(self, answer, error):
-        if self._ai_window is None or not self._ai_window.winfo_exists():
+        if not self.root.winfo_exists():
             return
         if error:
             self._ai_append("LXC AI", error)
@@ -182,6 +192,7 @@ methods = r'''    def open_ai_assistant(self):
             self._ai_send_button.configure(state="normal")
 
 '''
+
 once(
     "    def tr(self,k): return LANG[self.lang].get(k,k)",
     methods + "    def tr(self,k): return LANG[self.lang].get(k,k)",
