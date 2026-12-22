@@ -15,7 +15,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-version_match = re.subn(r'^APP_VERSION\\s*=\\s*["\\'][^"\\']+["\\']', 'APP_VERSION = "0.3.5"', s, count=1, flags=re.M)
+version_match = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.3.5"', s, count=1, flags=re.M)
 if version_match[1] != 1:
     raise SystemExit("Could not update APP_VERSION")
 s = version_match[0]
