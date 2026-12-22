@@ -340,7 +340,12 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "COUNTA": return sum(1 for value in flat if value is not None and value != "")
             if name == "ROUND":
                 if len(args) not in (1, 2): raise ValueError("ROUND arguments")
-                return round(numeric(args[0]), int(numeric(args[1])) if len(args) == 2 else 0)
+                from decimal import ROUND_HALF_UP
+                value = Decimal(str(numeric(args[0])))
+                digits = int(numeric(args[1])) if len(args) == 2 else 0
+                quantum = Decimal("1").scaleb(-digits)
+                rounded = value.quantize(quantum, rounding=ROUND_HALF_UP)
+                return int(rounded) if rounded == rounded.to_integral_value() else float(rounded)
             if name == "ABS": return abs(numeric(args[0]))
             if name == "SQRT": return numeric(args[0]) ** 0.5
             if name == "POWER": return numeric(args[0]) ** numeric(args[1])
