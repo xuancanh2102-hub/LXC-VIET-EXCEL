@@ -5,6 +5,10 @@ on:
   push:
     branches: [main]
 
+concurrency:
+  group: lxc-windows-build-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
