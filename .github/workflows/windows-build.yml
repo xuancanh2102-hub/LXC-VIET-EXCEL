@@ -1,5 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.3.9: polished header, address navigation and keyboard shortcuts; require real-window smoke test.
+# LXC 0.3.10: polished interface plus active startup diagnostics; require real-window smoke test.
 
 on:
   workflow_dispatch:
@@ -159,7 +159,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.9
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.10
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt

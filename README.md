@@ -1,9 +1,10 @@
-# LXC VIET EXCEL 0.3.9
+# LXC VIET EXCEL 0.3.10
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
 ## Giao diện và thao tác
 - Thanh thương hiệu xanh lam–xanh ngọc có hiệu ứng chuyển sắc, logo LXC, khẩu hiệu và nút đổi ngôn ngữ.
+- Thanh địa chỉ ô có thể nhập trực tiếp; thanh công thức, phím tắt và điều hướng ô được tích hợp.
 - Thanh điều hướng bên trái, ribbon theo nhóm chức năng, hộp địa chỉ ô, thanh công thức, lưới dữ liệu, tab trang tính và thanh trạng thái.
 - Nhập địa chỉ ô như A1 hoặc Z25 để chuyển nhanh; hỗ trợ Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S và Ctrl+F.
 - Chọn ô, sửa bằng nhấp đúp/F2, nhập công thức, sao chép/dán vùng dữ liệu dạng bảng và di chuyển bằng phím mũi tên.
@@ -22,4 +23,4 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.9**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.10**.
