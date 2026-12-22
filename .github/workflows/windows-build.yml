@@ -129,7 +129,7 @@ jobs:
                 }
                 return true;
               }, IntPtr.Zero);
-              return true;
+              return found;
             }
           }
           '@
