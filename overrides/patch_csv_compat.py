@@ -1,22 +1,17 @@
-"""CSV compatibility adapter for the embedded LXC spreadsheet application.
-
-Normalizes delimited text input before delegating to the existing workbook loader.
-Supports UTF-8 (with/without BOM), UTF-16 BOM, Windows-1258, Windows-1252,
-and common comma/semicolon/tab/pipe separators without changing the original file.
-"""
-import csv
-import io
-import os
-import tempfile
+"""Patch app.py with robust CSV encoding and delimiter handling."""
 from pathlib import Path
 
-import app
+p = Path("app.py")
+source = p.read_text(encoding="utf-8")
 
-
-def _decode_csv_bytes(raw):
-    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+marker = 'if __name__ == "__main__":'
+compact_marker = "if __name__=='__main__':"
+patch = r'''
+# LXC CSV compatibility: normalize UTF encodings and common separators.
+def _lxc_csv_decode(raw):
+    if raw.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
         return raw.decode("utf-16")
-    if raw.startswith(b"\xef\xbb\xbf"):
+    if raw.startswith(b"\\xef\\xbb\\xbf"):
         return raw.decode("utf-8-sig")
     for encoding in ("utf-8", "cp1258", "cp1252"):
         try:
@@ -26,66 +21,77 @@ def _decode_csv_bytes(raw):
     return raw.decode("latin-1")
 
 
-def _detect_delimiter(text):
-    sample = text[:65536]
+def _lxc_csv_delimiter(text):
+    import csv
+    import io
     try:
-        dialect = csv.Sniffer().sniff(sample, delimiters=",;\t|")
-        return dialect.delimiter
+        return csv.Sniffer().sniff(text[:65536], delimiters=",;\\t|").delimiter
     except csv.Error:
-        # Deterministic fallback: select the separator with the most
-        # consistent multi-column rows; never split on punctuation inside quotes.
         scores = {}
-        for delimiter in (",", ";", "\t", "|"):
+        for delimiter in (",", ";", "\\t", "|"):
             try:
-                rows = list(csv.reader(io.StringIO(sample), delimiter=delimiter))
+                rows = list(csv.reader(io.StringIO(text[:65536]), delimiter=delimiter))
                 widths = [len(row) for row in rows[:30]]
-                multi = [w for w in widths if w > 1]
+                multi = [width for width in widths if width > 1]
                 scores[delimiter] = (len(multi), len(set(multi)) == 1, max(multi or [0]))
             except csv.Error:
                 scores[delimiter] = (0, False, 0)
-        return max(scores, key=lambda d: scores[d])
+        return max(scores, key=lambda key: scores[key])
 
 
-_original_open_file = app.SpreadsheetApp.open_file
+_lxc_original_open_file = SpreadsheetApp.open_file
 
 
-def _open_file_csv_compatible(self, *args, **kwargs):
+def _lxc_open_file_csv_compatible(self, *args, **kwargs):
+    import csv
+    import io
+    import os
+    import tempfile
+    from pathlib import Path
     supplied = args[0] if args else kwargs.get("path", kwargs.get("file_path"))
     if supplied is None:
-        return _original_open_file(self, *args, **kwargs)
-    source = Path(supplied)
-    if source.suffix.lower() != ".csv" or not source.is_file():
-        return _original_open_file(self, *args, **kwargs)
-
-    raw = source.read_bytes()
-    text = _decode_csv_bytes(raw)
-    delimiter = _detect_delimiter(text)
+        return _lxc_original_open_file(self, *args, **kwargs)
+    source_path = Path(supplied)
+    if source_path.suffix.lower() != ".csv" or not source_path.is_file():
+        return _lxc_original_open_file(self, *args, **kwargs)
+    text = _lxc_csv_decode(source_path.read_bytes())
+    delimiter = _lxc_csv_delimiter(text)
     rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
-    fd, normalized_name = tempfile.mkstemp(prefix="lxc_csv_", suffix=".csv")
+    fd, normalized_path = tempfile.mkstemp(prefix="lxc_csv_", suffix=".csv")
     try:
         with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as stream:
-            writer = csv.writer(stream, delimiter=",", lineterminator="\n")
-            writer.writerows(rows)
-        new_args = (normalized_name,) + tuple(args[1:]) if args else args
-        new_kwargs = dict(kwargs)
+            csv.writer(stream, delimiter=",", lineterminator="\\n").writerows(rows)
+        call_args = (normalized_path,) + tuple(args[1:]) if args else ()
+        call_kwargs = dict(kwargs)
         if not args:
-            if "path" in new_kwargs:
-                new_kwargs["path"] = normalized_name
-            elif "file_path" in new_kwargs:
-                new_kwargs["file_path"] = normalized_name
+            if "path" in call_kwargs:
+                call_kwargs["path"] = normalized_path
+            elif "file_path" in call_kwargs:
+                call_kwargs["file_path"] = normalized_path
             else:
-                new_args = (normalized_name,)
-        result = _original_open_file(self, *new_args, **new_kwargs)
-        # Keep the user's actual path; the normalized temporary copy is internal.
+                call_args = (normalized_path,)
+        result = _lxc_original_open_file(self, *call_args, **call_kwargs)
         if hasattr(self, "path"):
-            self.path = str(source)
+            self.path = str(source_path)
         return result
     finally:
         try:
-            os.remove(normalized_name)
+            os.remove(normalized_path)
         except OSError:
             pass
 
 
-app.SpreadsheetApp.open_file = _open_file_csv_compatible
-print("LXC CSV encoding and delimiter compatibility adapter applied")
+SpreadsheetApp.open_file = _lxc_open_file_csv_compatible
+'''
+if "_lxc_open_file_csv_compatible" not in source:
+    insertion = source.find(marker)
+    if insertion < 0:
+        insertion = source.find(compact_marker)
+    if insertion < 0:
+        source += "\n" + patch
+    else:
+        source = source[:insertion] + patch + "\n" + source[insertion:]
+    p.write_text(source, encoding="utf-8")
+    print("LXC CSV compatibility patch applied")
+else:
+    print("LXC CSV compatibility patch already present")
