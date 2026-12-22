@@ -715,6 +715,12 @@ SpreadsheetApp._lxc_grid_click_v048=_lxc_grid_click_v048
 SpreadsheetApp._lxc_grid_drag_v048=_lxc_grid_drag_v048
 SpreadsheetApp._lxc_grid_refresh_v048=_lxc_grid_refresh_v048
 SpreadsheetApp._lxc_grid_render_sheet_v048=_lxc_grid_render_sheet_v048
+# Route the actual application lifecycle through the v048 grid. Without these
+# aliases, SpreadsheetApp.render_sheet and the collapsible ribbon still called
+# the older v045 renderer, so the new drag-selection handlers never reached UI.
+SpreadsheetApp.render_sheet=_lxc_grid_render_sheet_v048
+SpreadsheetApp._lxc_grid_draw=_lxc_grid_draw_v048
+SpreadsheetApp._lxc_grid_refresh=_lxc_grid_refresh_v048
 SpreadsheetApp._lxc_sheet_context_v048=_lxc_sheet_context_v048
 SpreadsheetApp._lxc_sheet_color_v048=_lxc_sheet_color_v048
 SpreadsheetApp._navigate_to_cell=_lxc_grid_navigate_v048
