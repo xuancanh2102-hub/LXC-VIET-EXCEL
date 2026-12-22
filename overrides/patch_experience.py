@@ -309,7 +309,11 @@ def _lxc_grid_draw_v048(self):
             height=rh*merge_rows
             default_fill="#ffffff" if (row+col)%2 else "#fbfdff"
             fill=_lxc_cell_color_v048(cell.fill.fgColor,default_fill) if cell.fill and cell.fill.fill_type else default_fill
-            canvas.create_rectangle(x,y,x+width,y+height,fill=fill,outline="#d6e0e8")
+            # Show a real Excel-like selection fill instead of only a faint dashed outline.
+            in_selection=(r1<=row<=r2 and c1<=col<=c2)
+            display_fill="#cfe5ff" if in_selection else fill
+            canvas.create_rectangle(x,y,x+width,y+height,fill=display_fill,outline="#b8cfe5",
+                                    tags=("lxc-cell",f"lxc-cell-{cell.coordinate}"))
             value=_lxc_cell_display_v048(self,cell)
             if value:
                 font=cell.font
