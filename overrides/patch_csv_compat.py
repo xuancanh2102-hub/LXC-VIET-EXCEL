@@ -83,6 +83,7 @@ def _lxc_open_file_csv_compatible(self, *args, **kwargs):
 
 SpreadsheetApp.open_file = _lxc_open_file_csv_compatible
 '''
+patch = patch.replace("\\\\", "\\")
 if "_lxc_open_file_csv_compatible" not in source:
     insertion = source.find(marker)
     if insertion < 0:
