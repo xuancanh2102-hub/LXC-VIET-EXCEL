@@ -215,6 +215,7 @@ methods = r'''    def _external_app_path(self, key):
                 payload = {
                     "model": "gemini-3.5-flash-lite",
                     "input": system + "\n\n" + user_text,
+                    "store": False,
                 }
                 data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 req = urllib.request.Request(
@@ -257,6 +258,12 @@ methods = r'''    def _external_app_path(self, key):
             self._ai_send_button.configure(state="normal")
 
 '''
+
+once(
+    '        for label,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),\n                          ("save_as",self.save_as),("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("restore",self.restore_dialog),\n                          ("export_pdf",self.export_pdf),("exit",self.on_exit)]:',
+    '        for label,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),\n                          ("save_as",self.save_as),("backup",self.backup),("restore",self.restore_dialog),\n                          ("export_pdf",self.export_pdf),("exit",self.on_exit)]:',
+    "remove embedded Calc menu actions; use separate application launcher",
+)
 
 once(
     "    def tr(self,k): return LANG[self.lang].get(k,k)",
