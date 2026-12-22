@@ -215,7 +215,7 @@ class RibbonTransitionLoadTests(unittest.TestCase):
     TABS = ["Tệp", "Trang đầu", "Chèn", "Bố trí trang", "Công thức",
             "Dữ liệu", "CAD & AI", "Xem", "Trợ giúp"]
 
-    def test_all_ribbon_tabs_refresh_across_all_languages(self):
+    def exercise_all_ribbon_tabs_refresh_across_all_languages(self):
         instance = app.SpreadsheetApp.__new__(app.SpreadsheetApp)
         instance.lang = "vi"
         instance.command_bar = _FakeCommandBar()
@@ -239,7 +239,7 @@ class RibbonTransitionLoadTests(unittest.TestCase):
 
 def _register_ribbon_test(case_id):
     def test(self):
-        self.test_all_ribbon_tabs_refresh_across_all_languages()
+        self.exercise_all_ribbon_tabs_refresh_across_all_languages()
     test.__name__ = f"test_ribbon_transition_cycle_{case_id:04d}"
     setattr(RibbonTransitionLoadTests, test.__name__, test)
 
@@ -251,7 +251,7 @@ for _n in range(1, 251):
 
 
 class UndoRedoStabilityTests(unittest.TestCase):
-    def test_repeated_undo_redo_snapshots_preserve_workbook(self):
+    def exercise_repeated_undo_redo_snapshots_preserve_workbook(self):
         instance = _new_app()
         ws = instance.wb.active
         for index in range(1, 51):
@@ -273,7 +273,7 @@ class UndoRedoStabilityTests(unittest.TestCase):
 
 def _register_undo_test(case_id):
     def test(self):
-        self.test_repeated_undo_redo_snapshots_preserve_workbook()
+        self.exercise_repeated_undo_redo_snapshots_preserve_workbook()
     test.__name__ = f"test_undo_redo_repetition_{case_id:03d}"
     setattr(UndoRedoStabilityTests, test.__name__, test)
 
