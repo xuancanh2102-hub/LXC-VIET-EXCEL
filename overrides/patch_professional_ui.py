@@ -13,7 +13,7 @@ insert = '''        self.banner.bind("<Configure>",self._paint_banner)
         # Excel-style Quick Access Toolbar, kept separate from the LXC brand banner.
         self.quick_access = tk.Frame(self.root, bg="#f4f7fb", height=34,
                                      highlightbackground="#d5e0eb", highlightthickness=1)
-        self.quick_access.pack(fill="x", before=self.root.winfo_children()[-1] if self.root.winfo_children() else None)
+        self.quick_access.pack(fill="x")
         tk.Label(self.quick_access, text="Tệp", bg="#f4f7fb", fg="#174a78",
                  font=("Segoe UI", 9, "bold")).pack(side="left", padx=(12, 7))
         for symbol, label, callback in [
