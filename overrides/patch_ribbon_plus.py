@@ -48,9 +48,10 @@ new_groups = '''        groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.
             page.pack_propagate(False)
         self.ribbon.bind("<<NotebookTabChanged>>",lambda e:self._lxc_refresh_ribbon_bar_v049())
         self._lxc_refresh_ribbon_bar_v049()'''
-if old_groups not in s:
-    raise SystemExit("Cannot find Ribbon group creation loop")
-s=s.replace(old_groups,new_groups,1)
+groups_start=s.index('        groups["Công thức"]')
+loop_start=s.index('        for tab,items in groups.items():',groups_start)
+loop_end=s.index("\n\n        self.formula_frame=",loop_start)
+s=s[:groups_start]+new_groups+s[loop_end:]
 
 helpers = r'''
 def _lxc_refresh_ribbon_bar_v049(self):
