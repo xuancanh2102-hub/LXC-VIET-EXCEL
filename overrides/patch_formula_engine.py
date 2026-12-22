@@ -454,17 +454,15 @@ once('''        try: self._sheet()[self.selected_cell].value=parse_cell_value(va
         try: self._sheet()[self.selected_cell].value=parse_cell_value(value)
         except Exception: self._sheet()[self.selected_cell].value=value''',
 "grid editor history")
-once('''    self._lxc_history_push()
-    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
-    self._lxc_grid_draw_v045()''',
+once('''    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
+    self._lxc_grid_draw_v045(); self.status.config(text=f"Đã cập nhật {self.selected_cell}"); return "break"''',
 '''    self._lxc_history_push()
     self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
-    self._lxc_grid_draw()''',
+    self._lxc_grid_draw_v045(); self.status.config(text=f"Đã cập nhật {self.selected_cell}"); return "break"''',
 "formula bar history")
-once('''    self._lxc_history_push()
-    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
+once('''    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
 '''    self._lxc_history_push()
-    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw(); return "break"''',
+    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
 "clear cell history")
 once('''    start=self._sheet()[self.selected_cell]
     for ro,line in enumerate(value.splitlines() or [value]):''',
