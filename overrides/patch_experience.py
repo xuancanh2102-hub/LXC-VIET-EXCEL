@@ -27,19 +27,21 @@ new_flags = '''        self.lang_var=tk.StringVar(value="VI")
         self._lang_controls={}
         self._lang_window_ids=[]
         # Compact pill selectors: less visual weight, rounded corners and a clear active state.
-        for code,label,subtitle,width in [("vi","Tiếng Việt","VI",116),("en","English","EN",98),("zh","中文","简体中文",96)]:
-            card=tk.Canvas(self.banner,width=width,height=36,highlightthickness=0,
+        for code,label,width in [("vi","Tiếng Việt",104),("en","English",84),("zh","中文",76)]:
+            card=tk.Canvas(self.banner,width=width,height=32,highlightthickness=0,
                            bd=0,bg="#17618c",cursor="hand2")
-            shape=card.create_polygon(10,1,width-10,1,width-2,8,width-2,28,
-                width-10,35,10,35,2,28,2,8,fill="#fff4d2" if code=="vi" else "#f3f8ff",
-                outline="#f1bd28" if code=="vi" else "#c5dced",width=1.2,smooth=True,splinesteps=24)
-            flag=tk.Canvas(card,width=28,height=18,bg="#f3f8ff",highlightthickness=0,bd=0)
+            # Smooth polygon with short corner segments creates a compact rounded pill.
+            shape=card.create_polygon(8,1,width-8,1,width-5,2,width-2,5,
+                width-1,8,width-1,24,width-2,27,width-5,30,width-8,31,
+                8,31,5,30,2,27,1,24,1,8,2,5,5,2,8,1,
+                fill="#fff4d2" if code=="vi" else "#f3f8ff",
+                outline="#f1bd28" if code=="vi" else "#c5dced",
+                width=1.2,smooth=True,splinesteps=20)
+            flag=tk.Canvas(card,width=26,height=18,bg="#f3f8ff",highlightthickness=0,bd=0)
             _lxc_draw_flag_v048(flag,code)
-            flag_id=card.create_window(12,9,window=flag,anchor="nw")
-            main_id=card.create_text(48,12,text=label,anchor="w",fill="#12395f",
+            card.create_window(8,7,window=flag,anchor="nw")
+            main_id=card.create_text(40,16,text=label,anchor="w",fill="#12395f",
                                      font=("Segoe UI",8,"bold"))
-            sub_id=card.create_text(48,24,text=subtitle,anchor="w",fill="#65809a",
-                                    font=("Segoe UI",6))
             for widget in (card,flag):
                 widget.bind("<Button-1>",lambda e,c=code:self.set_language(c))
             card.bind("<Enter>",lambda e,w=card:self._lxc_language_hover_v049(w,True))
@@ -47,7 +49,7 @@ new_flags = '''        self.lang_var=tk.StringVar(value="VI")
             wid=self.banner.create_window(0,58,window=card,anchor="center")
             self._lang_window_ids.append(wid)
             self._lang_controls[code]={"frame":card,"shape":shape,"main":main_id,
-                                       "sub":sub_id,"window":wid}
+                                       "window":wid}
         self._lxc_refresh_language_controls_v048()'''
 once(old_flags,new_flags,"custom language flag cards")
 
@@ -133,7 +135,9 @@ def _lxc_language_hover_v049(self, canvas, hovered):
     active=(code==getattr(self,"lang","vi"))
     fill="#e2f1ff" if hovered and not active else ("#fff4d2" if active else "#f3f8ff")
     outline="#e7ad19" if active else ("#8bb9dc" if hovered else "#c5dced")
-    canvas.itemconfigure("pill-bg",fill=fill,outline=outline)
+    item=getattr(self,"_lang_controls",{}).get(code,{})
+    if item:
+        canvas.itemconfigure(item["shape"],fill=fill,outline=outline)
 
 def _lxc_refresh_language_controls_v048(self):
     controls=getattr(self,"_lang_controls",{})
@@ -143,7 +147,6 @@ def _lxc_refresh_language_controls_v048(self):
         border="#f1bd28" if active else "#c5dced"
         item["frame"].itemconfigure(item["shape"],fill=bg,outline=border,width=1.5 if active else 1)
         item["frame"].itemconfigure(item["main"],fill="#12395f" if active else "#214c73")
-        item["frame"].itemconfigure(item["sub"],fill="#9a6b00" if active else "#65809a")
 
 def _lxc_localize_tree_v048(self):
     lang=getattr(self,"lang","vi")
