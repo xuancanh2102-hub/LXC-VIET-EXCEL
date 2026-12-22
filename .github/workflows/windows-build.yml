@@ -1,5 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.3.12: fix language patch quoting; responsive UI and startup diagnostics.
+# LXC 0.3.13: fix language patch quoting; responsive UI and startup diagnostics.
 
 on:
   workflow_dispatch:
@@ -30,19 +30,22 @@ jobs:
           if (!(Test-Path (Join-Path $project 'app.py'))) { throw "app.py not found in $project" }
           Copy-Item (Join-Path $PWD 'overrides/installer.iss') (Join-Path $project 'installer.iss') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ui.py') (Join-Path $project 'patch_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_gridlines.py') (Join-Path $project 'patch_gridlines.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_data.py') (Join-Path $project 'patch_data.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_tests.py') (Join-Path $project 'patch_tests.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ai.py') (Join-Path $project 'patch_ai.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
+          python patch_gridlines.py
+          if ($LASTEXITCODE -ne 0) { throw 'Gridline patch failed.' }
           python patch_data.py
           if ($LASTEXITCODE -ne 0) { throw 'Data patch failed.' }
           python patch_ai.py
           if ($LASTEXITCODE -ne 0) { throw 'AI/external-app patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_data.py patch_ai.py patch_tests.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_data.py patch_ai.py patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -181,7 +184,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.12
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.13
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt

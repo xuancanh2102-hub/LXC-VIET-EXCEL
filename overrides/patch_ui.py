@@ -10,7 +10,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.12"',s,count=1,flags=re.M)
+s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.13"',s,count=1,flags=re.M)
 if n != 1: raise SystemExit("APP_VERSION anchor missing")
 s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
 
@@ -291,4 +291,4 @@ if entry < 0:
     entry = len(s)
 s = s[:entry] + "\n\n" + startup_diag + "\n\n" + language_source + "\n" + s[entry:]
 p.write_text(s, encoding="utf-8")
-print("LXC 0.3.12 UI patch applied")
+print("LXC 0.3.13 UI patch applied")
