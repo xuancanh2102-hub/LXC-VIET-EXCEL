@@ -113,10 +113,10 @@ def _lxc_workspace_build_ui_053(self):
             self.quick_access.pack_forget()
             self._lxc_quick_access_visible_053 = False
 
-        # Start in worksheet-first mode. Ribbon tabs remain available; selecting
-        # one reveals its command group. The toggle pins/unpins the command strip.
-        self._lxc_ribbon_pinned_053 = False
-        self._lxc_workspace_set_ribbon_053(False)
+        # Start with the full command strip visible, like a spreadsheet app.
+        # The user can collapse it explicitly; do not hide formatting tools at startup.
+        self._lxc_ribbon_pinned_053 = True
+        self._lxc_workspace_set_ribbon_053(True)
         self.ribbon.bind("<<NotebookTabChanged>>",
                          lambda event: self._lxc_workspace_set_ribbon_053(True)
                          if not getattr(self, "_lxc_ribbon_pinned_053", False) else None,
@@ -124,9 +124,8 @@ def _lxc_workspace_build_ui_053(self):
         self.root.bind("<F10>", lambda event: self._lxc_workspace_toggle_ribbon_053())
         self.root.bind("<Control-F1>", lambda event: self._lxc_workspace_set_ribbon_053(False))
         self.root.bind("<F11>", lambda event: self._lxc_workspace_toggle_sidebar_053())
-        # Startup and initial tab-selection events can expand the command strip.
-        # Re-assert worksheet-first mode after Tk has completed first layout.
-        self.root.after(250, lambda: self._lxc_workspace_set_ribbon_053(False))
+        # Re-assert expanded mode after Tk has completed first layout.
+        self.root.after(250, lambda: self._lxc_workspace_set_ribbon_053(True))
         # Give the sheet more vertical space by reducing the brand banner.
         try:
             self.banner.configure(height=88)
