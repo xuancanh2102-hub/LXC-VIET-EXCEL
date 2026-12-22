@@ -181,5 +181,55 @@ tree=ast.parse(s)
 if not any(isinstance(n,ast.ClassDef) and n.name=="SpreadsheetApp" for n in tree.body):
     raise SystemExit("SpreadsheetApp AST validation failed")
 s=s[:anchor.start()]+runtime+"\n\n"+s[anchor.start():]
+# Exercise the range formatter without a Tk display so CI verifies the real style mutations.
+tests=Path("tests")
+tests.mkdir(exist_ok=True)
+test_file=tests/"test_grid_interaction.py"
+test_source=r'''
+import unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+from openpyxl import Workbook
+import app
+
+class GridInteractionTests(unittest.TestCase):
+    def setUp(self):
+        self.instance=SimpleNamespace()
+        self.instance.wb=Workbook()
+        self.instance.current_sheet=self.instance.wb.active.title
+        self.instance.selected_cell="A1"
+        self.instance._lxc_selection_range_v048=(1,1,2,2)
+        self.instance._lxc_history_push=Mock()
+        self.instance._dirty=False
+        self.instance.status=SimpleNamespace(config=Mock())
+        self.instance._lxc_grid_draw_v048=Mock()
+        self.instance._sheet=lambda:self.instance.wb.active
+
+    def test_font_bold_applies_to_entire_selected_range(self):
+        app._lxc_format_range_054(self.instance,"bold")
+        for row in self.instance.wb.active.iter_rows(min_row=1,max_row=2,min_col=1,max_col=2):
+            for cell in row:
+                self.assertTrue(cell.font.bold)
+        self.instance._lxc_history_push.assert_called_once()
+
+    def test_font_size_applies_to_entire_selected_range(self):
+        app._lxc_format_range_054(self.instance,"font_size",16)
+        self.assertEqual(self.instance.wb.active["A1"].font.sz,16)
+        self.assertEqual(self.instance.wb.active["B2"].font.sz,16)
+
+    def test_fill_color_applies_to_entire_selected_range(self):
+        app._lxc_format_range_054(self.instance,"fill_color","FFCC00")
+        self.assertEqual(self.instance.wb.active["A1"].fill.fgColor.rgb[-6:],"FFCC00")
+        self.assertEqual(self.instance.wb.active["B2"].fill.fgColor.rgb[-6:],"FFCC00")
+
+    def test_font_family_applies_to_entire_selected_range(self):
+        app._lxc_format_range_054(self.instance,"font_name","Arial")
+        self.assertEqual(self.instance.wb.active["A1"].font.name,"Arial")
+        self.assertEqual(self.instance.wb.active["B2"].font.name,"Arial")
+
+if __name__=="__main__":
+    unittest.main()
+'''
+test_file.write_text(test_source,encoding="utf-8")
 p.write_text(s,encoding="utf-8")
 print("LXC 0.5.4 range formatting, font controls and guarded cell editor installed")
