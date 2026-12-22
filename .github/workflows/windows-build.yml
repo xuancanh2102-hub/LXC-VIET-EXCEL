@@ -1,4 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
+# LXC 0.3.7 requires a real-window startup smoke test before packaging.
 
 on:
   workflow_dispatch:
