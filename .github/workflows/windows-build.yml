@@ -1,5 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.3.7 requires a real-window startup smoke test before packaging.
+# LXC 0.3.8 requires a real-window startup smoke test before packaging.
 
 on:
   workflow_dispatch:
@@ -97,6 +97,8 @@ jobs:
         run: |
           $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
           $out = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_Windows_Screenshot.png'
+          $diag = Join-Path $env:TEMP 'LXC_VIET_EXCEL_startup.log'
+          Remove-Item $diag -Force -ErrorAction SilentlyContinue
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           $proc = Start-Process -FilePath $exe -PassThru
           try {
@@ -111,7 +113,7 @@ jobs:
               }
               Start-Sleep -Seconds 1
             }
-            if (!$ready) { throw "LXC main window did not appear. Title: '$($proc.MainWindowTitle)'." }
+            if (!$ready) { $detail = if (Test-Path $diag) { Get-Content $diag -Raw } else { "No startup diagnostic log was written." }; throw "LXC main window did not appear. Title: '$($proc.MainWindowTitle)'. Startup log: $detail" }
             Add-Type -AssemblyName System.Drawing
             Add-Type @'
           using System;
@@ -157,7 +159,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.7
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.8
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt
