@@ -46,6 +46,23 @@ class FormattingToolbarRealUiTests(unittest.TestCase):
         self._button("Màu nền")
         self._button("Màu chữ")
 
+    def test_real_mouse_drag_then_toolbar_formats_only_selected_cells(self):
+        canvas = self.application.grid_canvas
+        cw, rh, row_head, col_head = self.application._lxc_grid_metrics_v048()
+        start_x, start_y = row_head + cw // 2, col_head + rh // 2
+        end_x, end_y = row_head + cw + cw // 2, col_head + rh + rh // 2
+        canvas.event_generate("<Button-1>", x=start_x, y=start_y, when="now")
+        self.root.update()
+        canvas.event_generate("<Motion>", x=end_x, y=end_y,
+                              state=0x0100, when="now")
+        self.root.update()
+        self.assertEqual(self.application._lxc_selection_range_v048, (1, 1, 2, 2))
+        self._button("Đậm").invoke()
+        self.root.update()
+        self.assertTrue(all(cell.font.bold for cell in self._cells()))
+        self.assertFalse(self.application._sheet()["C3"].font.bold,
+                         "Toolbar must not format cells outside the selected range")
+
     def test_bold_toolbar_button_formats_the_selected_range(self):
         self._select_two_by_two()
         self._button("Đậm").invoke()
