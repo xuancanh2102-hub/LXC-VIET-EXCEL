@@ -23,6 +23,7 @@ jobs:
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath 'source' -Force
           $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
           if (!(Test-Path (Join-Path $project 'app.py'))) { throw "app.py not found in $project" }
+          Copy-Item (Join-Path $PWD 'overrides/installer.iss') (Join-Path $project 'installer.iss') -Force
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Set up Python 3.11 x64
@@ -78,7 +79,6 @@ jobs:
         shell: pwsh
         run: |
           $iss = Join-Path $env:PROJECT_DIR 'installer.iss'
-          (Get-Content $iss -Raw).Replace('#define MyAppVersion "0.3.0"', '#define MyAppVersion "0.3.1"') | Set-Content $iss
           $iscc = 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe'
           & $iscc $iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
