@@ -19,6 +19,12 @@ replacement2 = '''            ("⊕","Bỏ trùng",self._lxc_remove_duplicates_v
 if needle2 in s:
     s = s.replace(needle2, replacement2, 1)
 
+# Replace the former focus-only placeholder in the source before injecting runtime code.
+old_function_command = 'groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.formula_entry.focus_set())]'
+new_function_command = 'groups["Công thức"]=[("ƒx","Chèn hàm",self._lxc_function_picker_053)]'
+if old_function_command in s:
+    s = s.replace(old_function_command, new_function_command, 1)
+
 anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
 if not anchor:
     raise SystemExit("Cannot find application startup guard")
@@ -114,13 +120,6 @@ def _lxc_function_picker_053(self):
     ttk.Button(actions, text="Chèn hàm", command=insert_selected).pack(side="right", padx=8)
     refresh()
     search.focus_set()
-
-# Replace the former focus-only placeholder with a real function chooser.
-if 'groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.formula_entry.focus_set())]' in s:
-    s = s.replace(
-        'groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.formula_entry.focus_set())]',
-        'groups["Công thức"]=[("ƒx","Chèn hàm",self._lxc_function_picker_053)]', 1
-    )
 
 SpreadsheetApp._lxc_function_picker_053 = _lxc_function_picker_053
 """
