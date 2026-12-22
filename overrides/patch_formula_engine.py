@@ -454,13 +454,15 @@ once('''        try: self._sheet()[self.selected_cell].value=parse_cell_value(va
         try: self._sheet()[self.selected_cell].value=parse_cell_value(value)
         except Exception: self._sheet()[self.selected_cell].value=value''',
 "grid editor history")
-once('''    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
-    self._lxc_grid_draw()''',
+once('''    self._lxc_history_push()
+    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
+    self._lxc_grid_draw_v045()''',
 '''    self._lxc_history_push()
     self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
     self._lxc_grid_draw()''',
 "formula bar history")
-once('''    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw(); return "break"''',
+once('''    self._lxc_history_push()
+    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
 '''    self._lxc_history_push()
     self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw(); return "break"''',
 "clear cell history")
