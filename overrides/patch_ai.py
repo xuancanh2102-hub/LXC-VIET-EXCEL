@@ -71,7 +71,7 @@ methods = r'''    def open_ai_assistant(self):
         if self._ai_log is None:
             return
         self._ai_log.configure(state="normal")
-        self._ai_log.insert("end", f"\\n{speaker}:\\n{message}\\n")
+        self._ai_log.insert("end", f"\n{speaker}:\n{message}\n")
         self._ai_log.see("end")
         self._ai_log.configure(state="disabled")
 
@@ -143,13 +143,13 @@ methods = r'''    def open_ai_assistant(self):
                     "hỏi lại đúng một câu."
                 )
                 user_text = (
-                    "Ngữ cảnh bảng tính (JSON):\\n" +
+                    "Ngữ cảnh bảng tính (JSON):\n" +
                     json.dumps(context, ensure_ascii=False, default=str) +
-                    "\\n\\nCâu hỏi: " + prompt
+                    "\n\nCâu hỏi: " + prompt
                 )
                 payload = {
                     "model": "gemini-3.5-flash-lite",
-                    "input": system + "\\n\\n" + user_text,
+                    "input": system + "\n\n" + user_text,
                 }
                 data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 req = urllib.request.Request(
@@ -167,7 +167,7 @@ methods = r'''    def open_ai_assistant(self):
                         if step.get("type") == "model_output":
                             parts.extend(x.get("text", "") for x in step.get("content", [])
                                          if x.get("type") == "text")
-                    answer = "\\n".join(parts) or "AI không trả về nội dung văn bản."
+                    answer = "\n".join(parts) or "AI không trả về nội dung văn bản."
                 self.root.after(0, lambda a=answer: self._ai_result(a, None))
             except urllib.error.HTTPError as e:
                 detail = e.read().decode("utf-8", errors="replace")[:1200]
