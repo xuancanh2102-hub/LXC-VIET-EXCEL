@@ -250,6 +250,54 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
         instance.commit_formula()
         self.assertEqual(instance.wb.active["A1"].value, 123)
 
+
+    def test_formula_common_aggregate_and_text_functions(self):
+        values={"A1":2,"A2":3,"A3":"text","A4":None,"B1":"hello","B2":"world"}
+        self.assertEqual(float(app.safe_eval_formula("=SUM(A1:A4)",values)),5.0)
+        self.assertEqual(float(app.safe_eval_formula("=COUNT(A1:A4)",values)),2.0)
+        self.assertEqual(float(app.safe_eval_formula("=COUNTA(A1:A4)",values)),3.0)
+        self.assertEqual(app.safe_eval_formula('=CONCAT(B1," ",B2)',values),"hello world")
+        self.assertEqual(app.safe_eval_formula("=IF(A1>1,TRUE,FALSE)",values),"TRUE")
+
+    def test_cell_range_copy_paste_history_and_selection(self):
+        instance=make_app()
+        instance.wb.active["A1"]="a"
+        instance.wb.active["B1"]=2
+        instance._lxc_selection_range_v048=(1,1,1,2)
+        app._lxc_grid_copy_v048(instance)
+        self.assertEqual(instance.root.clip,"a\t2")
+        instance.selected_cell="C1"
+        instance.root.clip="x\t4\ny\t5"
+        app._lxc_grid_paste_v048(instance)
+        self.assertEqual(instance.wb.active["C1"].value,"x")
+        self.assertEqual(instance.wb.active["D1"].value,4)
+        self.assertEqual(instance.wb.active["C2"].value,"y")
+        self.assertEqual(instance.wb.active["D2"].value,5)
+
+    def test_save_marks_clean_and_enables_excel_recalculation(self):
+        with tempfile.TemporaryDirectory() as td:
+            instance=make_app()
+            instance.wb.active["A1"]="=1+2"
+            instance._dirty=True
+            target=Path(td)/"calculation.xlsx"
+            with mock.patch.object(app.messagebox,"showinfo"), mock.patch.object(app.messagebox,"showerror"):
+                result=instance.save_to(target)
+            self.assertTrue(result)
+            self.assertFalse(getattr(instance,"_dirty",True))
+            saved=openpyxl.load_workbook(target,data_only=False)
+            self.assertEqual(saved.calculation.calcMode,"auto")
+            self.assertTrue(saved.calculation.fullCalcOnLoad)
+
+    def test_number_formats_render_common_currency_percent_dates(self):
+        instance=make_app()
+        ws=instance.wb.active
+        ws["A1"]=250000
+        ws["A1"].number_format='#,##0" ₫"'
+        self.assertEqual(app._lxc_cell_display_v048(instance,ws["A1"]),"250,000 ₫")
+        ws["A2"]=0.25
+        ws["A2"].number_format="0.00%"
+        self.assertEqual(app._lxc_cell_display_v048(instance,ws["A2"]),"25.00%")
+
     def test_invalid_or_unsupported_file_does_not_crash_app(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad.bin"

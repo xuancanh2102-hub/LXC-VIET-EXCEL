@@ -39,6 +39,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_file_compatibility.py') (Join-Path $project 'tests/test_file_compatibility.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_experience.py') (Join-Path $project 'patch_experience.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -54,9 +55,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Standalone canvas grid patch failed.' }
           python patch_formula_engine.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula and file compatibility patch failed.' }
+          python patch_experience.py
+          if ($LASTEXITCODE -ne 0) { throw 'Professional UI and worksheet experience patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_tests.py compatibility_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -183,7 +186,7 @@ jobs:
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.4.7-Source-Audit
+          name: LXC-VIET-EXCEL-0.4.8-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -193,7 +196,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.7
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.4.8
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
