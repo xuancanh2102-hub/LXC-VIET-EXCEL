@@ -1,5 +1,6 @@
 name: Build LXC VIET EXCEL for Windows x64
 # LXC 0.4.5: activate the standalone canvas grid before app startup; offline Windows x64 build.
+# Rebuild after toolbar patch correction; require tests before packaging.
 
 on:
   workflow_dispatch:
