@@ -94,7 +94,7 @@ def _lxc_modern_style_widget_052(self, widget):
         pass
 
 def _lxc_modern_build_ui_052(self):
-    result = _lxc_modern_original_build_ui_052(self)
+    result = self._lxc_modern_original_build_ui_052(self)
     try:
         from tkinter import ttk
         style = ttk.Style(self.root)
@@ -132,7 +132,7 @@ def _lxc_modern_build_ui_052(self):
     return result
 
 def _lxc_modern_paint_banner_052(self, event=None):
-    _lxc_modern_original_paint_banner_052(self, event)
+    self._lxc_modern_original_paint_banner_052(event)
     try:
         width = max(900, int(event.width) if event is not None else 1440)
         self.banner.create_rectangle(0, 120, width, 124, fill="#35d0b0",
