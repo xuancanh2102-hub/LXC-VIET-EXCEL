@@ -69,6 +69,46 @@ for _n in range(1, 251):
 FORMULA_CASES = _case
 
 
+
+class ExtendedFormulaFunctionTests(unittest.TestCase):
+    VALUES = {"A1": 1, "A2": 2, "A3": 3, "A4": 4, "B1": 10, "B2": 20, "B3": 30, "B4": 40}
+
+    def test_countif_numeric_criteria(self):
+        self.assertEqual(app.safe_eval_formula('=COUNTIF(A1:A4,">2")', self.VALUES), "2")
+
+    def test_countif_text_criteria(self):
+        values = {"A1": "Glass", "A2": "Machine", "A3": "Glass"}
+        self.assertEqual(app.safe_eval_formula('=COUNTIF(A1:A3,"Glass")', values), "2")
+
+    def test_sumif_with_separate_sum_range(self):
+        self.assertEqual(app.safe_eval_formula('=SUMIF(A1:A4,">2",B1:B4)', self.VALUES), "70")
+
+    def test_averageif(self):
+        self.assertEqual(app.safe_eval_formula('=AVERAGEIF(A1:A4,">2",B1:B4)', self.VALUES), "35.0")
+
+    def test_countifs(self):
+        values = {"A1": 1, "A2": 2, "A3": 3, "B1": 10, "B2": 20, "B3": 30}
+        self.assertEqual(app.safe_eval_formula('=COUNTIFS(A1:A3,">1",B1:B3,">15")', values), "2")
+
+    def test_sumifs(self):
+        values = {"A1": 1, "A2": 2, "A3": 3, "B1": 10, "B2": 20, "B3": 30, "C1": 100, "C2": 200, "C3": 300}
+        self.assertEqual(app.safe_eval_formula('=SUMIFS(C1:C3,A1:A3,">1",B1:B3,">15")', values), "500")
+
+    def test_product(self):
+        self.assertEqual(app.safe_eval_formula("=PRODUCT(2,3,4)", {}), "24.0")
+
+    def test_median(self):
+        self.assertEqual(app.safe_eval_formula("=MEDIAN(1,3,2,8)", {}), "2.5")
+
+    def test_int_negative(self):
+        self.assertEqual(app.safe_eval_formula("=INT(-2.1)", {}), "-3")
+
+    def test_trunc(self):
+        self.assertEqual(app.safe_eval_formula("=TRUNC(12.345,2)", {}), "12.34")
+
+    def test_sign(self):
+        self.assertEqual(app.safe_eval_formula("=SIGN(-25)", {}), "-1")
+
 class CsvImportExportLoadTests(unittest.TestCase):
     pass
 
