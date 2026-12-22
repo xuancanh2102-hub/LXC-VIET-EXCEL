@@ -8,6 +8,8 @@ import app
 
 class FormattingToolbarRealUiTests(unittest.TestCase):
     def setUp(self):
+        self._modal_errors = mock.patch.object(app.messagebox, "showerror")
+        self._modal_errors.start()
         self.root = tk.Tk()
         self.root.geometry("1320x820+10+10")
         self.application = app.SpreadsheetApp(self.root)
@@ -18,6 +20,9 @@ class FormattingToolbarRealUiTests(unittest.TestCase):
             self.root.destroy()
         except tk.TclError:
             pass
+        error_count = self._modal_errors.call_count
+        self._modal_errors.stop()
+        self.assertEqual(error_count, 0, "A formatting action raised a modal error during integration testing")
 
     def _select_two_by_two(self):
         self.application.selected_cell = "A1"
