@@ -94,7 +94,7 @@ def _lxc_modern_style_widget_052(self, widget):
         pass
 
 def _lxc_modern_build_ui_052(self):
-    result = self._lxc_modern_original_build_ui_052(self)
+    result = self._lxc_modern_original_build_ui_052()
     try:
         from tkinter import ttk
         style = ttk.Style(self.root)
