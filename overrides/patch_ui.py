@@ -10,7 +10,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.8"',s,count=1,flags=re.M)
+s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.9"',s,count=1,flags=re.M)
 if n != 1: raise SystemExit("APP_VERSION anchor missing")
 s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
 
@@ -31,24 +31,25 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         st.configure("Treeview.Heading",background="#dcecf9",foreground="#164477",font=("Segoe UI",9,"bold"),padding=(5,7))
         st.map("Treeview",background=[("selected","#b8d9f5")],foreground=[("selected","#12395e")])
 
-        self.banner=tk.Frame(self.root,bg="#087eaa",height=116)
-        self.banner.pack(fill="x"); self.banner.pack_propagate(False)
+        self.banner=tk.Canvas(self.root,height=116,highlightthickness=0,bd=0,bg="#075d9b")
+        self.banner.pack(fill="x")
         self.top=self.banner
-        brand=tk.Frame(self.banner,bg="#087eaa"); brand.pack(side="left",fill="y",padx=18,pady=8)
+        self.banner.bind("<Configure>",self._paint_banner)
         try:
             root=Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parent))
             self._brand_logo=tk.PhotoImage(file=str(root/"assets"/"lxc-icon.png"))
             factor=max(1,(self._brand_logo.height()+83)//84)
             if factor>1: self._brand_logo=self._brand_logo.subsample(factor,factor)
-            tk.Label(brand,image=self._brand_logo,bg="#087eaa",bd=0).pack(side="left",padx=(0,14))
-        except Exception: self._brand_logo=None
-        title=tk.Frame(brand,bg="#087eaa"); title.pack(side="left",anchor="center")
-        tk.Label(title,text="LXC VIET EXCEL",bg="#087eaa",fg="white",font=("Segoe UI",25,"bold")).pack(anchor="w")
-        tk.Label(title,text="Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ",bg="#087eaa",fg="#ffe36a",font=("Segoe UI",12,"bold")).pack(anchor="w")
+            self.banner.create_image(18,58,image=self._brand_logo,anchor="w")
+        except Exception:
+            self._brand_logo=None
+            self.banner.create_text(56,58,text="LXC",fill="#ffffff",font=("Segoe UI",27,"bold"),anchor="w")
+        self.banner.create_text(122,42,text="LXC VIET EXCEL",fill="#ffffff",font=("Segoe UI",26,"bold"),anchor="w")
+        self.banner.create_text(124,79,text="Bảng tính mạnh mẽ  •  Dễ sử dụng  •  Đa ngôn ngữ",fill="#ffe36a",font=("Segoe UI",12,"bold"),anchor="w")
         self.lang_var=tk.StringVar(value="VI")
-        lang=tk.Frame(self.banner,bg="#087eaa"); lang.pack(side="right",padx=12,pady=24)
-        for code,label,flag in [("vi","Tiếng Việt","🇻🇳"),("en","English","🇬🇧"),("zh","中文","🇨🇳")]:
-            tk.Button(lang,text=f"{flag}  {label}",command=lambda c=code:self.set_language(c),bg="#e8f4ff",fg="#164477",relief="flat",font=("Segoe UI",10,"bold"),padx=9,pady=8,cursor="hand2").pack(side="left",padx=3)
+        for x,code,label,flag in [(1130,"vi","Tiếng Việt","🇻🇳"),(1260,"en","English","🇬🇧"),(1380,"zh","中文","🇨🇳")]:
+            b=tk.Button(self.banner,text=f"{flag}  {label}",command=lambda c=code:self.set_language(c),bg="#e8f4ff",fg="#164477",activebackground="#d2e9ff",relief="flat",font=("Segoe UI",10,"bold"),padx=9,pady=8,cursor="hand2")
+            self.banner.create_window(x,58,window=b,anchor="center")
 
         body=tk.Frame(self.root,bg="#edf4fb"); body.pack(fill="both",expand=True)
         side=tk.Frame(body,bg="#e2effa",width=190,highlightbackground="#c7dced",highlightthickness=1)
@@ -84,7 +85,10 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
 
         self.formula_frame=ttk.Frame(main,padding=(10,8)); self.formula_frame.pack(fill="x")
         self.cell_var=tk.StringVar(value="A1")
-        ttk.Entry(self.formula_frame,textvariable=self.cell_var,width=9,state="readonly").pack(side="left",padx=(0,8))
+        self.name_entry=ttk.Entry(self.formula_frame,textvariable=self.cell_var,width=10,font=("Segoe UI",10,"bold"))
+        self.name_entry.pack(side="left",padx=(0,8))
+        self.name_entry.bind("<Return>",self._navigate_to_cell)
+        self.name_entry.bind("<FocusOut>",lambda e:self.cell_var.set(self.selected_cell))
         ttk.Label(self.formula_frame,text="fx",font=("Segoe UI",11,"italic")).pack(side="left",padx=7)
         self.formula_var=tk.StringVar()
         self.formula_entry=ttk.Entry(self.formula_frame,textvariable=self.formula_var,font=("Segoe UI",10))
@@ -101,12 +105,48 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         self.tree.bind("<Control-c>",self.copy_cell); self.tree.bind("<Control-v>",self.paste_cell); self.tree.bind("<Delete>",self.clear_cell)
         self.tree.bind("<Up>",lambda e:self.move_selection(-1,0)); self.tree.bind("<Down>",lambda e:self.move_selection(1,0))
         self.tree.bind("<Left>",lambda e:self.move_selection(0,-1)); self.tree.bind("<Right>",lambda e:self.move_selection(0,1))
+        self.root.bind("<Control-s>",lambda e:self.save())
+        self.root.bind("<Control-o>",lambda e:self.open_dialog())
+        self.root.bind("<Control-n>",lambda e:self.new_workbook())
+        self.root.bind("<Control-f>",lambda e:self.find_replace())
+        self.root.bind("<Control-Shift-S>",lambda e:self.save_as())
         self.tree.tag_configure("title",background="#cfe7fb",foreground="#174a78",font=("Segoe UI",10,"bold"))
         self.tree.tag_configure("header",background="#e3f0fb",foreground="#174a78",font=("Segoe UI",9,"bold"))
         self.tree.tag_configure("total",background="#e4f3e9",foreground="#17623c",font=("Segoe UI",10,"bold"))
         self.tabs=tk.Frame(main,bg="#edf4fb"); self.tabs.pack(fill="x")
         self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")
         self.calc_host=ttk.Frame(main,relief="sunken")
+
+    def _paint_banner(self,event=None):
+        width=max(1200,int(event.width) if event is not None else 1440)
+        self.banner.delete("gradient")
+        top=(7,82,153); bottom=(5,139,132)
+        for y in range(116):
+            t=y/115
+            rgb=tuple(round(top[i]*(1-t)+bottom[i]*t) for i in range(3))
+            color="#"+"".join(f"{v:02x}" for v in rgb)
+            self.banner.create_line(0,y,width,y,fill=color,tags=("gradient",))
+        self.banner.create_rectangle(0,0,width,28,fill="#ffffff",stipple="gray75",outline="",tags=("gradient",))
+        self.banner.tag_lower("gradient")
+
+    def _navigate_to_cell(self,event=None):
+        address=self.cell_var.get().strip()
+        match=re.fullmatch(r"([A-Za-z]+)([1-9][0-9]*)",address)
+        if not match:
+            messagebox.showwarning("Địa chỉ ô","Nhập địa chỉ hợp lệ, ví dụ A1 hoặc Z25.",parent=self.root)
+            return "break"
+        col=0
+        for char in match.group(1).upper():
+            col=col*26+ord(char)-64
+        row=int(match.group(2))
+        if col<1 or col>MAX_COLS or row<1 or row>MAX_ROWS:
+            messagebox.showwarning("Ngoài phạm vi",f"Phiên bản hiện hỗ trợ tối đa {col_name(MAX_COLS)}{MAX_ROWS}.",parent=self.root)
+            return "break"
+        self.selected_cell=f"{col_name(col)}{row}"
+        self.tree.selection_set(str(row)); self.tree.focus(str(row)); self.tree.see(str(row))
+        self.formula_var.set(str(self._sheet()[self.selected_cell].value or ""))
+        self.tree.focus_set()
+        return "break"
 
     def home_view(self):
         self.ribbon.select(self.ribbon_pages["Tệp"])
@@ -119,7 +159,8 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         current=27 if not hasattr(self,"_rowheight") else self._rowheight
         self._rowheight=max(18,min(40,current+delta*2 if delta else 27))
         ttk.Style(self.root).configure("Treeview",rowheight=self._rowheight)
-        self.status.config(text=f"Zoom hiển thị: {100+delta*10 if delta else 100}%")
+        self._zoom_percent=max(70,min(160,getattr(self,"_zoom_percent",100)+(delta*10 if delta else 100-getattr(self,"_zoom_percent",100))))
+        self.status.config(text=f"Zoom hiển thị: {self._zoom_percent}%")
 ''')
 
 # Improve visible sheet styling and navigation while retaining existing workbook engine.
@@ -145,6 +186,10 @@ s=s[:start]+'''    def render_sheet(self):
             tk.Button(self.tabs,text="▤  "+name,command=lambda n=name:self.switch_sheet(n),bg="#fff" if selected else "#dceaf7",fg="#174a78",relief="flat",bd=0,font=("Segoe UI",9,"bold" if selected else "normal"),padx=13,pady=7).pack(side="left",padx=(3,1),pady=3)
         tk.Button(self.tabs,text="＋",width=3,command=self.add_sheet,bg="#dceaf7",fg="#174a78",relief="flat",bd=0).pack(side="left",padx=4)
         self.cell_var.set(self.selected_cell); self.formula_var.set(str(ws[self.selected_cell].value or ""))
+        try:
+            active_row=ws[self.selected_cell].row
+            self.tree.selection_set(str(active_row)); self.tree.focus(str(active_row)); self.tree.see(str(active_row))
+        except Exception: pass
         self.status.config(text=f"Sẵn sàng     |     {self.current_sheet}     |     {self.selected_cell}     |     Zoom 100%")
 
 '''+s[end:]
@@ -170,7 +215,7 @@ s=s.replace('''    def paste_cell(self,event=None):
         for ro,row in enumerate(csv.reader(value.splitlines(),delimiter="\t")):
             for co,item in enumerate(row):
                 rr,cc=start.row+ro,start.column+co
-                if rr<=MAX_ROWS and cc<=MAX_COLS: self._sheet().cell(rr,cc).value=item or None
+                if rr<=MAX_ROWS and cc<=MAX_COLS: self._sheet().cell(rr,cc).value=parse_cell_value(item)
         self.render_sheet(); return "break"
 
     def move_selection(self,dr,dc):
@@ -240,4 +285,4 @@ if entry < 0:
     entry = len(s)
 s = s[:entry] + "\n\n" + language_source + "\n" + s[entry:]
 p.write_text(s, encoding="utf-8")
-print("LXC 0.3.8 UI patch applied")
+print("LXC 0.3.9 UI patch applied")

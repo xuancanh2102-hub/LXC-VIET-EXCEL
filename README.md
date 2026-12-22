@@ -1,26 +1,25 @@
-# LXC VIET EXCEL 0.3.7
+# LXC VIET EXCEL 0.3.9
 
-Ứng dụng bảng tính Windows 10/11 x64, giao diện tiếng Việt, English và 中文.
+Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
-## Tình trạng chức năng trong bản 0.3.7
+## Giao diện và thao tác
+- Thanh thương hiệu xanh lam–xanh ngọc có hiệu ứng chuyển sắc, logo LXC, khẩu hiệu và nút đổi ngôn ngữ.
+- Thanh điều hướng bên trái, ribbon theo nhóm chức năng, hộp địa chỉ ô, thanh công thức, lưới dữ liệu, tab trang tính và thanh trạng thái.
+- Nhập địa chỉ ô như A1 hoặc Z25 để chuyển nhanh; hỗ trợ Ctrl+N, Ctrl+O, Ctrl+S, Ctrl+Shift+S và Ctrl+F.
+- Chọn ô, sửa bằng nhấp đúp/F2, nhập công thức, sao chép/dán vùng dữ liệu dạng bảng và di chuyển bằng phím mũi tên.
 
-- Giao diện bảng tính riêng của LXC: thanh menu, thanh công cụ, ô địa chỉ, thanh công thức, lưới ô và các tab trang tính.
+## Chức năng
 - Tạo, mở, lưu, lưu thành, sao lưu/khôi phục, xuất PDF và quản lý trang tính.
-- Sửa ô, nhập công thức cơ bản, điều hướng bằng bàn phím và sao chép/dán dữ liệu dạng bảng.
-- LibreOffice Calc được cài kèm trong bộ cài offline; nút Calc mở bảng tính hiện tại trong một cửa sổ ứng dụng riêng để xử lý các tính năng bảng tính nâng cao.
-- Nút AutoCAD 2007 mở bản AutoCAD đã có trên máy; LXC không cài lại hoặc phân phối AutoCAD.
-- AI trợ lý nằm trong cửa sổ LXC; cần Internet và Gemini API key do người dùng tự nhập. LXC hỏi xác nhận trước khi gửi dữ liệu trang tính lên dịch vụ AI.
+- Xử lý XLSX, CSV và định dạng riêng của LXC theo khả năng của bộ máy hiện tại.
+- LibreOffice Calc được đóng gói trong bộ cài offline và mở ở cửa sổ riêng để xử lý bảng tính nâng cao.
+- AutoCAD 2007 được gọi từ máy người dùng nếu đã cài; LXC không phân phối AutoCAD.
+- Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
 
-## Giới hạn cần biết
-
-- Lưới LXC hiện chưa tương đương toàn bộ Microsoft Excel; các công thức/phần tử phức tạp nên xử lý bằng LibreOffice Calc.
-- DWG viewer tích hợp để xem bản vẽ trực tiếp bên trong LXC chưa được triển khai; AutoCAD vẫn mở riêng.
-- Build có bước kiểm tra cửa sổ ứng dụng khởi động được và chụp riêng cửa sổ LXC. Việc này không thay thế kiểm tra toàn bộ thao tác thực tế trên máy Windows của người dùng.
+## Giới hạn được công bố
+- Lưới LXC chưa tương đương toàn bộ Microsoft Excel. Công thức, biểu đồ, pivot và định dạng nâng cao cần xử lý bằng LibreOffice Calc.
+- Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
+- AI không hoạt động offline. Khi dùng AI, dữ liệu được gửi tới dịch vụ Gemini theo nội dung xác nhận.
+- Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-
-GitHub Actions tạo một Setup EXE x64 duy nhất, kèm LibreOffice Calc MSI chính thức đã kiểm tra chữ ký. Khi build thành công, tải artifact **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.7** tại Actions. Artifact cũng chứa ảnh chụp giao diện thực tế từ máy Windows build.
-
-## Build
-
-GitHub Actions tự động chạy khi cập nhật nhánh `main`. Bộ cài chỉ được xem là sẵn sàng sau khi toàn bộ bước kiểm thử, build, chụp ảnh và biên dịch Setup hoàn tất thành công.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.9**.

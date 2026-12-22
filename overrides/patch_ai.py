@@ -29,7 +29,7 @@ once(
 )
 once(
     '        self.lang_var=tk.StringVar(value="VI")',
-    '        ttk.Button(self.top, text="AI trợ lý", command=self.open_ai_assistant).pack(side="right", padx=(8, 4))\n        ttk.Button(self.top, text="LibreOffice Calc", command=self.launch_libreoffice).pack(side="right", padx=4)\n        ttk.Button(self.top, text="AutoCAD 2007", command=self.launch_autocad).pack(side="right", padx=4)\n        self.lang_var=tk.StringVar(value="VI")',
+    '        self.lang_var=tk.StringVar(value="VI")',
     "AI and external app toolbar buttons",
 )
 methods = r'''    def _external_app_path(self, key):
