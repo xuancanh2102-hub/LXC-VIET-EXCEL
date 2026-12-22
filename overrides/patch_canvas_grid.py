@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
-s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.2"', s, count=1, flags=re.M)
+s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.3"', s, count=1, flags=re.M)
 if version_count != 1: raise SystemExit("Cannot set standalone version to 0.4.2")
 s=s.replace('("▦","Mở Calc",self.launch_libreoffice)','("▦","Mở tệp",self.open_dialog)')
 p.write_text(s,encoding="utf-8")
@@ -15,7 +15,7 @@ def _lxc_grid_cell_text(self,value):
 def _lxc_grid_draw(self):
     if not hasattr(self,"grid_canvas") or not self.grid_canvas.winfo_exists(): return
     c=self.grid_canvas; c.delete("all")
-    cw,rh,rowhead,colhead=120,28,54,32
+    cw,rh,rowhead,colhead=88,25,48,30
     total_w=rowhead+MAX_COLS*cw; total_h=colhead+MAX_ROWS*rh
     c.configure(scrollregion=(0,0,total_w,total_h))
     left=c.canvasx(0); top=c.canvasy(0)
@@ -79,8 +79,8 @@ def _lxc_grid_render_sheet(self):
 
 def _lxc_grid_click(self,event):
     c=self.grid_canvas; x=c.canvasx(event.x); y=c.canvasy(event.y)
-    if x<54 or y<32: return "break"
-    col=int((x-54)//120)+1; row=int((y-32)//28)+1
+    if x<48 or y<30: return "break"
+    col=int((x-48)//88)+1; row=int((y-30)//25)+1
     if 1<=row<=MAX_ROWS and 1<=col<=MAX_COLS:
         self.selected_cell=f"{col_name(col)}{row}"; self.cell_var.set(self.selected_cell)
         self.formula_var.set(str(self._sheet()[self.selected_cell].value or "")); self._lxc_grid_draw(); c.focus_set()
@@ -108,10 +108,10 @@ def _lxc_grid_begin_edit(self,event=None):
     c=self.grid_canvas
     if event is not None and hasattr(event,"x"): self._lxc_grid_click(event)
     if hasattr(self,"_grid_editor") and self._grid_editor.winfo_exists(): self._grid_editor.destroy()
-    cell=self._sheet()[self.selected_cell]; x=54+(cell.column-1)*120-c.canvasx(0); y=32+(cell.row-1)*28-c.canvasy(0)
+    cell=self._sheet()[self.selected_cell]; x=48+(cell.column-1)*88-c.canvasx(0); y=30+(cell.row-1)*25-c.canvasy(0)
     self._grid_editor=tk.Entry(c,font=("Segoe UI",10),bd=1,relief="solid")
     self._grid_editor.insert(0,str(cell.value if cell.value is not None else ""))
-    c.create_window(x+60,y+14,window=self._grid_editor,width=118,height=26)
+    c.create_window(x+44,y+12,window=self._grid_editor,width=86,height=23)
     self._grid_editor.focus_set(); self._grid_editor.selection_range(0,"end")
     self._grid_editor.bind("<Return>",lambda e:self._lxc_grid_finish_edit(True))
     self._grid_editor.bind("<FocusOut>",lambda e:self._lxc_grid_finish_edit(True))

@@ -91,7 +91,7 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         "Chèn":[("＋","Thêm trang",self.add_sheet),("ƒx","Hàm",lambda:self.formula_entry.focus_set())],
         "Định dạng":[("B","Đậm",lambda:self.format_cell("bold")),("I","Nghiêng",lambda:self.format_cell("italic")),("A","Màu chữ",lambda:self.format_cell("font_color")),("▰","Màu nền",lambda:self.format_cell("fill_color"))],
         "Dữ liệu":[("⌕","Tìm kiếm",self.find_replace),("⇄","Thay thế",lambda:self.find_replace(True))],
-        "CAD & AI":[("CAD","AutoCAD 2007",self.launch_autocad),("AI","Trợ lý AI",self.open_ai_assistant)],
+        "CAD & AI":[("✦","CAD AI",self.open_cad_ai),("DWG","Mở DWG/DXF",self.open_cad_drawing),("CAD","AutoCAD 2007",self.launch_autocad),("AI","Trợ lý AI",self.open_ai_assistant)],
         "Cửa sổ":[("▤","Trang tính",lambda:self.status.config(text="Chọn trang tính ở thanh dưới"))],
         "Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]}
         groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.formula_entry.focus_set())]
