@@ -124,6 +124,9 @@ def _lxc_workspace_build_ui_053(self):
         self.root.bind("<F10>", lambda event: self._lxc_workspace_toggle_ribbon_053())
         self.root.bind("<Control-F1>", lambda event: self._lxc_workspace_set_ribbon_053(False))
         self.root.bind("<F11>", lambda event: self._lxc_workspace_toggle_sidebar_053())
+        # Startup and initial tab-selection events can expand the command strip.
+        # Re-assert worksheet-first mode after Tk has completed first layout.
+        self.root.after(250, lambda: self._lxc_workspace_set_ribbon_053(False))
         # Give the sheet more vertical space by reducing the brand banner.
         try:
             self.banner.configure(height=88)
