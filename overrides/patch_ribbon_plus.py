@@ -148,7 +148,8 @@ def _lxc_sort_selection_v049(self,reverse=False):
             for col_offset,value in enumerate(values):
                 ws.cell(top+offset,left+col_offset).value=value
         self._dirty=True
-        self._lxc_grid_render_sheet_v048()
+        if hasattr(self,"grid_canvas"): self._lxc_grid_render_sheet_v048()
+        else: self.render_sheet()
     except Exception as exc:
         messagebox.showerror(APP_NAME,"Không thể sắp xếp vùng chọn: "+str(exc),parent=self.root)
 
@@ -168,7 +169,8 @@ def _lxc_remove_duplicates_v049(self):
             for col_offset,value in enumerate(values):
                 ws.cell(top+offset,left+col_offset).value=value
         self._dirty=True
-        self._lxc_grid_render_sheet_v048()
+        if hasattr(self,"grid_canvas"): self._lxc_grid_render_sheet_v048()
+        else: self.render_sheet()
         messagebox.showinfo(APP_NAME,f"Đã loại bỏ {bottom-top+1-len(unique)} dòng trùng trong vùng chọn.",parent=self.root)
     except Exception as exc:
         messagebox.showerror(APP_NAME,"Không thể loại bỏ dòng trùng: "+str(exc),parent=self.root)
