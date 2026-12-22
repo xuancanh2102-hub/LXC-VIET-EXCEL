@@ -27,9 +27,11 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_ui.py') (Join-Path $project 'patch_ui.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_data.py') (Join-Path $project 'patch_data.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_tests.py') (Join-Path $project 'patch_tests.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ai.py') (Join-Path $project 'patch_ai.py') -Force
           Push-Location $project
           python patch_ui.py
           python patch_data.py
+          python patch_ai.py
           python patch_tests.py
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -96,7 +98,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.2
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.3
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt
