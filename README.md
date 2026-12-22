@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.5.0
+# LXC VIET EXCEL 0.5.1
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -24,7 +24,7 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.0**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.1**.
 
 
 ## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
@@ -66,3 +66,15 @@ GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, kh�
 - CSV: dữ liệu văn bản dạng phẳng; không thể chứa công thức, nhiều sheet, định dạng, biểu đồ hay macro.
 - Microsoft Excel, LibreOffice, OnlyOffice và Google Sheets có cách diễn giải và hỗ trợ tính năng khác nhau. Một bộ test hữu hạn không thể chứng minh tương thích 100% với mọi phiên bản và mọi phần mở rộng; cần kiểm tra thêm bằng các workbook thực tế, đã ẩn dữ liệu nhạy cảm.
 - Các tính năng chưa đạt tương đương Excel đầy đủ gồm: toàn bộ thư viện hàm và tính toán tự động đầy đủ, PivotTable/PivotChart tương tác, Power Query, slicer, Data Model/Power Pivot, VBA execution, đồng tác giả thời gian thực, add-in Excel, biểu đồ xem trực tiếp trong lưới và các bộ lọc tương tác hoàn chỉnh.
+
+
+## Bản 0.5.1 — kiểm thử tải quy mô lớn
+- Thêm 2.550 ca kiểm thử stress mới: 1.500 phép tính độc lập; 500 vòng đọc/ghi CSV; 250 vòng mở/lưu XLSX; 250 ca chuyển thẻ Ribbon qua ba ngôn ngữ (6.750 lần gọi callback); 50 ca lặp Undo/Redo.
+- Cộng với 501 ca stress của 0.5.0 và 30 ca nền, toàn bộ suite có mục tiêu 3.081 test độc lập. Số đạt thực tế phải lấy từ log CI; test lỗi hoặc bị bỏ qua không tính là đạt.
+- Sửa môi trường CI để Python 3.11 của LXC đứng trước Python đi kèm LibreOffice trong PATH; LibreOffice chỉ cung cấp soffice.exe cho kiểm tra trao đổi tệp.
+- Bổ sung kiểm tra chuyển đổi Ribbon nhiều vòng ở tiếng Việt, English và 中文. Đây là kiểm tra callback dựng lại nhóm lệnh, không thay thế kiểm thử tương tác thủ công trên mọi độ phân giải màn hình.
+- Bộ stress tạo dữ liệu có kiểm soát; trước khi phát hành chính thức vẫn cần kiểm thử thêm workbook Excel thực tế với macro, liên kết ngoài, biểu đồ phức tạp, pivot, định dạng có điều kiện và dữ liệu lớn.
+
+## Quy tắc phát hành chất lượng
+- Không xuất bản bản Setup mới nếu py_compile, unit/stress tests, kiểm thử LibreOffice, khởi chạy ứng dụng Windows, chụp ảnh cửa sổ và biên dịch Inno Setup có bất kỳ bước bắt buộc nào thất bại.
+- Không được tính bài test lỗi, không chạy được hoặc bị skip là bài test đạt.
