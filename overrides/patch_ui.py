@@ -15,7 +15,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-once('APP_VERSION = "0.3.1"', 'APP_VERSION = "0.3.3"', "version")
+once('APP_VERSION = "0.3.4"', 'APP_VERSION = "0.3.3"', "version")
 once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
 once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill="x")''',
 '''        # Match the supplied demo: classic grey desktop chrome and a white sheet.
