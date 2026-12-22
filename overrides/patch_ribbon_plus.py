@@ -88,12 +88,12 @@ def _lxc_refresh_ribbon_bar_v049(self):
     mapping=translations.get(lang,{})
     for ico,label,callback in items:
         button=tk.Button(bar,text=f"{ico}\n{mapping.get(label,label)}",command=callback,
-            bg="#f5f8fc",fg="#244f76",activebackground="#dbeeff",activeforeground="#123d64",
-            relief="flat",bd=0,font=("Segoe UI",8,"bold" if ico in ("B","I","U","Σ") else "normal"),
-            padx=6,pady=3,cursor="hand2",takefocus=True)
+            bg="#f7faff",fg="#1e496f",activebackground="#d9ebfc",activeforeground="#163d63",
+            relief="flat",bd=0,font=("Segoe UI",9,"bold" if ico in ("B","I","U","Σ") else "normal"),
+            padx=7,pady=4,cursor="hand2",takefocus=True)
         button.pack(side="left",fill="y",padx=1,pady=2)
-        button.bind("<Enter>",lambda e,w=button:w.configure(bg="#e4f1fc"))
-        button.bind("<Leave>",lambda e,w=button:w.configure(bg="#f5f8fc"))
+        button.bind("<Enter>",lambda e,w=button:w.configure(bg="#e5f2fe"))
+        button.bind("<Leave>",lambda e,w=button:w.configure(bg="#f7faff"))
 
 def _lxc_insert_chart_v049(self):
     try:
@@ -259,5 +259,8 @@ runtime=helpers+"\n"+assignments
 entry=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
 if not entry: raise SystemExit("Cannot find module startup guard for Ribbon patch")
 s=s[:entry.start()]+runtime+"\n\n"+s[entry.start():]
+s, version_count = re.subn(r"(?m)^APP_VERSION\\s*=\\s*['"]+[^'"]+['"]+", 'APP_VERSION = "0.5.0"', s, count=1)
+if version_count != 1:
+    raise SystemExit("Cannot set release version to 0.5.0")
 p.write_text(s,encoding="utf-8")
-print("LXC 0.4.9 dynamic Ribbon, AutoFilter, sort, remove duplicates, freeze panes, charts and improved find/replace added")
+print("LXC 0.5.0 modern Ribbon, AutoFilter, sort, remove duplicates, freeze panes, charts and improved find/replace added")
