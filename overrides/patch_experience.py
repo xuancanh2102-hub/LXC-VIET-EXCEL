@@ -569,7 +569,10 @@ def _lxc_grid_paste_v048(self,event=None):
     self._lxc_selection_range_v048=(start.row,start.column,
                                     min(MAX_ROWS,start.row+len(rows)-1),
                                     min(MAX_COLS,start.column+max((len(r) for r in rows),default=1)-1))
-    self._lxc_grid_render_sheet_v048()
+    if hasattr(self,"grid_canvas"):
+        self._lxc_grid_render_sheet_v048()
+    else:
+        self.render_sheet()
     return "break"
 
 def _lxc_zoom_changed_v048(self,value):
