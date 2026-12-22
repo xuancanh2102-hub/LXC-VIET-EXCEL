@@ -15,7 +15,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-once('APP_VERSION = "0.3.4"', 'APP_VERSION = "0.3.3"', "version")
+once('APP_VERSION = "0.3.5"', 'APP_VERSION = "0.3.3"', "version")
 once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
 once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill="x")''',
 '''        # Match the supplied demo: classic grey desktop chrome and a white sheet.
@@ -44,7 +44,8 @@ once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill=
 once('''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
                         ("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("add_sheet",self.add_sheet)]:''',
 '''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
-                        ("backup",self.backup),("add_sheet",self.add_sheet)]:''',
+                        ("backup",self.backup),("add_sheet",self.add_sheet),
+                        ("rename_sheet",self.rename_sheet),("delete_sheet",self.delete_sheet)]:''',
 "demo toolbar")
 once('''        self.tree.bind("<<TreeviewSelect>>",self.on_select)
         self.tree.bind("<Double-1>",self.begin_edit)
