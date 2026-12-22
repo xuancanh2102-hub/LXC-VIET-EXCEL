@@ -81,7 +81,7 @@ class ExpandedFormulaFunctionTests(unittest.TestCase):
     def test_invalid_arguments_return_excel_style_errors(self):
         self.assertFormula('=FIND("z","Excel")', "#VALUE!")
         self.assertFormula("=LARGE(A1:A3,0)", "#VALUE!")
-        self.assertFormula("=ROUNDUP(1,500)", "#NUM!" if False else "1")
+        self.assertFormula("=QUOTIENT(1,0)", "#DIV/0!")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
