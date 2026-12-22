@@ -3,9 +3,9 @@ import re
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
-s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.3.15"', s, count=1, flags=re.M)
+s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.0"', s, count=1, flags=re.M)
 if n != 1:
-    raise SystemExit("Cannot bump app version to 0.3.15")
+    raise SystemExit("Cannot bump app version to 0.4.0")
 
 anchor = '        self.banner.bind("<Configure>",self._paint_banner)\n'
 insert = '''        self.banner.bind("<Configure>",self._paint_banner)
@@ -68,4 +68,4 @@ if old not in s:
 s = s.replace(old, new, 1)
 
 p.write_text(s, encoding="utf-8")
-print("LXC 0.3.15 Excel-style title/QAT/ribbon/formula-bar patch applied")
+print("LXC 0.4.0 Excel-style title/QAT/ribbon/formula-bar patch applied")
