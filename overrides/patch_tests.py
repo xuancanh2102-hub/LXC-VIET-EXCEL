@@ -82,7 +82,7 @@ if app_class is None:
     raise SystemExit("SpreadsheetApp class missing after patches")
 app_methods = {node.name for node in app_class.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
 required_methods = {
-    "_build_ui", "set_language", "home_view", "settings_dialog", "_zoom",
+    "_build_ui", "home_view", "settings_dialog", "_zoom",
     "render_sheet", "on_select", "paste_cell", "move_selection",
     "launch_libreoffice", "launch_autocad", "_handoff_path_for_calc",
     "open_ai_assistant", "new_workbook", "open_dialog", "save", "save_as",
@@ -92,3 +92,14 @@ required_methods = {
 missing_methods = sorted(required_methods - app_methods)
 if missing_methods:
     raise SystemExit("Missing SpreadsheetApp methods: " + ", ".join(missing_methods))
+# set_language is injected as a module-level helper and assigned onto the class.
+if not any(
+    isinstance(node, ast.Assign)
+    and any(isinstance(target, ast.Attribute)
+            and isinstance(target.value, ast.Name)
+            and target.value.id == "SpreadsheetApp"
+            and target.attr == "set_language"
+            for target in node.targets)
+    for node in app_tree.body
+):
+    raise SystemExit("SpreadsheetApp.set_language assignment missing")
