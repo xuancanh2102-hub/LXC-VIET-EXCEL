@@ -94,6 +94,21 @@ methods = r'''    def _external_app_path(self, key):
     def launch_autocad(self):
         self._launch_external_app("autocad", "AutoCAD 2007")
 
+    def _handoff_path_for_calc(self):
+        """Save the current worksheet as XLSX for the separate Calc process."""
+        sheet = self._sheet()
+        workbook = sheet.parent
+        if not hasattr(workbook, "save"):
+            raise RuntimeError("Không tìm thấy workbook có thể lưu.")
+        current = getattr(self, "path", None)
+        if current and Path(current).suffix.lower() == ".xlsx":
+            target = current
+        else:
+            fd, target = tempfile.mkstemp(prefix="LXC_VIET_EXCEL_", suffix=".xlsx")
+            os.close(fd)
+        workbook.save(target)
+        return target
+
     def launch_libreoffice(self):
         path = self._external_app_path("libreoffice")
         if not path:
@@ -280,9 +295,9 @@ once(
 )
 
 once(
-    "    def tr(self,k): return LANG[self.lang].get(k,k)",
-    methods + "    def tr(self,k): return LANG[self.lang].get(k,k)",
-    "AI assistant methods",
+    "    def _build_ui(self):",
+    methods + "    def _build_ui(self):",
+    "inject AI and external-app methods into SpreadsheetApp before its UI builder",
 )
 p.write_text(s, encoding="utf-8")
 print("LXC AI assistant patch applied")

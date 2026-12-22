@@ -10,7 +10,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.6"',s,count=1,flags=re.M)
+s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.7"',s,count=1,flags=re.M)
 if n != 1: raise SystemExit("APP_VERSION anchor missing")
 s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
 

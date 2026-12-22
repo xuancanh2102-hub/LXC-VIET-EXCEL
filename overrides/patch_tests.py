@@ -73,3 +73,22 @@ if "parse_cell_value" not in s:
     )
 p.write_text(s, encoding="utf-8")
 print("Cell input parser tests added")
+
+# Fail the build if the patched UI references methods that were not injected.
+import ast
+app_tree = ast.parse(app)
+app_class = next((node for node in app_tree.body if isinstance(node, ast.ClassDef) and node.name == "SpreadsheetApp"), None)
+if app_class is None:
+    raise SystemExit("SpreadsheetApp class missing after patches")
+app_methods = {node.name for node in app_class.body if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))}
+required_methods = {
+    "_build_ui", "set_language", "home_view", "settings_dialog", "_zoom",
+    "render_sheet", "on_select", "paste_cell", "move_selection",
+    "launch_libreoffice", "launch_autocad", "_handoff_path_for_calc",
+    "open_ai_assistant", "new_workbook", "open_dialog", "save", "save_as",
+    "export_pdf", "copy_cell", "find_replace", "format_cell", "add_sheet",
+    "about", "on_exit", "clear_cell", "begin_edit", "commit_formula",
+}
+missing_methods = sorted(required_methods - app_methods)
+if missing_methods:
+    raise SystemExit("Missing SpreadsheetApp methods: " + ", ".join(missing_methods))

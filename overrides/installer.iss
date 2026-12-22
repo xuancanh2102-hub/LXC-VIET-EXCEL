@@ -1,7 +1,7 @@
 ; LXC VIET EXCEL offline installer. The official LibreOffice MSI is embedded
 ; unmodified and installed silently as the Calc spreadsheet engine.
 #define MyAppName "LXC VIET EXCEL"
-#define MyAppVersion "0.3.6"
+#define MyAppVersion "0.3.7"
 #define CalcMsi "LibreOffice_26.8.3_Win_x86-64.msi"
 [Setup]
 AppId={{A6A9D7E8-3A4C-4C0B-90E1-1F2D70B8A6C1}
@@ -16,8 +16,8 @@ SetupIconFile=assets\lxc.ico
 UninstallDisplayIcon={app}\LXC VIET EXCEL.exe
 Compression=lzma2/normal
 SolidCompression=yes
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 PrivilegesRequired=admin
 WizardStyle=modern
 DisableProgramGroupPage=yes

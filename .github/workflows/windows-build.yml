@@ -86,7 +86,7 @@ jobs:
         run: build_windows.bat
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Capture actual Windows application screenshot
+      - name: Launch-check and capture the actual LXC application window
         shell: pwsh
         run: |
           $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
@@ -94,17 +94,41 @@ jobs:
           if (!(Test-Path $exe)) { throw "Application executable not found: $exe" }
           $proc = Start-Process -FilePath $exe -PassThru
           try {
-            Start-Sleep -Seconds 7
-            Add-Type -AssemblyName System.Windows.Forms
+            $deadline = (Get-Date).AddSeconds(35)
+            $ready = $false
+            while ((Get-Date) -lt $deadline) {
+              $proc.Refresh()
+              if ($proc.HasExited) { throw "LXC exited during startup (exit code $($proc.ExitCode))." }
+              if ($proc.MainWindowHandle -ne 0 -and $proc.MainWindowTitle -like '*LXC VIET EXCEL*') {
+                $ready = $true
+                break
+              }
+              Start-Sleep -Seconds 1
+            }
+            if (!$ready) { throw "LXC main window did not appear. Title: '$($proc.MainWindowTitle)'." }
             Add-Type -AssemblyName System.Drawing
-            $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-            $bitmap = New-Object System.Drawing.Bitmap($bounds.Width, $bounds.Height)
+            Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+          public class LxcWindowCapture {
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+          }
+          '@
+            $rect = New-Object RECT
+            if (![LxcWindowCapture]::GetWindowRect($proc.MainWindowHandle, [ref]$rect)) { throw 'Cannot read LXC window bounds.' }
+            $width = $rect.Right - $rect.Left
+            $height = $rect.Bottom - $rect.Top
+            if ($width -lt 900 -or $height -lt 600) { throw "LXC window is unexpectedly small: ${width}x${height}." }
+            $bitmap = New-Object System.Drawing.Bitmap($width, $height)
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
-            $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
+            $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
             $bitmap.Save($out, [System.Drawing.Imaging.ImageFormat]::Png)
             $graphics.Dispose()
             $bitmap.Dispose()
-            if (!(Test-Path $out)) { throw 'Windows screenshot was not created.' }
+            if (!(Test-Path $out) -or (Get-Item $out).Length -lt 20000) { throw 'LXC application screenshot is missing or suspiciously small.' }
+            $proc.Refresh()
+            if ($proc.HasExited) { throw "LXC closed immediately after window capture (exit code $($proc.ExitCode))." }
           }
           finally {
             if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
@@ -127,7 +151,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.6
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.7
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt
