@@ -37,6 +37,7 @@ jobs:
           python patch_data.py
           python patch_ai.py
           python patch_tests.py
+          python -m py_compile app.py patch_ui.py patch_data.py patch_ai.py patch_tests.py
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
