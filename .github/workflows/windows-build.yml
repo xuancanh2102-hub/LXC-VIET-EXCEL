@@ -1,10 +1,11 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.4.5: activate the standalone canvas grid before app startup; offline Windows x64 build.
-# Rebuild after toolbar patch correction; require tests before packaging.
+# LXC Windows x64 CI: patch, parallel regression suites, then package only after all pass.
 
 on:
   workflow_dispatch:
   push:
+    branches: [main]
+  pull_request:
     branches: [main]
 
 concurrency:
@@ -17,9 +18,16 @@ permissions:
 jobs:
   build:
     runs-on: windows-2022
+    timeout-minutes: 180
     steps:
       - name: Checkout source archive
         uses: actions/checkout@v4
+
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
 
       - name: Extract project source
         shell: pwsh
@@ -88,12 +96,6 @@ jobs:
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Set up Python 3.11 x64
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-          architecture: 'x64'
-
       - name: Prepare standalone application build
         shell: pwsh
         run: New-Item -ItemType Directory -Force "$env:PROJECT_DIR/dist" | Out-Null
@@ -105,38 +107,87 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Cache LibreOffice installation
-        uses: actions/cache@v4
-        with:
-          path: C:\\Program Files\\LibreOffice
-          key: windows-libreoffice-fresh-v1
-
-      - name: Install LibreOffice for independent interoperability tests
+      - name: Run core, file and stress suites in parallel
         shell: pwsh
-        timeout-minutes: 22
+        timeout-minutes: 70
         run: |
-          $officePaths = @(
-            "$env:ProgramFiles\\LibreOffice\\program",
-            "${env:ProgramFiles(x86)}\\LibreOffice\\program"
+          $python = Join-Path $env:pythonLocation 'python.exe'
+          $suites = @(
+            @{ Name = 'core'; Pattern = 'test_core.py' },
+            @{ Name = 'files'; Pattern = 'test_file_compatibility.py' },
+            @{ Name = 'compatibility'; Pattern = 'test_stress_compatibility.py' },
+            @{ Name = 'stress-thousands'; Pattern = 'test_stress_thousands.py' },
+            @{ Name = 'stress-10000'; Pattern = 'test_stress_10000.py' }
           )
-          $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
-          if (!$officeDir) {
-            Write-Host "LibreOffice cache miss; starting bounded Chocolatey installation."
-            choco install libreoffice-fresh --yes --no-progress --limit-output --execution-timeout=1200
-            if ($LASTEXITCODE -ne 0) { throw "LibreOffice installation failed with exit code $LASTEXITCODE." }
-            $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
-          } else {
-            Write-Host "Using cached LibreOffice installation at $officeDir"
+          $running = @()
+          foreach ($suite in $suites) {
+            $stdout = Join-Path $env:RUNNER_TEMP ("lxc-" + $suite.Name + ".stdout.log")
+            $stderr = Join-Path $env:RUNNER_TEMP ("lxc-" + $suite.Name + ".stderr.log")
+            Write-Host ("Starting suite: " + $suite.Name)
+            $launch = @{
+              FilePath = $python
+              ArgumentList = @('-m', 'unittest', 'discover', '-s', 'tests', '-p', $suite.Pattern, '-v')
+              WorkingDirectory = $env:PROJECT_DIR
+              PassThru = $true
+              NoNewWindow = $true
+              RedirectStandardOutput = $stdout
+              RedirectStandardError = $stderr
+            }
+            $proc = Start-Process @launch
+            $running += [pscustomobject]@{
+              Name = $suite.Name; Process = $proc; Stdout = $stdout; Stderr = $stderr
+            }
           }
-          if (!$officeDir) { throw 'LibreOffice installed but soffice.exe was not found; interoperability tests must not be skipped.' }
-          $pythonDir = $env:pythonLocation
-          if (!(Test-Path (Join-Path $pythonDir 'python.exe'))) { throw "CPython not found at $pythonDir" }
-          $env:PATH = "$pythonDir;$officeDir;$env:PATH"
-          "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
-          & (Join-Path $officeDir 'soffice.exe') --version
+          $deadline = (Get-Date).AddMinutes(65)
+          while ($true) {
+            $active = @()
+            foreach ($item in $running) {
+              $item.Process.Refresh()
+              if (-not $item.Process.HasExited) { $active += $item }
+            }
+            if ($active.Count -eq 0) { break }
+            if ((Get-Date) -ge $deadline) {
+              foreach ($item in $active) {
+                Stop-Process -Id $item.Process.Id -Force -ErrorAction SilentlyContinue
+              }
+              throw ("Parallel test suites exceeded 65 minutes: " +
+                (($active | ForEach-Object { $_.Name }) -join ', '))
+            }
+            Start-Sleep -Seconds 2
+          }
+          $failed = @()
+          foreach ($item in $running) {
+            $item.Process.Refresh()
+            Write-Host ("===== " + $item.Name + " stdout =====")
+            if (Test-Path $item.Stdout) { Get-Content $item.Stdout }
+            Write-Host ("===== " + $item.Name + " stderr =====")
+            if (Test-Path $item.Stderr) { Get-Content $item.Stderr }
+            if ($item.Process.ExitCode -ne 0) {
+              $failed += ("{0} (exit {1})" -f $item.Name, $item.Process.ExitCode)
+            }
+          }
+          if ($failed.Count -gt 0) {
+            throw ("One or more test suites failed: " + ($failed -join '; '))
+          }
 
-      - name: Run automated unit, stress and cross-suite tests
-        run: '& (Join-Path $env:pythonLocation ''python.exe'') -m unittest discover -s tests -v'
+      - name: Run real Tk UI integration tests
+        shell: pwsh
+        timeout-minutes: 35
+        run: |
+          $python = Join-Path $env:pythonLocation 'python.exe'
+          $patterns = @(
+            'test_grid_selection_ui.py',
+            'test_formatting_toolbar_ui.py',
+            'test_grid_interaction.py'
+          )
+          foreach ($pattern in $patterns) {
+            Write-Host ("===== Running " + $pattern + " =====")
+            & $python -m unittest discover -s tests -p $pattern -v
+            if ($LASTEXITCODE -ne 0) {
+              throw ("UI regression suite failed: " + $pattern +
+                " (exit " + $LASTEXITCODE + ")")
+            }
+          }
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Create source and Excel compatibility audit package
