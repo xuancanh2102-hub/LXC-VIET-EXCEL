@@ -34,6 +34,10 @@ class ExpandedFormulaFunctionTests(unittest.TestCase):
 
     def test_rounding_and_numeric_functions(self):
         cases = [
+            ("=ROUND(2.5,0)", "3"),
+            ("=ROUND(-2.5,0)", "-3"),
+            ("=ROUND(1.245,2)", "1.25"),
+            ("=ROUND(149,-1)", "150"),
             ("=ROUNDUP(12.341,2)", "12.35"),
             ("=ROUNDUP(-12.341,2)", "-12.35"),
             ("=ROUNDDOWN(12.349,2)", "12.34"),
