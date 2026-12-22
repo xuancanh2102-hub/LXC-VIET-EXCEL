@@ -78,9 +78,11 @@ def _register_csv_case(case_id, delimiter, encoding):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / f"input_{case_id}.csv"
             output = Path(td) / f"output_{case_id}.csv"
+            sample_text = ("Kính cường lực" if encoding == "cp1258" else
+                           "Café" if encoding == "cp1252" else "Bình Dương")
             rows = [
                 ["Code", "Description", "Quantity", "Price"],
-                [f"{case_id:06d}", "Glass", str(case_id % 113 + 1), str(case_id * 17)],
+                [f"{case_id:06d}", sample_text, str(case_id % 113 + 1), str(case_id * 17)],
                 [f"{case_id + 1:06d}", "Machine", str(case_id % 47 + 1), str(case_id * 29)],
             ]
             body = "\n".join(delimiter.join(row) for row in rows) + "\n"
@@ -91,6 +93,7 @@ def _register_csv_case(case_id, delimiter, encoding):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
                 self.assertEqual(instance.wb.active["A2"].value, f"{case_id:06d}")
+                self.assertEqual(instance.wb.active["B2"].value, sample_text)
                 self.assertEqual(instance.wb.active["B3"].value, "Machine")
                 self.assertTrue(instance.save_to(output))
             restored = _new_app()
@@ -98,6 +101,7 @@ def _register_csv_case(case_id, delimiter, encoding):
                 restored.open_file(output)
             self.assertEqual(showerror.call_count, 0)
             self.assertEqual(restored.wb.active["A2"].value, f"{case_id:06d}")
+            self.assertEqual(restored.wb.active["B2"].value, sample_text)
             self.assertEqual(restored.wb.active["D3"].value, str(case_id * 29))
     test.__name__ = f"test_csv_roundtrip_{case_id:04d}"
     setattr(CsvImportExportLoadTests, test.__name__, test)
