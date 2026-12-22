@@ -1,233 +1,188 @@
-from pathlib import Path\nimport re
+from pathlib import Path
+import re
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
-
-def once(old, new, label):
-    global s
-    if old not in s:
-        raise SystemExit(f"Patch anchor missing: {label}")
-    s = s.replace(old, new, 1)
 
 def replace_method(name, next_name, body):
     global s
     start = s.index(f"    def {name}(")
     end = s.index(f"    def {next_name}(", start)
-    s = s[:start] + body.rstrip() + "\n\n" + s[end:]
+    s = s[:start] + body.rstrip() + "\\n\\n" + s[end:]
 
-version_match = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.3.5"', s, count=1, flags=re.M)
-if version_match[1] != 1:
-    raise SystemExit("Could not update APP_VERSION")
-s = version_match[0]
-once('MAX_COLS = 26', 'MAX_COLS = 40', "visible columns")
-once('''        self.top=ttk.Frame(self.root,padding=(6,5)); self.top.pack(fill="x")''',
-'''        # Match the supplied demo: classic grey desktop chrome and a white sheet.
-        style = ttk.Style(self.root)
-        try: style.theme_use("clam")
+s,n=re.subn(r'^APP_VERSION\\s*=\\s*["\\'][^"\\']+["\\']','APP_VERSION = "0.3.6"',s,count=1,flags=re.M)
+if n != 1: raise SystemExit("APP_VERSION anchor missing")
+s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
+
+replace_method("_build_ui","set_language",'''    def _build_ui(self):
+        self.buttons = {}
+        self.root.configure(bg="#eaf3fb")
+        self.root.title(f"{APP_NAME} - Bảng tính thông minh")
+        self.root.geometry("1440x900")
+        self.root.minsize(1100, 720)
+        st=ttk.Style(self.root)
+        try: st.theme_use("clam")
         except tk.TclError: pass
-        self.root.configure(bg="#d9d9d9")
-        style.configure("TFrame", background="#d9d9d9")
-        style.configure("Toolbar.TFrame", background="#d9d9d9")
-        style.configure("TLabel", background="#d9d9d9", foreground="#111111", font=("Segoe UI", 9))
-        style.configure("TButton", font=("Segoe UI", 9), padding=(9, 5),
-                        background="#e5e5e5", foreground="#111111", borderwidth=1)
-        style.map("TButton", background=[("active", "#eeeeee"), ("pressed", "#d0d0d0")])
-        style.configure("Treeview", background="#ffffff", fieldbackground="#ffffff",
-                        foreground="#111111", rowheight=23, font=("Segoe UI", 9),
-                        bordercolor="#a8a8a8", borderwidth=1)
-        style.configure("Treeview.Heading", background="#d6d6d6", foreground="#111111",
-                        font=("Segoe UI", 9, "bold"), padding=(4, 4), relief="raised")
-        style.map("Treeview", background=[("selected", "#c8dcf2")],
-                  foreground=[("selected", "#111111")])
-        style.configure("Horizontal.TScrollbar", background="#d6d6d6")
-        style.configure("Vertical.TScrollbar", background="#d6d6d6")
-        self.top=ttk.Frame(self.root,style="Toolbar.TFrame",padding=(8,4)); self.top.pack(fill="x")
-        # Official LXC logo shared with the Windows executable and installer.
+        st.configure("TFrame",background="#edf4fb")
+        st.configure("TLabel",background="#edf4fb",foreground="#17365d",font=("Segoe UI",9))
+        st.configure("TButton",font=("Segoe UI",9),padding=(8,5),background="#f5f9fd",foreground="#17365d")
+        st.map("TButton",background=[("active","#dceeff"),("pressed","#c8e2fa")])
+        st.configure("Treeview",background="#fff",fieldbackground="#fff",foreground="#1f2937",rowheight=27,font=("Segoe UI",10))
+        st.configure("Treeview.Heading",background="#dcecf9",foreground="#164477",font=("Segoe UI",9,"bold"),padding=(5,7))
+        st.map("Treeview",background=[("selected","#b8d9f5")],foreground=[("selected","#12395e")])
+
+        self.banner=tk.Frame(self.root,bg="#087eaa",height=116)
+        self.banner.pack(fill="x"); self.banner.pack_propagate(False)
+        self.top=self.banner
+        brand=tk.Frame(self.banner,bg="#087eaa"); brand.pack(side="left",fill="y",padx=18,pady=8)
         try:
-            logo_root = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
-            logo_path = logo_root / "assets" / "lxc-icon.png"
-            self._brand_logo = tk.PhotoImage(file=str(logo_path))
-            factor = max(1, (self._brand_logo.width() + 47) // 48)
-            if factor > 1:
-                self._brand_logo = self._brand_logo.subsample(factor, factor)
-            ttk.Label(self.top, image=self._brand_logo, background="#d9d9d9").pack(side="left", padx=(0,7))
-            ttk.Label(self.top, text="LXC VIET EXCEL", background="#d9d9d9",
-                      font=("Segoe UI", 10, "bold")).pack(side="left", padx=(0,10))
-        except Exception:
-            self._brand_logo = None''',
-"demo appearance")
+            root=Path(getattr(sys,"_MEIPASS",Path(__file__).resolve().parent))
+            self._brand_logo=tk.PhotoImage(file=str(root/"assets"/"lxc-icon.png"))
+            factor=max(1,(self._brand_logo.height()+83)//84)
+            if factor>1: self._brand_logo=self._brand_logo.subsample(factor,factor)
+            tk.Label(brand,image=self._brand_logo,bg="#087eaa",bd=0).pack(side="left",padx=(0,14))
+        except Exception: self._brand_logo=None
+        title=tk.Frame(brand,bg="#087eaa"); title.pack(side="left",anchor="center")
+        tk.Label(title,text="LXC VIET EXCEL",bg="#087eaa",fg="white",font=("Segoe UI",25,"bold")).pack(anchor="w")
+        tk.Label(title,text="Bảng tính mạnh mẽ - Dễ sử dụng - Đa ngôn ngữ",bg="#087eaa",fg="#ffe36a",font=("Segoe UI",12,"bold")).pack(anchor="w")
+        self.lang_var=tk.StringVar(value="VI")
+        lang=tk.Frame(self.banner,bg="#087eaa"); lang.pack(side="right",padx=12,pady=24)
+        for code,label,flag in [("vi","Tiếng Việt","🇻🇳"),("en","English","🇬🇧"),("zh","中文","🇨🇳")]:
+            tk.Button(lang,text=f"{flag}  {label}",command=lambda c=code:self.set_language(c),bg="#e8f4ff",fg="#164477",relief="flat",font=("Segoe UI",10,"bold"),padx=9,pady=8,cursor="hand2").pack(side="left",padx=3)
 
-once('''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
-                        ("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("add_sheet",self.add_sheet)]:''',
-'''        for key,cmd in [("new",self.new_workbook),("open",self.open_dialog),("save",self.save),
-                        ("backup",self.backup),("add_sheet",self.add_sheet),
-                        ("rename_sheet",self.rename_sheet),("delete_sheet",self.delete_sheet)]:''',
-"demo toolbar")
-once('''        self.tree.bind("<<TreeviewSelect>>",self.on_select)
-        self.tree.bind("<Double-1>",self.begin_edit)
-        self.tree.bind("<Control-c>",self.copy_cell); self.tree.bind("<Control-v>",self.paste_cell)
-        self.tree.bind("<Delete>",self.clear_cell)''',
-'''        self.tree.bind("<ButtonRelease-1>", self.on_select)
-        self.tree.bind("<Double-1>", self.begin_edit)
-        self.tree.bind("<F2>", self.begin_edit)
-        self.tree.bind("<Return>", self.begin_edit)
-        self.tree.bind("<Control-c>", self.copy_cell)
-        self.tree.bind("<Control-v>", self.paste_cell)
-        self.tree.bind("<Delete>", self.clear_cell)
-        self.tree.bind("<BackSpace>", self.clear_cell)
-        self.tree.bind("<Up>", lambda e: self.move_selection(-1, 0))
-        self.tree.bind("<Down>", lambda e: self.move_selection(1, 0))
-        self.tree.bind("<Left>", lambda e: self.move_selection(0, -1))
-        self.tree.bind("<Right>", lambda e: self.move_selection(0, 1))''',
-"keyboard bindings")
+        body=tk.Frame(self.root,bg="#edf4fb"); body.pack(fill="both",expand=True)
+        side=tk.Frame(body,bg="#e2effa",width=190,highlightbackground="#c7dced",highlightthickness=1)
+        side.pack(side="left",fill="y"); side.pack_propagate(False)
+        tk.Label(side,text="DANH MỤC",bg="#e2effa",fg="#47759c",font=("Segoe UI",9,"bold")).pack(anchor="w",padx=15,pady=(16,8))
+        for sym,label,cmd in [("⌂","Trang chủ",self.home_view),("▣","Mở tệp",self.open_dialog),("▤","Lưu tệp",self.save),("⇄","Chuyển đổi",self.save_as),("⚙","Cài đặt",self.settings_dialog),("ⓘ","Giới thiệu",self.about),("⏻","Thoát",self.on_exit)]:
+            tk.Button(side,text=f" {sym}   {label}",anchor="w",command=cmd,bg="#d4e8f8" if label=="Trang chủ" else "#e2effa",fg="#174a78",activebackground="#c5e1f5",relief="flat",bd=0,font=("Segoe UI",10,"bold"),padx=13,pady=10,cursor="hand2").pack(fill="x",padx=8,pady=2)
+        tk.Frame(side,bg="#c7dced",height=1).pack(fill="x",padx=12,pady=14)
+        tk.Label(side,text="TÍNH NĂNG",bg="#e2effa",fg="#47759c",font=("Segoe UI",9,"bold")).pack(anchor="w",padx=15,pady=(0,7))
+        for x in ["✓  Tích hợp Calc","✓  Hỗ trợ XLSX, ODS","✓  Hoạt động offline"]:
+            tk.Label(side,text=x,bg="#e2effa",fg="#26754b",font=("Segoe UI",9),anchor="w").pack(fill="x",padx=13,pady=4)
+        tk.Label(side,text="© 2026 LXC VIET EXCEL",bg="#e2effa",fg="#66839b",font=("Segoe UI",8)).pack(side="bottom",pady=12)
 
-replace_method("on_select", "commit_formula", '''    def on_select(self, event=None):
-        if event is not None and getattr(event, "type", None) in (tk.EventType.ButtonPress, tk.EventType.ButtonRelease):
-            rowid = self.tree.identify_row(event.y)
-            colid = self.tree.identify_column(event.x)
-        else:
-            sel = self.tree.selection()
-            rowid = sel[0] if sel else None
-            colid = "#2"
-        if not rowid or not colid:
-            return
-        row = int(rowid)
-        col = max(1, min(MAX_COLS, int(colid.replace("#", "")) - 1))
-        self.selected_cell = f"{col_name(col)}{row}"
-        self.cell_var.set(self.selected_cell)
-        self.formula_var.set(str(self._sheet()[self.selected_cell].value or ""))
+        main=tk.Frame(body,bg="white"); main.pack(side="left",fill="both",expand=True,padx=(8,0),pady=8)
+        self.ribbon=ttk.Notebook(main); self.ribbon.pack(fill="x")
+        self.ribbon_pages={}
+        for name in ["Tệp","Chỉnh sửa","Xem","Chèn","Định dạng","Dữ liệu","Công cụ","Cửa sổ","Trợ giúp"]:
+            page=tk.Frame(self.ribbon,bg="#f4f8fc",height=65)
+            self.ribbon.add(page,text=name); self.ribbon_pages[name]=page
+        groups={
+        "Tệp":[("＋","Mới",self.new_workbook),("▣","Mở",self.open_dialog),("💾","Lưu",self.save),("PDF","Xuất PDF",self.export_pdf)],
+        "Chỉnh sửa":[("▣","Sao chép",self.copy_cell),("▤","Dán",self.paste_cell),("⌕","Tìm",self.find_replace),("⇄","Thay thế",lambda:self.find_replace(True))],
+        "Xem":[("＋","Phóng to",lambda:self._zoom(1)),("－","Thu nhỏ",lambda:self._zoom(-1)),("100%","Mặc định",lambda:self._zoom(0))],
+        "Chèn":[("＋","Thêm trang",self.add_sheet),("ƒx","Hàm",lambda:self.formula_entry.focus_set())],
+        "Định dạng":[("B","Đậm",lambda:self.format_cell("bold")),("I","Nghiêng",lambda:self.format_cell("italic")),("A","Màu chữ",lambda:self.format_cell("font_color")),("▰","Màu nền",lambda:self.format_cell("fill_color"))],
+        "Dữ liệu":[("⌕","Tìm kiếm",self.find_replace),("⇄","Thay thế",lambda:self.find_replace(True))],
+        "Công cụ":[("▦","Mở Calc",self.launch_libreoffice),("CAD","AutoCAD 2007",self.launch_autocad),("AI","Trợ lý AI",self.open_ai_assistant)],
+        "Cửa sổ":[("▤","Trang tính",lambda:self.status.config(text="Chọn trang tính ở thanh dưới"))],
+        "Trợ giúp":[("ⓘ","Giới thiệu",self.about),("⚙","Cài đặt",self.settings_dialog)]}
+        for tab,items in groups.items():
+            for ico,label,cmd in items:
+                tk.Button(self.ribbon_pages[tab],text=f"{ico}\\n{label}",command=cmd,bg="#f4f8fc",fg="#24577f",activebackground="#dceeff",relief="flat",bd=0,font=("Segoe UI",9),width=10,height=3,cursor="hand2").pack(side="left",padx=3,pady=3)
 
-    def begin_edit(self, event=None):
-        if self._editor is not None:
-            try: self._editor.destroy()
-            except tk.TclError: pass
-            self._editor = None
-        if event is not None and getattr(event, "type", None) in (tk.EventType.ButtonPress, tk.EventType.ButtonRelease):
-            rowid = self.tree.identify_row(event.y)
-            colid = self.tree.identify_column(event.x)
-            if not rowid or not colid or colid == "#1":
-                return "break"
-            self.selected_cell = f"{col_name(int(colid[1:])-1)}{rowid}"
-        cell = self._sheet()[self.selected_cell]
-        row, col = cell.row, cell.column
-        self.tree.selection_set(str(row))
-        self.tree.see(str(row))
-        bbox = self.tree.bbox(str(row), f"#{col+1}")
-        if not bbox:
-            return "break"
-        x, y, width, height = bbox
-        editor = ttk.Entry(self.tree)
-        editor.insert(0, str(cell.value or ""))
-        editor.place(x=x, y=y, width=width, height=height)
-        editor.select_range(0, "end")
-        editor.focus_set()
-        self._editor = editor
-        editor.bind("<Return>", lambda e: self._finish_cell_edit("down"))
-        editor.bind("<Tab>", lambda e: self._finish_cell_edit("right"))
-        editor.bind("<Shift-Tab>", lambda e: self._finish_cell_edit("left"))
-        editor.bind("<Escape>", lambda e: self._cancel_cell_edit())
-        editor.bind("<FocusOut>", lambda e: self._finish_cell_edit(None))
-        self.cell_var.set(self.selected_cell)
-        self.formula_var.set(str(cell.value or ""))
-        return "break"
+        self.formula_frame=ttk.Frame(main,padding=(10,8)); self.formula_frame.pack(fill="x")
+        self.cell_var=tk.StringVar(value="A1")
+        ttk.Entry(self.formula_frame,textvariable=self.cell_var,width=9,state="readonly").pack(side="left",padx=(0,8))
+        ttk.Label(self.formula_frame,text="fx",font=("Segoe UI",11,"italic")).pack(side="left",padx=7)
+        self.formula_var=tk.StringVar()
+        self.formula_entry=ttk.Entry(self.formula_frame,textvariable=self.formula_var,font=("Segoe UI",10))
+        self.formula_entry.pack(side="left",fill="x",expand=True); self.formula_entry.bind("<Return>",self.commit_formula)
+        self.grid_frame=ttk.Frame(main,padding=(8,0)); self.grid_frame.pack(fill="both",expand=True)
+        self.tree=ttk.Treeview(self.grid_frame,show="headings",selectmode="browse")
+        self.vscroll=ttk.Scrollbar(self.grid_frame,orient="vertical",command=self.tree.yview)
+        self.hscroll=ttk.Scrollbar(self.grid_frame,orient="horizontal",command=self.tree.xview)
+        self.tree.configure(yscrollcommand=self.vscroll.set,xscrollcommand=self.hscroll.set)
+        self.tree.grid(row=0,column=0,sticky="nsew"); self.vscroll.grid(row=0,column=1,sticky="ns"); self.hscroll.grid(row=1,column=0,sticky="ew")
+        self.grid_frame.rowconfigure(0,weight=1); self.grid_frame.columnconfigure(0,weight=1)
+        self.tree.bind("<ButtonRelease-1>",self.on_select); self.tree.bind("<Double-1>",self.begin_edit)
+        self.tree.bind("<F2>",self.begin_edit); self.tree.bind("<Return>",self.begin_edit)
+        self.tree.bind("<Control-c>",self.copy_cell); self.tree.bind("<Control-v>",self.paste_cell); self.tree.bind("<Delete>",self.clear_cell)
+        self.tree.bind("<Up>",lambda e:self.move_selection(-1,0)); self.tree.bind("<Down>",lambda e:self.move_selection(1,0))
+        self.tree.bind("<Left>",lambda e:self.move_selection(0,-1)); self.tree.bind("<Right>",lambda e:self.move_selection(0,1))
+        self.tree.tag_configure("title",background="#cfe7fb",foreground="#174a78",font=("Segoe UI",10,"bold"))
+        self.tree.tag_configure("header",background="#e3f0fb",foreground="#174a78",font=("Segoe UI",9,"bold"))
+        self.tree.tag_configure("total",background="#e4f3e9",foreground="#17623c",font=("Segoe UI",10,"bold"))
+        self.tabs=tk.Frame(main,bg="#edf4fb"); self.tabs.pack(fill="x")
+        self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")
+        self.calc_host=ttk.Frame(main,relief="sunken")
 
-    def _finish_cell_edit(self, direction=None):
-        editor = self._editor
-        if editor is None:
-            return "break"
-        value = editor.get()
-        self._editor = None
-        try: editor.destroy()
-        except tk.TclError: pass
-        cell = self._sheet()[self.selected_cell]
-        cell.value = value if value != "" else None
-        row, col = cell.row, cell.column
-        if direction == "down": row = min(MAX_ROWS, row + 1)
-        elif direction == "right": col = min(MAX_COLS, col + 1)
-        elif direction == "left": col = max(1, col - 1)
-        self.selected_cell = f"{col_name(col)}{row}"
-        self.render_sheet()
-        self._focus_selected_cell()
-        return "break"
+    def home_view(self):
+        self.ribbon.select(self.ribbon_pages["Tệp"])
+        self.status.config(text="Trang chủ — mở tệp hoặc tạo bảng tính mới.")
 
-    def _cancel_cell_edit(self):
-        if self._editor is not None:
-            try: self._editor.destroy()
-            except tk.TclError: pass
-            self._editor = None
-        self._focus_selected_cell()
-        return "break"
+    def settings_dialog(self):
+        messagebox.showinfo("Cài đặt LXC VIET EXCEL","Hỗ trợ Tiếng Việt / English / 中文. Calc và AutoCAD mở ở cửa sổ riêng. AI chỉ kết nối Internet khi bạn chủ động gửi câu hỏi.",parent=self.root)
 
-    def _focus_selected_cell(self):
-        cell = self._sheet()[self.selected_cell]
-        row = str(cell.row)
-        self.tree.selection_set(row)
-        self.tree.see(row)
-        self.cell_var.set(self.selected_cell)
-        self.formula_var.set(str(cell.value or ""))
-        self.tree.focus_set()
-
-    def move_selection(self, row_delta, col_delta):
-        cell = self._sheet()[self.selected_cell]
-        row = max(1, min(MAX_ROWS, cell.row + row_delta))
-        col = max(1, min(MAX_COLS, cell.column + col_delta))
-        self.selected_cell = f"{col_name(col)}{row}"
-        self._focus_selected_cell()
-        return "break"
+    def _zoom(self,delta):
+        current=27 if not hasattr(self,"_rowheight") else self._rowheight
+        self._rowheight=max(18,min(40,current+delta*2 if delta else 27))
+        ttk.Style(self.root).configure("Treeview",rowheight=self._rowheight)
+        self.status.config(text=f"Zoom hiển thị: {100+delta*10 if delta else 100}%")
 ''')
 
-once('''    def commit_formula(self,event=None):
+# Improve visible sheet styling and navigation while retaining existing workbook engine.
+start=s.index("    def render_sheet("); end=s.index("    def switch_sheet(",start)
+s=s[:start]+'''    def render_sheet(self):
         if self.wb is None: return
-        self._sheet()[self.selected_cell]=self.formula_var.get()
-        self.render_sheet()
-        self.status.config(text=f"{self.selected_cell}  |  {self.tr('done')}")
-        return "break"''',
-'''    def commit_formula(self,event=None):
-        if self.wb is None: return
-        self._sheet()[self.selected_cell].value = self.formula_var.get() or None
-        self.render_sheet()
-        self._focus_selected_cell()
-        self.status.config(text=f"{self.selected_cell}  |  {self.tr('done')}")
-        return "break"''',
-"formula entry write")
+        cols=["row"]+[col_name(i) for i in range(1,MAX_COLS+1)]
+        self.tree.delete(*self.tree.get_children()); self.tree["columns"]=cols
+        self.tree.heading("row",text="№"); self.tree.column("row",width=48,stretch=False,anchor="center")
+        for c in cols[1:]:
+            self.tree.heading(c,text=c); self.tree.column(c,width=112,stretch=False,anchor="w")
+        ws=self._sheet()
+        for r in range(1,MAX_ROWS+1):
+            vals=[str(r)]+[self._display_value(ws.cell(r,c).value) for c in range(1,MAX_COLS+1)]
+            tags=()
+            if r==1 and any(ws.cell(r,c).value for c in range(1,MAX_COLS+1)): tags=("title",)
+            elif r==2 and any(ws.cell(r,c).value for c in range(1,MAX_COLS+1)): tags=("header",)
+            elif any(str(ws.cell(r,c).value or "").strip().lower() in ("tổng cộng","tổng","total") for c in range(1,4)): tags=("total",)
+            self.tree.insert("","end",iid=str(r),values=vals,tags=tags)
+        for child in self.tabs.winfo_children(): child.destroy()
+        for name in self.wb.sheetnames:
+            selected=name==self.current_sheet
+            tk.Button(self.tabs,text="▤  "+name,command=lambda n=name:self.switch_sheet(n),bg="#fff" if selected else "#dceaf7",fg="#174a78",relief="flat",bd=0,font=("Segoe UI",9,"bold" if selected else "normal"),padx=13,pady=7).pack(side="left",padx=(3,1),pady=3)
+        tk.Button(self.tabs,text="＋",width=3,command=self.add_sheet,bg="#dceaf7",fg="#174a78",relief="flat",bd=0).pack(side="left",padx=4)
+        self.cell_var.set(self.selected_cell); self.formula_var.set(str(ws[self.selected_cell].value or ""))
+        self.status.config(text=f"Sẵn sàng     |     {self.current_sheet}     |     {self.selected_cell}     |     Zoom 100%")
 
-once('''    def clear_cell(self,event=None):
-        self._sheet()[self.selected_cell]=None; self.render_sheet()''',
-'''    def clear_cell(self,event=None):
-        self._sheet()[self.selected_cell].value = None
-        self.render_sheet()
-        self._focus_selected_cell()
-        return "break"''',
-"clear cell write")
+'''+s[end:]
+# Cell selection uses exact clicked row and column.
+start=s.index("    def on_select("); end=s.index("    def begin_edit(",start)
+s=s[:start]+'''    def on_select(self,event=None):
+        if event is None: return
+        rowid=self.tree.identify_row(event.y); colid=self.tree.identify_column(event.x)
+        if not rowid or not colid or colid=="#1": return
+        col=max(1,min(MAX_COLS,int(colid[1:])-1))
+        self.selected_cell=f"{col_name(col)}{int(rowid)}"
+        self.cell_var.set(self.selected_cell); self.formula_var.set(str(self._sheet()[self.selected_cell].value or ""))
 
-once('''    def paste_cell(self,event=None):
+'''+s[end:]
+# Keyboard navigation and paste as a rectangular TSV range.
+s=s.replace('''    def paste_cell(self,event=None):
         try: value=self.root.clipboard_get()
         except Exception: return "break"
-        self._sheet()[self.selected_cell]=value; self.render_sheet(); return "break"''',
-'''    def paste_cell(self,event=None):
-        try:
-            value = self.root.clipboard_get()
-        except Exception:
-            return "break"
-        start = self._sheet()[self.selected_cell]
-        rows = list(csv.reader(value.splitlines(), delimiter="\t"))
-        for r_offset, values in enumerate(rows):
-            for c_offset, item in enumerate(values):
-                r, c = start.row + r_offset, start.column + c_offset
-                if r <= MAX_ROWS and c <= MAX_COLS:
-                    self._sheet().cell(r, c).value = item if item != "" else None
-        self.render_sheet()
-        self._focus_selected_cell()
-        return "break"''',
-"paste tabular data")
+        self._sheet()[self.selected_cell]=value; self.render_sheet(); return "break"''','''    def paste_cell(self,event=None):
+        try: value=self.root.clipboard_get()
+        except Exception: return "break"
+        start=self._sheet()[self.selected_cell]
+        for ro,row in enumerate(csv.reader(value.splitlines(),delimiter="\\t")):
+            for co,item in enumerate(row):
+                rr,cc=start.row+ro,start.column+co
+                if rr<=MAX_ROWS and cc<=MAX_COLS: self._sheet().cell(rr,cc).value=item or None
+        self.render_sheet(); return "break"
 
-
-once('''        path=filedialog.asksaveasfilename(defaultextension=".xlsx",
-            filetypes=[("Excel Workbook","*.xlsx"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])''',
-'''        path=filedialog.asksaveasfilename(defaultextension=".xlsx",
-            filetypes=[("Excel Workbook","*.xlsx"),("Excel 97-2003 Workbook","*.xls"),
-                       ("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])''',
-"include XLS in Save As")
-
-p.write_text(s, encoding="utf-8")
-print("LXC VIET EXCEL UI/editor patch applied")
+    def move_selection(self,dr,dc):
+        cell=self._sheet()[self.selected_cell]
+        rr=max(1,min(MAX_ROWS,cell.row+dr)); cc=max(1,min(MAX_COLS,cell.column+dc))
+        self.selected_cell=f"{col_name(cc)}{rr}"
+        self.tree.selection_set(str(rr)); self.tree.see(str(rr))
+        self.cell_var.set(self.selected_cell); self.formula_var.set(str(self._sheet()[self.selected_cell].value or ""))
+        return "break"''',1)
+# Remove obsolete embedded-Calc actions from File menu.
+s=s.replace('("backup",self.backup),("calc_engine",self.open_in_calc),("calc_open_file",self.open_file_directly_in_calc),("restore",self.restore_dialog),','("backup",self.backup),("restore",self.restore_dialog),',1)
+# Include XLS in Save As.
+s=s.replace('filetypes=[("Excel Workbook","*.xlsx"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])','filetypes=[("Excel Workbook","*.xlsx"),("Excel 97-2003 Workbook","*.xls"),("LXC Viet Excel","*.lxcve"),("CSV","*.csv")])',1)
+p.write_text(s,encoding="utf-8")
+print("LXC 0.3.6 UI patch applied")
