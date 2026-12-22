@@ -8,10 +8,10 @@ if "def parse_cell_value(" not in app:
     if "from decimal import Decimal, InvalidOperation" not in app:
         app = app.replace(
             "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time",
-            "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time\\nfrom decimal import Decimal, InvalidOperation",
+            "import csv, json, os, re, shutil, tempfile, zipfile, datetime, subprocess, sys, time\nfrom decimal import Decimal, InvalidOperation",
             1,
         )
-    anchor = "\\ndef safe_eval_formula(expr, cell_values):"
+    anchor = "\ndef safe_eval_formula(expr, cell_values):"
     parser = '''
 def parse_cell_value(value):
     """Parse entered spreadsheet values while preserving text identifiers."""
@@ -30,7 +30,7 @@ def parse_cell_value(value):
         return True
     if text.casefold() == "false":
         return False
-    if re.fullmatch(r"[+-]?(?:0|[1-9]\\d*)(?:\\.\\d+)?(?:[eE][+-]?\\d+)?", text):
+    if re.fullmatch(r"[+-]?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?", text):
         try:
             number = Decimal(text)
             if number == number.to_integral_value() and "e" not in text.lower() and "." not in text:
@@ -43,7 +43,7 @@ def parse_cell_value(value):
 '''
     if anchor not in app:
         raise SystemExit("Cannot insert fallback parser: safe_eval_formula anchor missing")
-    app = app.replace(anchor, "\\n" + parser + "def safe_eval_formula(expr, cell_values):", 1)
+    app = app.replace(anchor, "\n" + parser + "def safe_eval_formula(expr, cell_values):", 1)
     app_path.write_text(app, encoding="utf-8")
 
 p = Path("tests/test_core.py")
