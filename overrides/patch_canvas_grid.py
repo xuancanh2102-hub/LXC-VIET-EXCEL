@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
-s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.3"', s, count=1, flags=re.M)
+s, version_count = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.4.4"', s, count=1, flags=re.M)
 if version_count != 1: raise SystemExit("Cannot set standalone version to 0.4.2")
 s=s.replace('("▦","Mở Calc",self.launch_libreoffice)','("▦","Mở tệp",self.open_dialog)')
 p.write_text(s,encoding="utf-8")
@@ -175,7 +175,7 @@ app_class = next((node.name for node in tree.body
                   if isinstance(node, ast.ClassDef) and node.name == "SpreadsheetApp"), None)
 if app_class is None:
     raise SystemExit("Cannot locate SpreadsheetApp class in app.py")
-runtime = runtime_helpers + "\\n" + runtime_assignments
+runtime = runtime_helpers + "\n" + runtime_assignments
 runtime = runtime.replace("SpreadsheetApp", app_class)
 # Force-install current helpers under unique names so legacy helpers cannot suppress this grid.
 for old_name, new_name in [
@@ -194,6 +194,6 @@ for old_name, new_name in [
     ("_lxc_grid_paste", "_lxc_grid_paste_v044"),
 ]:
     runtime = runtime.replace(old_name, new_name)
-s += "\\n\\n# LXC standalone canvas grid implementation — forced current version\\n" + runtime
+s += "\n\n# LXC standalone canvas grid implementation — forced current version\n" + runtime
 p.write_text(s, encoding="utf-8")
 print("LXC standalone canvas grid injected into application module")
