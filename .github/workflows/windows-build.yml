@@ -288,6 +288,60 @@ jobs:
           $setup = Join-Path $env:PROJECT_DIR 'installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe'
           if (!(Test-Path $setup)) { throw 'Setup EXE was not created.' }
 
+      - name: Measure actual app, installer and installed payload sizes
+        shell: pwsh
+        run: |
+          $dist = Join-Path $env:PROJECT_DIR 'dist'
+          $setup = Join-Path $env:PROJECT_DIR 'installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe'
+          $app = Join-Path $dist 'LXC VIET EXCEL.exe'
+          if (!(Test-Path $app)) { throw 'Application EXE missing for footprint audit.' }
+          if (!(Test-Path $setup)) { throw 'Setup EXE missing for footprint audit.' }
+          $payloadPaths = @(
+            $app,
+            (Join-Path $env:PROJECT_DIR 'README_VI.md'),
+            (Join-Path $env:PROJECT_DIR 'LICENSE.txt'),
+            (Join-Path $env:PROJECT_DIR 'THIRD_PARTY_NOTICES.md')
+          )
+          $payload = @()
+          foreach ($item in $payloadPaths) {
+            if (!(Test-Path $item)) { throw ("Installed payload file missing: " + $item) }
+            $payload += Get-Item -LiteralPath $item
+          }
+          $distFiles = @(Get-ChildItem -LiteralPath $dist -Recurse -File | Where-Object { $_.Name -notin @('LXC_PACKAGE_SIZE_AUDIT.json','LXC_PACKAGE_SIZE_AUDIT.md') })
+          $distBytes = ($distFiles | Measure-Object -Property Length -Sum).Sum
+          $payloadBytes = ($payload | Measure-Object -Property Length -Sum).Sum
+          $appInfo = Get-Item -LiteralPath $app
+          $setupInfo = Get-Item -LiteralPath $setup
+          $report = [ordered]@{
+            generated_at_utc = (Get-Date).ToUniversalTime().ToString('o')
+            application_exe_bytes = [int64]$appInfo.Length
+            setup_exe_bytes = [int64]$setupInfo.Length
+            dist_payload_bytes = [int64]$distBytes
+            dist_file_count = [int]$distFiles.Count
+            installed_payload_bytes = [int64]$payloadBytes
+            installed_payload_files = @($payload | ForEach-Object {
+              [ordered]@{ name = $_.Name; bytes = [int64]$_.Length }
+            })
+            note = 'Measured build outputs; size is not a proxy for functional completeness.'
+          }
+          $json = Join-Path $dist 'LXC_PACKAGE_SIZE_AUDIT.json'
+          $report | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $json -Encoding UTF8
+          $mbApp = [math]::Round($appInfo.Length / 1MB, 2)
+          $mbSetup = [math]::Round($setupInfo.Length / 1MB, 2)
+          $mbPayload = [math]::Round($payloadBytes / 1MB, 2)
+          @(
+            '# LXC package size report'
+            ''
+            "- Generated (UTC): $($report.generated_at_utc)"
+            "- Application EXE: $mbApp MB ($($appInfo.Length) bytes)"
+            "- Setup EXE: $mbSetup MB ($($setupInfo.Length) bytes)"
+            "- Installed payload (files listed in installer.iss): $mbPayload MB ($payloadBytes bytes)"
+            "- Distribution payload: $([math]::Round($distBytes / 1MB, 2)) MB across $($distFiles.Count) files"
+            ''
+            'Package size is recorded as a build measurement. It is not padded to match another product and does not certify feature parity.'
+          ) | Set-Content -LiteralPath (Join-Path $dist 'LXC_PACKAGE_SIZE_AUDIT.md') -Encoding UTF8
+          Write-Host "Application: $mbApp MB; Setup: $mbSetup MB; installed payload: $mbPayload MB"
+
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
@@ -305,5 +359,7 @@ jobs:
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
+            ${{ env.PROJECT_DIR }}/dist/LXC_PACKAGE_SIZE_AUDIT.json
+            ${{ env.PROJECT_DIR }}/dist/LXC_PACKAGE_SIZE_AUDIT.md
           if-no-files-found: error
           retention-days: 30
