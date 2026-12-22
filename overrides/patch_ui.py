@@ -10,7 +10,7 @@ def replace_method(name, next_name, body):
     end = s.index(f"    def {next_name}(", start)
     s = s[:start] + body.rstrip() + "\n\n" + s[end:]
 
-s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.13"',s,count=1,flags=re.M)
+s,n=re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']','APP_VERSION = "0.3.14"',s,count=1,flags=re.M)
 if n != 1: raise SystemExit("APP_VERSION anchor missing")
 s=s.replace("MAX_COLS = 26","MAX_COLS = 40",1)
 
@@ -120,10 +120,10 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         self.calc_host=ttk.Frame(main,relief="sunken")
 
     def _paint_banner(self,event=None):
-        width=max(1200,int(event.width) if event is not None else 1440)
+        width=max(900,int(event.width) if event is not None else 1440)
         self.banner.delete("gradient")
         if hasattr(self,"_lang_window_ids"):
-            for window_id,x in zip(self._lang_window_ids,(width-330,width-200,width-80)):
+            for window_id,x in zip(self._lang_window_ids,(width-340,width-220,width-100)):
                 self.banner.coords(window_id,x,58)
         top=(7,82,153); bottom=(5,139,132)
         for y in range(116):

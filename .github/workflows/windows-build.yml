@@ -1,5 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.3.13: fix language patch quoting; responsive UI and startup diagnostics.
+# LXC 0.3.14: fix language patch quoting; responsive UI and startup diagnostics.
 
 on:
   workflow_dispatch:
@@ -184,7 +184,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.13
+          name: LXC-VIET-EXCEL-Complete-Windows-x64-0.3.14
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LIBREOFFICE_SHA256.txt

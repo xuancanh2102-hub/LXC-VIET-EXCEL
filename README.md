@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.3.13
+# LXC VIET EXCEL 0.3.14
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -17,10 +17,10 @@
 - Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
 
 ## Giới hạn được công bố
-- Lưới ô có đường phân cách hàng/cột, đầu cột và số hàng rõ ràng; bộ máy bảng tính vẫn đang được phát triển và chưa tương đương toàn bộ Microsoft Excel.
+- Lưới dữ liệu có đầu cột, số hàng, dải màu xen kẽ và vùng chọn rõ ràng; bộ máy bảng tính vẫn đang được phát triển và chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
 - AI không hoạt động offline. Khi dùng AI, dữ liệu được gửi tới dịch vụ Gemini theo nội dung xác nhận.
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.13**.
+GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Complete-Windows-x64-0.3.14**.
