@@ -78,7 +78,7 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             rewritten.append(repr("".join(chars)))
             continue
         previous = body[i - 1] if i else ""
-        boundary_ok = not (previous.isalnum() or previous in "_.")
+        boundary_ok = not (previous.isalnum() or (previous and previous in "_."))
         match = range_re.match(body, i) if boundary_ok else None
         if match:
             end = match.end()

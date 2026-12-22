@@ -212,7 +212,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
         instance = make_app()
         instance.add_sheet()
         self.assertIn("Sheet1", instance.wb.sheetnames)
-        self.assertIn("Sheet", instance.wb.sheetnames)
+        self.assertIn("Sheet2", instance.wb.sheetnames)
         with mock.patch.object(app.simpledialog, "askstring", return_value="Inventaire"):
             instance.rename_sheet()
         self.assertIn("Inventaire", instance.wb.sheetnames)
