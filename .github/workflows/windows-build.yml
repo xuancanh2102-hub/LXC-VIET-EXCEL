@@ -108,7 +108,7 @@ jobs:
           & (Join-Path $officeDir 'soffice.exe') --version
 
       - name: Run automated unit, stress and cross-suite tests
-        run: '& "$env:pythonLocation\\python.exe" -m unittest discover -s tests -v'
+        run: '& (Join-Path $env:pythonLocation ''python.exe'') -m unittest discover -s tests -v'
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Create source and Excel compatibility audit package
