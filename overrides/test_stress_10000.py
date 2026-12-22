@@ -10,11 +10,12 @@ from openpyxl.worksheet.datavalidation import DataValidation
 import app
 
 class _Root:
-    def __init__(self): self.clip = ""
+    def __init__(self): self.clip = ""; self.pending=[]
     def title(self,*args): self.window_title=args[0] if args else ""
     def clipboard_clear(self): self.clip=""
     def clipboard_append(self,v): self.clip=v
     def clipboard_get(self): return self.clip
+    def after_idle(self,callback): self.pending.append(callback)
 class _Status:
     def config(self,**kwargs): self.text=kwargs.get("text","")
 class _Var:
@@ -28,11 +29,11 @@ class _Canvas:
     def focus_set(self): pass
 class _Editor:
     creations=0
-    def __init__(self,*a,**k): type(self).creations+=1; self.value=""; self.alive=True
+    def __init__(self,*a,**k): type(self).creations+=1; self.value=""; self.alive=True; self.bindings={}
     def insert(self,_i,v): self.value=str(v)
     def focus_set(self): pass
     def selection_range(self,*a): pass
-    def bind(self,*a): pass
+    def bind(self,event,callback): self.bindings[event]=callback
     def get(self): return self.value
     def destroy(self): self.alive=False
     def winfo_exists(self): return self.alive
@@ -232,11 +233,23 @@ class TenThousandRegressionScenarios(unittest.TestCase):
         x._lxc_grid_metrics_v048=lambda:(80,24,44,28); x._lxc_grid_draw_v048=lambda:None
         with mock.patch("tkinter.Entry",_Editor):
             for i in range(500):
-                x.selected_cell="A1"; x.wb.active["A1"]=f"before-{i}"; x._grid_editor=None; _Editor.creations=0
+                x.selected_cell="A1"; x.wb.active["A1"]=f"before-{i}"; x.wb.active["B1"]=f"old-b-{i}"
+                x._grid_editor=None; x._lxc_editor_cell_054=None; x.root.pending.clear(); _Editor.creations=0
                 first=app._lxc_grid_begin_edit_054(x); editor=x._grid_editor
                 second=app._lxc_grid_begin_edit_054(x); same=x._grid_editor is editor
-                editor.value=str(i+1); app._lxc_grid_finish_edit_054(x,True)
-                self.eq((first,second,same,x.wb.active["A1"].value,_Editor.creations),
-                        ("break","break",True,i+1,1),f"double click guard {i}")
+                editor.value=str(i+1)
+                stale_focusout=editor.bindings["<FocusOut>"]
+                stale_focusout(None)
+                x.selected_cell="B1"
+                new_result=app._lxc_grid_begin_edit_054(x)
+                new_editor=x._grid_editor
+                new_editor.value=f"edited-{i}"
+                while x.root.pending: x.root.pending.pop(0)()
+                new_editor_still_alive=new_editor.winfo_exists()
+                app._lxc_grid_finish_edit_054(x,True,new_editor)
+                result=(first,second,same,x.wb.active["A1"].value,new_result,
+                        new_editor_still_alive,x.wb.active["B1"].value,_Editor.creations)
+                expected=("break","break",True,i+1,"break",True,f"edited-{i}",2)
+                self.eq(result,expected,f"double click cell ownership and stale FocusOut {i}")
 
 if __name__=="__main__": unittest.main(verbosity=2)
