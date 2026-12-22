@@ -29,10 +29,75 @@ once(
 )
 once(
     '        self.lang_var=tk.StringVar(value="VI")',
-    '        ttk.Button(self.top, text="AI trợ lý", command=self.open_ai_assistant).pack(side="right", padx=(8, 4))\n        self.lang_var=tk.StringVar(value="VI")',
-    "AI toolbar button",
+    '        ttk.Button(self.top, text="AI trợ lý", command=self.open_ai_assistant).pack(side="right", padx=(8, 4))\n        ttk.Button(self.top, text="LibreOffice Calc", command=self.launch_libreoffice).pack(side="right", padx=4)\n        ttk.Button(self.top, text="AutoCAD 2007", command=self.launch_autocad).pack(side="right", padx=4)\n        self.lang_var=tk.StringVar(value="VI")',
+    "AI and external app toolbar buttons",
 )
-methods = r'''    def open_ai_assistant(self):
+methods = r'''    def _external_app_path(self, key):
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        cfg = os.path.join(base, "LXC VIET EXCEL", "external_apps.json")
+        try:
+            with open(cfg, "r", encoding="utf-8") as f:
+                paths = json.load(f)
+        except Exception:
+            paths = {}
+        saved = paths.get(key)
+        if saved and os.path.isfile(saved):
+            return saved
+        pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+        pf86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+        if key == "autocad":
+            names = ["acad.exe"]
+            candidates = [
+                os.path.join(pf, "AutoCAD 2007", "acad.exe"),
+                os.path.join(pf86, "AutoCAD 2007", "acad.exe"),
+                os.path.join(pf, "Autodesk", "AutoCAD 2007", "acad.exe"),
+                os.path.join(pf86, "Autodesk", "AutoCAD 2007", "acad.exe"),
+            ]
+        else:
+            names = ["scalc.exe", "soffice.exe"]
+            candidates = [
+                os.path.join(pf, "LibreOffice", "program", "scalc.exe"),
+                os.path.join(pf86, "LibreOffice", "program", "scalc.exe"),
+                os.path.join(pf, "LibreOffice", "program", "soffice.exe"),
+                os.path.join(pf86, "LibreOffice", "program", "soffice.exe"),
+                shutil.which("scalc.exe") or "",
+                shutil.which("soffice.exe") or "",
+            ]
+        for candidate in candidates:
+            if candidate and os.path.isfile(candidate):
+                paths[key] = candidate
+                os.makedirs(os.path.dirname(cfg), exist_ok=True)
+                with open(cfg, "w", encoding="utf-8") as f:
+                    json.dump(paths, f, ensure_ascii=False, indent=2)
+                return candidate
+        from tkinter import filedialog, messagebox
+        messagebox.showinfo("Chọn chương trình", f"Không tự tìm thấy ứng dụng. Chọn tệp thực thi: {', '.join(names)}", parent=self.root)
+        chosen = filedialog.askopenfilename(parent=self.root, title="Chọn " + key, filetypes=[("Application", "*.exe")])
+        if chosen and os.path.basename(chosen).lower() in names:
+            paths[key] = chosen
+            os.makedirs(os.path.dirname(cfg), exist_ok=True)
+            with open(cfg, "w", encoding="utf-8") as f:
+                json.dump(paths, f, ensure_ascii=False, indent=2)
+            return chosen
+        return None
+
+    def _launch_external_app(self, key, title):
+        path = self._external_app_path(key)
+        if not path:
+            return
+        try:
+            subprocess.Popen([path], cwd=os.path.dirname(path) or None)
+        except Exception as exc:
+            from tkinter import messagebox
+            messagebox.showerror(title, f"Không mở được {title}: {exc}", parent=self.root)
+
+    def launch_autocad(self):
+        self._launch_external_app("autocad", "AutoCAD 2007")
+
+    def launch_libreoffice(self):
+        self._launch_external_app("libreoffice", "LibreOffice Calc")
+
+    def open_ai_assistant(self):
         if self._ai_panel is not None and self._ai_panel.winfo_exists():
             if self._ai_panel.winfo_manager():
                 self._ai_panel.pack_forget()
