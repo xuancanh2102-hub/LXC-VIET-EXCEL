@@ -68,7 +68,8 @@ jobs:
             "patch_calc_entrypoint.py",
             "test_calc_entrypoint.py",
             "patch_formula_performance.py",
-            "test_formula_performance.py"
+            "test_formula_performance.py",
+            "test_ai_privacy.py"
           )
           New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
           foreach ($name in $files) {
