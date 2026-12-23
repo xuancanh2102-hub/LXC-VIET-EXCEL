@@ -9,13 +9,155 @@ on:
 
 concurrency:
   group: lxc-windows-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
+  test-matrix:
+    name: Regression shard ${{ matrix.shard }} / 8
+    runs-on: windows-2022
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Checkout source archive
+        uses: actions/checkout@v4
+
+      - name: Extract project source
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'Source ZIP not found in repository root.' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath 'source' -Force
+          $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
+          if (!(Test-Path (Join-Path $project 'app.py'))) { throw "app.py not found in $project" }
+          Copy-Item (Join-Path $PWD 'overrides/installer.iss') (Join-Path $project 'installer.iss') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ui.py') (Join-Path $project 'patch_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_gridlines.py') (Join-Path $project 'patch_gridlines.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_professional_ui.py') (Join-Path $project 'patch_professional_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data.py') (Join-Path $project 'patch_data.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_csv_compat.py') (Join-Path $project 'patch_csv_compat.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_tests.py') (Join-Path $project 'patch_tests.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/parallel_unittest.py') (Join-Path $project 'parallel_unittest.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ai.py') (Join-Path $project 'patch_ai.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_canvas_grid.py') (Join-Path $project 'patch_canvas_grid.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_file_compatibility.py') (Join-Path $project 'tests/test_file_compatibility.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_stress_compatibility.py') (Join-Path $project 'tests/test_stress_compatibility.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_stress_thousands.py') (Join-Path $project 'tests/test_stress_thousands.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_stress_10000.py') (Join-Path $project 'tests/test_stress_10000.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_grid_selection_ui.py') (Join-Path $project 'tests/test_grid_selection_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_formatting_toolbar_ui.py') (Join-Path $project 'tests/test_formatting_toolbar_ui.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_experience.py') (Join-Path $project 'patch_experience.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_plus.py') (Join-Path $project 'patch_ribbon_plus.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_toolbar_audit.py') (Join-Path $project 'patch_toolbar_audit.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_visual_refresh.py') (Join-Path $project 'patch_visual_refresh.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_collapsible_workspace.py') (Join-Path $project 'patch_collapsible_workspace.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_grid_interaction.py') (Join-Path $project 'patch_grid_interaction.py') -Force
+          Push-Location $project
+          python patch_ui.py
+          if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
+          python patch_gridlines.py
+          if ($LASTEXITCODE -ne 0) { throw 'Gridline patch failed.' }
+          python patch_professional_ui.py
+          if ($LASTEXITCODE -ne 0) { throw 'Professional UI patch failed.' }
+          python patch_data.py
+          if ($LASTEXITCODE -ne 0) { throw 'Data patch failed.' }
+          python patch_csv_compat.py
+          if ($LASTEXITCODE -ne 0) { throw 'CSV compatibility patch failed.' }
+          python patch_ai.py
+          if ($LASTEXITCODE -ne 0) { throw 'AI/external-app patch failed.' }
+          python patch_canvas_grid.py
+          if ($LASTEXITCODE -ne 0) { throw 'Standalone canvas grid patch failed.' }
+          python patch_formula_engine.py
+          if ($LASTEXITCODE -ne 0) { throw 'Formula and file compatibility patch failed.' }
+          python patch_experience.py
+          if ($LASTEXITCODE -ne 0) { throw 'Professional UI and worksheet experience patch failed.' }
+          python patch_ribbon_plus.py
+          if ($LASTEXITCODE -ne 0) { throw 'Dynamic Ribbon and data tools patch failed.' }
+          python patch_toolbar_audit.py
+          if ($LASTEXITCODE -ne 0) { throw 'Toolbar functionality audit patch failed.' }
+          python patch_visual_refresh.py
+          if ($LASTEXITCODE -ne 0) { throw 'Modern visual refresh patch failed.' }
+          python patch_collapsible_workspace.py
+          if ($LASTEXITCODE -ne 0) { throw 'Collapsible workspace patch failed.' }
+          python patch_grid_interaction.py
+          if ($LASTEXITCODE -ne 0) { throw 'Grid interaction and formatting patch failed.' }
+          python patch_tests.py
+          if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_tests.py compatibility_audit.py
+          if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
+          Pop-Location
+          "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+
+      - name: Install Python dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Cache LibreOffice installation
+        uses: actions/cache@v4
+        with:
+          path: C:\\Program Files\\LibreOffice
+          key: windows-libreoffice-fresh-v1
+
+      - name: Install LibreOffice for independent interoperability tests
+        shell: pwsh
+        timeout-minutes: 22
+        run: |
+          $officePaths = @(
+            "$env:ProgramFiles\\LibreOffice\\program",
+            "${env:ProgramFiles(x86)}\\LibreOffice\\program"
+          )
+          $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          if (!$officeDir) {
+            Write-Host "LibreOffice cache miss; starting bounded Chocolatey installation."
+            choco install libreoffice-fresh --yes --no-progress --limit-output --execution-timeout=1200
+            if ($LASTEXITCODE -ne 0) { throw "LibreOffice installation failed with exit code $LASTEXITCODE." }
+            $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          } else {
+            Write-Host "Using cached LibreOffice installation at $officeDir"
+          }
+          if (!$officeDir) { throw 'LibreOffice installed but soffice.exe was not found; interoperability tests must not be skipped.' }
+          $pythonDir = $env:pythonLocation
+          if (!(Test-Path (Join-Path $pythonDir 'python.exe'))) { throw "CPython not found at $pythonDir" }
+          $env:PATH = "$pythonDir;$officeDir;$env:PATH"
+          "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
+          & (Join-Path $officeDir 'soffice.exe') --version
+      - name: Run assigned regression shard on this independent Windows runner
+        shell: pwsh
+        timeout-minutes: 330
+        run: |
+          python parallel_unittest.py --shard-index ${{ matrix.shard }} --shard-count 8 --repeat-count 300 --expected-scenarios 56000
+          if ($LASTEXITCODE -ne 0) { throw "Regression shard ${{ matrix.shard }} failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Upload this runner's stability logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-Stability-Shard-${{ matrix.shard }}
+          path: |
+            ${{ runner.temp }}/lxc-test-shard-*.stdout.log
+            ${{ runner.temp }}/lxc-test-shard-*.stderr.log
+          if-no-files-found: warn
+          retention-days: 30
+
   build:
+    needs: test-matrix
     runs-on: windows-2022
     steps:
       - name: Checkout source archive
@@ -135,58 +277,6 @@ jobs:
           $env:PATH = "$pythonDir;$officeDir;$env:PATH"
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           & (Join-Path $officeDir 'soffice.exe') --version
-
-      - name: Run unit, stress and cross-suite tests in an 8-process parallel matrix
-        shell: pwsh
-        timeout-minutes: 330
-        run: |
-          $shardCount = 8
-          $repeatCount = 300
-          $python = Join-Path $env:pythonLocation 'python.exe'
-          $workers = @()
-          for ($i = 0; $i -lt $shardCount; $i++) {
-            $workerDir = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i"
-            New-Item -ItemType Directory -Force $workerDir | Out-Null
-            Copy-Item -Path (Join-Path $env:PROJECT_DIR '*') -Destination $workerDir -Recurse -Force
-            $stdout = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i.stdout.log"
-            $stderr = Join-Path $env:RUNNER_TEMP "lxc-test-shard-$i.stderr.log"
-            $process = Start-Process -FilePath $python -ArgumentList @(
-              'parallel_unittest.py',
-              '--shard-index', "$i",
-              '--shard-count', "$shardCount",
-              '--repeat-count', "$repeatCount",
-              '--expected-scenarios', '56000'
-            ) -WorkingDirectory $workerDir -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-            $workers += [PSCustomObject]@{ Index = $i; Process = $process; Stdout = $stdout; Stderr = $stderr }
-            Write-Host "Started test shard $i/$shardCount (PID $($process.Id))."
-          }
-          $failed = $false
-          foreach ($worker in $workers) {
-            $worker.Process.WaitForExit()
-            Write-Host "===== TEST SHARD $($worker.Index) STDOUT ====="
-            if (Test-Path $worker.Stdout) { Get-Content $worker.Stdout }
-            Write-Host "===== TEST SHARD $($worker.Index) STDERR ====="
-            if (Test-Path $worker.Stderr) { Get-Content $worker.Stderr }
-            if ($worker.Process.ExitCode -ne 0) {
-              Write-Error "Test shard $($worker.Index) failed with exit code $($worker.Process.ExitCode)."
-              $failed = $true
-            } else {
-              Write-Host "Test shard $($worker.Index) passed."
-            }
-          }
-          if ($failed) { throw 'At least one parallel test shard failed; packaging is blocked.' }
-          Write-Host 'All eight isolated test processes passed all 300 rounds with 56,000 verified regression assertions per round; packaging may proceed.'
-
-      - name: Upload stability matrix logs
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: LXC-VIET-EXCEL-Stability-Matrix-Logs
-          path: |
-            ${{ runner.temp }}/lxc-test-shard-*.stdout.log
-            ${{ runner.temp }}/lxc-test-shard-*.stderr.log
-          if-no-files-found: warn
-          retention-days: 30
 
       - name: Create source and Excel compatibility audit package
         shell: pwsh
