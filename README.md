@@ -16,18 +16,21 @@
 - AutoCAD 2007 được gọi từ máy người dùng nếu đã cài; LXC không phân phối AutoCAD.
 - CAD AI được đưa vào thanh bên và Ribbon riêng: hỗ trợ hỏi đáp kỹ thuật, tạo/giải thích AutoLISP tương thích AutoCAD 2007 và mở DWG/DXF qua AutoCAD đã cài. Chưa đọc trực tiếp hình học DWG.
 - Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
+- AI có chế độ đề xuất sửa workbook: chỉ thao tác trên sheet hiện tại, tối đa 50 ô/lần, hỗ trợ ghi giá trị, đặt công thức và xóa nội dung ô; luôn xem trước giá trị cũ/mới và xác nhận lần hai trước khi áp dụng thành một giao dịch Undo.
+- Chèn/xóa ảnh trong worksheet XLSX; ảnh được lưu như đối tượng workbook và kiểm tra qua vòng lưu/mở lại.
 
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
 - AI không hoạt động offline. Khi dùng AI, dữ liệu được gửi tới dịch vụ Gemini theo nội dung xác nhận.
+- AI Edit hiện chỉ hỗ trợ set_cell, set_formula và clear_cell trên sheet đang mở; chưa tự định dạng vùng, tạo biểu đồ, thêm sheet hoặc thao tác hàng loạt không giới hạn. Công thức nội bộ LXC vẫn chỉ hỗ trợ một phần hàm Excel.
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
 GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịch ứng dụng, biên dịch bộ cài offline, cài thử/gỡ cài đặt, kiểm tra tiến trình khởi động và kiểm thử tương tác XLSX↔ODS với LibreOffice cài riêng trên máy CI đều đạt. LibreOffice không nằm trong bộ cài LXC. Máy chạy CI là môi trường không tương tác, vì vậy kiểm tra trực quan toàn bộ giao diện vẫn phải thực hiện trên Windows 10/11 thật. Tên artifact: **LXC-VIET-EXCEL-Offline-Setup-<commit-sha>**.
 
 
-## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
+## Bản 0.5.4 — phạm vi tương thích đã kiểm tra
 - Lưới nội bộ dùng giới hạn tọa độ Excel XFD / 1.048.576 hàng; chỉ vẽ vùng đang nhìn để tránh tạo hàng triệu widget.
 - Mở/lưu XLSX, mở/lưu XLSM bằng chế độ giữ VBA của openpyxl (giữ mã VBA dạng nhị phân, không chỉnh sửa hoặc chạy macro); XLS vẫn là luồng dữ liệu giá trị, không cam kết giữ định dạng/công thức.
 - CSV đọc UTF-8, UTF-16 và Windows-1258/1252; tự nhận diện dấu phân cách dấu phẩy, chấm phẩy, tab hoặc pipe. CSV chỉ lưu trang hiện hành.
@@ -36,7 +39,7 @@ GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịc
 - Kiểm thử tương thích tạo workbook thật và mở/lưu qua phương thức của LXC, kiểm tra nhiều trang tính, công thức, kiểu chữ/màu, ô gộp, Freeze Panes, AutoFilter, Data Validation, Conditional Formatting, Table, Chart, hyperlink, comment, CSV, XLS, XLSM container và LXCVE.
 
 
-## Bản 0.4.9 — giao diện và trải nghiệm nâng cấp
+## Bản 0.5.4 — giao diện và trải nghiệm nâng cấp
 - Bộ chọn ngôn ngữ có cờ Việt Nam, Vương quốc Anh và Trung Quốc được vẽ bằng vector, màu sắc và trạng thái đang chọn rõ ràng; bố cục tự canh theo chiều rộng banner.
 - Bổ sung thanh lệnh nhanh cho tạo/mở/lưu, Undo/Redo, định dạng chữ, căn lề, tiền tệ, phần trăm, màu ô, tự tính tổng và xuất PDF.
 - Lưới vẽ theo vùng đang nhìn, hỗ trợ zoom, chọn vùng kéo chuột, sao chép/cắt/dán vùng TSV, phím Tab và Enter, hiển thị kiểu chữ/màu nền/căn lề/định dạng số/ô gộp cơ bản, và menu chuột phải cho trang tính.
@@ -44,7 +47,7 @@ GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịc
 - Đây vẫn là engine bảng tính nội bộ đang phát triển, không phải bản thay thế đầy đủ Excel: chưa cam kết tính tất cả công thức, macro VBA, PivotTable, Power Query, slicer, mô hình dữ liệu, đồng tác giả hoặc giữ mọi extension độc quyền của Excel.
 
 
-## Bản 0.4.9 — Ribbon theo thẻ và công cụ dữ liệu
+## Bản 0.5.4 — Ribbon theo thẻ và công cụ dữ liệu
 - Ribbon chỉ hiển thị nhóm lệnh của thẻ đang chọn, không còn hai hàng nút bị lặp; nhóm lệnh được dịch theo ngôn ngữ đang chọn.
 - Bổ sung chèn biểu đồ cột từ vùng dữ liệu, sắp xếp tăng/giảm trong vùng chọn, loại bỏ dòng trùng trong vùng chọn, bật/tắt AutoFilter và cố định hàng/cột tại ô hiện hành.
 - Find chuyển tới kết quả đầu tiên; Replace mới ghi thay đổi và tạo trạng thái Undo.
