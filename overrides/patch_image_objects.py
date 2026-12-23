@@ -10,6 +10,15 @@ if "class SpreadsheetApp" not in s:
 
 runtime = r'''
 # LXC_IMAGE_OBJECTS_050: native XLSX image objects with canvas preview.
+
+def _lxc_refresh_image_sheet_v050(self):
+    # Headless tests and non-interactive callers have no Tk canvas. Do not
+    # enter the GUI renderer in that case; keep the workbook mutation valid.
+    if getattr(self,"grid_canvas",None) is not None and hasattr(self,"_lxc_grid_render_sheet_v048"):
+        self._lxc_grid_render_sheet_v048()
+    elif hasattr(self,"render_sheet"):
+        self.render_sheet()
+
 def _lxc_add_image_v050(self,path=None):
     try:
         from tkinter import filedialog, messagebox
@@ -29,8 +38,7 @@ def _lxc_add_image_v050(self,path=None):
         image.anchor=self.selected_cell
         ws.add_image(image)
         self._dirty=True
-        if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
-        else: self.render_sheet()
+        _lxc_refresh_image_sheet_v050(self)
         self.status.config(text=f"Đã chèn ảnh tại {self.current_sheet}!{self.selected_cell}")
         return True
     except Exception as exc:
@@ -59,8 +67,7 @@ def _lxc_remove_image_v050(self):
     for image in matches:
         ws._images.remove(image)
     self._dirty=True
-    if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
-    else: self.render_sheet()
+    _lxc_refresh_image_sheet_v050(self)
     self.status.config(text=f"Đã xóa ảnh tại {self.current_sheet}!{target}")
     return True
 
