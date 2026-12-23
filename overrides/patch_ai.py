@@ -17,7 +17,7 @@ once(
 once(
     "        self._calc_poll_id=None\n        self._build_menu()",
     """        self._calc_poll_id=None
-        self.ai_api_key=None
+        self.ai_api_key=os.environ.get("GEMINI_API_KEY", "").strip() or None
         self._ai_window=None
         self._ai_panel=None
         self._ai_log=None
@@ -206,14 +206,20 @@ methods = r'''    def _external_app_path(self, key):
 
     def _ai_set_key(self):
         key = simpledialog.askstring(
-            "Thiết lập Gemini AI miễn phí",
-            "Dán Gemini API key từ Google AI Studio. Chọn dự án Free Tier; "
-            "key chỉ được giữ trong phiên chạy LXC này:",
+            "Kết nối LXC AI",
+            "Để gửi câu hỏi, cần Gemini API key riêng từ Google AI Studio.\n"
+            "Tạo/lấy khóa tại: https://aistudio.google.com/apikey\n"
+            "Dán khóa vào đây. Khóa chỉ dùng trong phiên LXC hiện tại:",
             show="*", parent=self.root)
         if key and key.strip():
             self.ai_api_key = key.strip()
             self._ai_append("LXC AI",
-                "Đã nhận Gemini API key cho phiên hiện tại. Key không được lưu xuống đĩa.")
+                "Đã nhận API key. LXC sẽ kiểm tra kết nối khi gửi câu hỏi; "
+                "khóa chỉ được giữ trong phiên này.")
+        else:
+            self._ai_append("LXC AI",
+                "Chưa có API key nên chưa thể gửi câu hỏi. Hãy lấy khóa tại "
+                "https://aistudio.google.com/apikey rồi chọn Thiết lập AI miễn phí.")
 
     def _ai_context(self):
         ws = self._sheet()
@@ -316,7 +322,8 @@ methods = r'''    def _external_app_path(self, key):
                     "https://generativelanguage.googleapis.com/v1beta/interactions",
                     data=data,
                     headers={"x-goog-api-key": request_api_key,
-                             "Content-Type": "application/json"},
+                             "Content-Type": "application/json",
+                             "Api-Revision": "2026-05-20"},
                     method="POST")
                 with urllib.request.urlopen(req, timeout=60) as response:
                     result = json.loads(response.read().decode("utf-8"))
