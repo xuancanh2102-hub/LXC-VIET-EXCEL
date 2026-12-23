@@ -97,6 +97,9 @@ SpreadsheetApp._lxc_insert_image_v050=_lxc_add_image_v050
 if hasattr(SpreadsheetApp,"_lxc_grid_draw_v048"):
     SpreadsheetApp._lxc_original_grid_draw_v050=SpreadsheetApp._lxc_grid_draw_v048
     SpreadsheetApp._lxc_grid_draw_v048=_lxc_grid_draw_with_images_v050
+elif hasattr(SpreadsheetApp,"_lxc_grid_draw_v045"):
+    SpreadsheetApp._lxc_original_grid_draw_v050=SpreadsheetApp._lxc_grid_draw_v045
+    SpreadsheetApp._lxc_grid_draw_v045=_lxc_grid_draw_with_images_v050
 '''
 
 entry=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
