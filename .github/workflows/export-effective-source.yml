@@ -119,6 +119,22 @@ jobs:
             python $patch
             if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
           }
+
+          # Keep the executable's own version and the Setup metadata in lockstep.
+          $appText = Get-Content "app.py" -Raw
+          $setupText = Get-Content "installer.iss" -Raw
+          $appVersionMatch = [regex]::Match($appText, '(?m)^APP_VERSION\s*=\s*"([^"]+)"')
+          $setupVersionMatch = [regex]::Match($setupText, '(?m)^#define MyAppVersion "([^"]+)"')
+          if (!$appVersionMatch.Success -or !$setupVersionMatch.Success) {
+            throw "Cannot read application or installer version metadata."
+          }
+          $appVersion = $appVersionMatch.Groups[1].Value
+          $setupVersion = $setupVersionMatch.Groups[1].Value
+          if ($appVersion -ne $setupVersion) {
+            throw "Application version ($appVersion) does not match installer version ($setupVersion)."
+          }
+          Write-Host "Version metadata verified: $appVersion"
+
           python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
           Pop-Location
