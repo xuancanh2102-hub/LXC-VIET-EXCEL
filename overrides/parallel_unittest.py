@@ -48,7 +48,11 @@ def main() -> int:
     loads = [0] * args.shard_count
     gui_modules = {
         name for name in by_module
-        if name.rsplit(".", 1)[-1] in {"test_formatting_toolbar_ui", "test_grid_selection_ui"}
+        if name.rsplit(".", 1)[-1] in {
+            "test_formatting_toolbar_ui",
+            "test_grid_selection_ui",
+            "test_workspace_ui",
+        }
     }
 
     def estimated_module_cost(name: str) -> int:
@@ -91,8 +95,6 @@ def main() -> int:
                     flush=True,
                 )
                 return 2
-            # Split only this explicitly declared deterministic stress module by
-            # test method. Other modules remain atomic to preserve fixture state.
             for case in by_module[module]:
                 cost = int(weights.get(case._testMethodName, 1))
                 target = min(available_shards, key=lambda index: (loads[index], index))
@@ -101,8 +103,6 @@ def main() -> int:
         else:
             case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None) if module_obj else None
             if isinstance(case_weights, dict):
-                # The stress-thousands module consists of independent generated
-                # TestCase methods; split by weighted class cost, not as one block.
                 for case in by_module[module]:
                     cost = int(case_weights.get(case.__class__.__name__, 1))
                     target = min(available_shards, key=lambda index: (loads[index], index))
