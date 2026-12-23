@@ -6,6 +6,7 @@ the same Python module stay together to preserve module-level test assumptions.
 from __future__ import annotations
 
 import argparse
+import sys
 import unittest
 
 
@@ -43,27 +44,51 @@ def main() -> int:
         return 2
 
     # Keep Tk GUI modules together in shard 0: parallel Tk roots on one
-    # Windows desktop session can interfere with each other. Balance all
-    # non-GUI modules over the remaining isolated shards.
+    # Windows desktop session can interfere with each other. Balance remaining
+    # modules by estimated work, not just unittest method count: one test method
+    # can execute 50,100 assertions and hundreds of workbook round-trips.
     assignments = [[] for _ in range(args.shard_count)]
     loads = [0] * args.shard_count
     gui_modules = {
         name for name in by_module
         if name.rsplit(".", 1)[-1] in {"test_formatting_toolbar_ui", "test_grid_selection_ui"}
     }
+
+    def estimated_module_cost(name: str) -> int:
+        module_obj = sys.modules.get(name)
+        cost = len(by_module[name])
+        if module_obj is not None:
+            for key, value in vars(module_obj).items():
+                if key.endswith("_CASES") and isinstance(value, int):
+                    cost += value
+            if any(
+                "scenarios" in case.__class__.__dict__
+                for case in by_module[name]
+            ):
+                cost += args.expected_scenarios
+        return max(cost, 1)
+
+    module_costs = {name: estimated_module_cost(name) for name in by_module}
     for module in sorted(gui_modules):
         assignments[0].append(module)
-        loads[0] += len(by_module[module])
+        loads[0] += module_costs[module]
 
     available_shards = list(range(1, args.shard_count)) or [0]
     modules = sorted(
         (name for name in by_module if name not in gui_modules),
-        key=lambda name: (-len(by_module[name]), name),
+        key=lambda name: (-module_costs[name], name),
     )
     for module in modules:
         target = min(available_shards, key=lambda index: (loads[index], index))
         assignments[target].append(module)
-        loads[target] += len(by_module[module])
+        loads[target] += module_costs[module]
+
+    print(
+        "ESTIMATED SHARD LOADS: {}".format(
+            {index: loads[index] for index in range(args.shard_count)}
+        ),
+        flush=True,
+    )
 
     selected_modules = set(assignments[args.shard_index])
     selected_cases = []
