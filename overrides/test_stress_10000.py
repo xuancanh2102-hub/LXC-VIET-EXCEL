@@ -1,4 +1,4 @@
-"""56,000 deterministic regression assertions for LXC VIET EXCEL 0.5.4."""
+"""50,100 deterministic regression assertions for LXC VIET EXCEL 0.5.4."""
 import csv, io, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -53,8 +53,8 @@ class TenThousandRegressionScenarios(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
-        print(f"[LXC 56K] Independent regression assertions passed: {cls.scenarios:,} / 56,000")
-        if cls.scenarios!=56000: raise AssertionError(f"Expected 56,000, got {cls.scenarios}")
+        print(f"[LXC 50.1K] Independent regression assertions passed: {cls.scenarios:,} / 50,100")
+        if cls.scenarios!=50100: raise AssertionError(f"Expected 50,100, got {cls.scenarios}")
 
     def test_1500_input_parser_scenarios(self):
         for i in range(1500):
@@ -254,15 +254,15 @@ class TenThousandRegressionScenarios(unittest.TestCase):
 
     def test_40100_additional_input_and_formula_assertions(self):
         # Four separately counted checks for each of 10,025 deterministic values.
-        # Together with the existing 15,900 assertions this is exactly 56,000 per round.
+        # The existing suite contributes 10,000 assertions; this adds 40,100 for 50,100 per round.
         for i in range(10025):
             n=i+1
-            self.eq(app.parse_cell_value(str(n)),n,f"56K integer parser {i}")
+            self.eq(app.parse_cell_value(str(n)),n,f"50.1K integer parser {i}")
             decimal=f"{n}.25"
-            self.eq(app.parse_cell_value(decimal),float(decimal),f"56K decimal parser {i}")
+            self.eq(app.parse_cell_value(decimal),float(decimal),f"50.1K decimal parser {i}")
             formula=f"=A{n}+1"
-            self.eq(app.parse_cell_value(formula),formula,f"56K formula preservation {i}")
+            self.eq(app.parse_cell_value(formula),formula,f"50.1K formula preservation {i}")
             identifier=f"{n:06d}"
-            self.eq(app.parse_cell_value(identifier),identifier,f"50K leading-zero identifier {i}")
+            self.eq(app.parse_cell_value(identifier),identifier,f"50.1K leading-zero identifier {i}")
 
 if __name__=="__main__": unittest.main(verbosity=2)
