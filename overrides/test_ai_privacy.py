@@ -1,5 +1,8 @@
 import inspect
 import unittest
+from types import SimpleNamespace
+
+from openpyxl import Workbook
 
 import app
 
@@ -26,6 +29,27 @@ class AIAccessBoundaryTests(unittest.TestCase):
     def test_consent_names_the_file_sheet_and_selected_cell(self):
         for token in ("file_name", "sheet_name", "selected_cell"):
             self.assertIn(token, self.send_source)
+
+    def test_workbook_context_is_limited_to_the_consented_40_by_12_window(self):
+        workbook = Workbook()
+        worksheet = workbook.active
+        for row in range(1, 42):
+            for column in range(1, 14):
+                worksheet.cell(row=row, column=column, value=f"R{row}C{column}")
+        fake_app = SimpleNamespace(
+            _sheet=lambda: worksheet,
+            selected_cell="A1",
+            path=None,
+            current_sheet="Sheet1",
+        )
+        context = app.SpreadsheetApp._ai_context(fake_app)
+        rows = context["sample_data_max_40_rows_12_columns"]
+        self.assertEqual(len(rows), 40)
+        self.assertTrue(all(len(row) == 12 for row in rows))
+        self.assertEqual(rows[0][0], "R1C1")
+        self.assertEqual(rows[39][11], "R40C12")
+        self.assertNotIn("R41C1", str(rows))
+        self.assertNotIn("R1C13", str(rows))
 
     def test_ai_entry_points_switch_between_spreadsheet_and_cad_modes(self):
         assistant_source = inspect.getsource(app.SpreadsheetApp.open_ai_assistant)
