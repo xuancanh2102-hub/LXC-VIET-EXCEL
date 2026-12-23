@@ -12,7 +12,7 @@
 ## Chức năng
 - Tạo, mở, lưu, lưu thành, sao lưu/khôi phục, xuất PDF và quản lý trang tính.
 - Xử lý XLSX, CSV và định dạng riêng của LXC theo khả năng của bộ máy hiện tại.
-- Vùng lưới bảng tính được xử lý trực tiếp trong LXC; bộ cài không tải hoặc cài LibreOffice. Không cần cài ứng dụng bảng tính bên ngoài.
+- Vùng lưới bảng tính được xử lý trực tiếp trong LXC; bộ cài không tải hoặc cài LibreOffice. Nếu muốn dùng lệnh mở bằng Calc, người dùng có thể cài LibreOffice riêng; chức năng bảng tính nội bộ không phụ thuộc ứng dụng này.
 - AutoCAD 2007 được gọi từ máy người dùng nếu đã cài; LXC không phân phối AutoCAD.
 - CAD AI được đưa vào thanh bên và Ribbon riêng: hỗ trợ hỏi đáp kỹ thuật, tạo/giải thích AutoLISP tương thích AutoCAD 2007 và mở DWG/DXF qua AutoCAD đã cài. Chưa đọc trực tiếp hình học DWG.
 - Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
@@ -24,7 +24,7 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịch ứng dụng, biên dịch bộ cài offline, cài thử/gỡ cài đặt, kiểm tra tiến trình khởi động và kiểm thử tương tác XLSX↔ODS với LibreOffice đều đạt. Máy chạy CI là môi trường không tương tác, vì vậy kiểm tra trực quan toàn bộ giao diện vẫn phải thực hiện trên Windows 10/11 thật. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.4**.
+GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịch ứng dụng, biên dịch bộ cài offline, cài thử/gỡ cài đặt, kiểm tra tiến trình khởi động và kiểm thử tương tác XLSX↔ODS với LibreOffice cài riêng trên máy CI đều đạt. LibreOffice không nằm trong bộ cài LXC. Máy chạy CI là môi trường không tương tác, vì vậy kiểm tra trực quan toàn bộ giao diện vẫn phải thực hiện trên Windows 10/11 thật. Tên artifact: **LXC-VIET-EXCEL-Offline-Setup-<commit-sha>**.
 
 
 ## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
