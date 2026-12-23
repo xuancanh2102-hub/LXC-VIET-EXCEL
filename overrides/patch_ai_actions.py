@@ -28,7 +28,79 @@ once(
     "plan button in AI panel",
 )
 
-methods = r'''    def _ai_send_plan(self):
+methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=False):
+        """Scrollable, explicit before/after approval dialog."""
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Xem trước thay đổi AI")
+        dialog.transient(self.root)
+        dialog.geometry("920x560")
+        dialog.minsize(720, 420)
+        dialog.resizable(True, True)
+
+        outer = ttk.Frame(dialog, padding=12)
+        outer.pack(fill="both", expand=True)
+        ttk.Label(
+            outer, text=summary, wraplength=860, justify="left"
+        ).pack(fill="x", pady=(0, 8))
+        if has_formulas:
+            ttk.Label(
+                outer,
+                text="Lưu ý: bộ máy công thức LXC hỗ trợ một phần hàm Excel; hãy kiểm tra kết quả sau khi áp dụng.",
+                wraplength=860, justify="left"
+            ).pack(fill="x", pady=(0, 8))
+
+        table_frame = ttk.Frame(outer)
+        table_frame.pack(fill="both", expand=True)
+        table = ttk.Treeview(
+            table_frame, columns=("cell", "before", "after"),
+            show="headings", height=18
+        )
+        table.heading("cell", text="Ô")
+        table.heading("before", text="Giá trị hiện tại")
+        table.heading("after", text="Giá trị mới")
+        table.column("cell", width=85, minwidth=70, stretch=False)
+        table.column("before", width=350, minwidth=180, stretch=True)
+        table.column("after", width=350, minwidth=180, stretch=True)
+        yscroll = ttk.Scrollbar(table_frame, orient="vertical", command=table.yview)
+        xscroll = ttk.Scrollbar(table_frame, orient="horizontal", command=table.xview)
+        table.configure(yscrollcommand=yscroll.set, xscrollcommand=xscroll.set)
+        table.grid(row=0, column=0, sticky="nsew")
+        yscroll.grid(row=0, column=1, sticky="ns")
+        xscroll.grid(row=1, column=0, sticky="ew")
+        table_frame.rowconfigure(0, weight=1)
+        table_frame.columnconfigure(0, weight=1)
+
+        def display(value):
+            if value is None:
+                return "(trống)"
+            return str(value).replace("\n", " ")[:240]
+
+        for item in preview:
+            table.insert(
+                "", "end",
+                values=(item["cell"], display(item["before"]), display(item["after"]))
+            )
+
+        result = {"confirmed": False}
+
+        def cancel():
+            dialog.destroy()
+
+        def confirm():
+            result["confirmed"] = True
+            dialog.destroy()
+
+        buttons = ttk.Frame(outer)
+        buttons.pack(fill="x", pady=(10, 0))
+        ttk.Button(buttons, text="Hủy", command=cancel).pack(side="right", padx=(0, 8))
+        ttk.Button(buttons, text="Áp dụng", command=confirm).pack(side="right")
+        dialog.protocol("WM_DELETE_WINDOW", cancel)
+        dialog.grab_set()
+        dialog.focus_set()
+        dialog.wait_window()
+        return result["confirmed"]
+
+    def _ai_send_plan(self):
         if getattr(self, "_ai_mode", "spreadsheet") == "cad":
             self._ai_append("LXC AI", "CAD AI hiện chỉ hỗ trợ hỏi đáp; chưa tự áp dụng thay đổi CAD.")
             return
@@ -79,8 +151,10 @@ methods = r'''    def _ai_send_plan(self):
                     "Schema: {\"summary\":\"mục tiêu ngắn\",\"operations\":["
                     "{\"type\":\"set_cell\",\"sheet\":\"tên sheet hiện tại\",\"cell\":\"A1\",\"value\":\"văn bản, số, boolean hoặc null\"},"
                     "{\"type\":\"set_formula\",\"sheet\":\"tên sheet hiện tại\",\"cell\":\"B1\",\"formula\":\"=A1*2\"},"
-                    "{\"type\":\"clear_cell\",\"sheet\":\"tên sheet hiện tại\",\"cell\":\"C1\"}]}. "
-                    "Chỉ dùng ba loại thao tác trên; chỉ sửa sheet hiện tại; tối đa 50 ô khác nhau; "
+                    "{\"type\":\"clear_cell\",\"sheet\":\"tên sheet hiện tại\",\"cell\":\"C1\"},"
+                    "{\"type\":\"fill_range\",\"sheet\":\"tên sheet hiện tại\",\"range\":\"C2:C100\",\"value\":\"Đã xử lý\"},"
+                    "{\"type\":\"fill_range\",\"sheet\":\"tên sheet hiện tại\",\"range\":\"D2:D100\",\"formula\":\"=A2*B2\"}]}. "
+                    "Chỉ dùng bốn loại thao tác trên; chỉ sửa sheet hiện tại; tối đa 50 thao tác và 2.000 ô; "
                     "không thêm, xóa hoặc đổi sheet; không đổi định dạng; không chạy mã; "
                     "không truy cập file ngoài; không dùng tham chiếu workbook ngoài hoặc hàm lấy dữ liệu từ Internet; không lặp địa chỉ ô. "
                     "Nếu không đủ dữ liệu, trả operations rỗng và ghi lý do trong summary. "
@@ -191,11 +265,9 @@ methods = r'''    def _ai_send_plan(self):
                 lines.append(f'{item["cell"]}: {before}  →  {after}')
             lines.append("")
             lines.append("Chọn Có để áp dụng tất cả như một giao dịch có thể Undo.")
-            if not messagebox.askyesno(
-                "Xem trước và xác nhận thay đổi AI",
-                "\n".join(lines),
-                parent=self.root
-            ):
+            has_formulas = any(item["type"] == "set_formula" for item in preview)
+            title = f"{request_sheet} — {len(preview)} ô — {plan['summary']}"
+            if not self._ai_confirm_plan(title, preview, has_formulas):
                 self._ai_append("LXC AI", "Bạn đã từ chối kế hoạch. Workbook không thay đổi.")
                 return
 
