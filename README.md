@@ -16,14 +16,14 @@
 - AutoCAD 2007 được gọi từ máy người dùng nếu đã cài; LXC không phân phối AutoCAD.
 - CAD AI được đưa vào thanh bên và Ribbon riêng: hỗ trợ hỏi đáp kỹ thuật, tạo/giải thích AutoLISP tương thích AutoCAD 2007 và mở DWG/DXF qua AutoCAD đã cài. Chưa đọc trực tiếp hình học DWG.
 - Trợ lý AI cần Internet và Gemini API key do người dùng tự nhập; ứng dụng hỏi xác nhận trước khi gửi dữ liệu trang tính.
-- AI có chế độ đề xuất sửa workbook: chỉ thao tác trên sheet hiện tại, tối đa 50 ô/lần, hỗ trợ ghi giá trị, đặt công thức và xóa nội dung ô; luôn xem trước giá trị cũ/mới và xác nhận lần hai trước khi áp dụng thành một giao dịch Undo.
+- AI có chế độ đề xuất sửa workbook: chỉ thao tác trên sheet hiện tại, tối đa 50 thao tác/2.000 ô/lần; hỗ trợ ghi giá trị, đặt công thức, xóa nội dung và điền vùng với công thức tự dịch tham chiếu tương đối. Bản xem trước có thể cuộn, hiển thị giá trị cũ/mới; chỉ áp dụng sau xác nhận lần hai và được gom thành một giao dịch Undo.
 - Chèn/xóa ảnh trong worksheet XLSX; ảnh được lưu như đối tượng workbook và kiểm tra qua vòng lưu/mở lại.
 
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
 - AI không hoạt động offline. Khi dùng AI, dữ liệu được gửi tới dịch vụ Gemini theo nội dung xác nhận.
-- AI Edit hiện chỉ hỗ trợ set_cell, set_formula và clear_cell trên sheet đang mở; chưa tự định dạng vùng, tạo biểu đồ, thêm sheet hoặc thao tác hàng loạt không giới hạn. Công thức nội bộ LXC vẫn chỉ hỗ trợ một phần hàm Excel.
+- AI Edit hiện chỉ hỗ trợ set_cell, set_formula, clear_cell và fill_range trên sheet đang mở; chưa tự định dạng vùng, tạo biểu đồ, thêm sheet hoặc thao tác hàng loạt không giới hạn. Mỗi kế hoạch tối đa 50 thao tác/2.000 ô. Công thức nội bộ LXC vẫn chỉ hỗ trợ một phần hàm Excel.
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
