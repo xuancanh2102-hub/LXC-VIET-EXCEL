@@ -328,5 +328,18 @@ if TOTAL_NEW_CASES != 2561:
     raise RuntimeError(f"Unexpected generated stress-test count: {TOTAL_NEW_CASES}")
 
 
+# These generated cases construct isolated fixtures and do not share mutable
+# test state. The CI scheduler may therefore distribute individual cases.
+# CSV/XLSX cases carry higher weights because they perform filesystem roundtrips.
+CASE_CLASS_COSTS = {
+    "FormulaArithmeticLoadTests": 1,
+    "ExtendedFormulaFunctionTests": 1,
+    "CsvImportExportLoadTests": 10,
+    "XlsxWorkbookLoadTests": 20,
+    "RibbonTransitionLoadTests": 2,
+    "UndoRedoStabilityTests": 5,
+}
+
+
 if __name__ == "__main__":
     unittest.main()
