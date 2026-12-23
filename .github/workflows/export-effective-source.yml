@@ -1,4 +1,4 @@
-name: Export effective application source
+name: Export and validate effective application source
 
 on:
   workflow_dispatch:
@@ -15,8 +15,9 @@ permissions:
 
 jobs:
   assemble:
+    name: Assemble canonical effective source
     runs-on: windows-2022
-    timeout-minutes: 350
+    timeout-minutes: 30
     steps:
       - name: Checkout exact revision
         uses: actions/checkout@v4
@@ -118,36 +119,94 @@ jobs:
           Compress-Archive -Path (Join-Path $project "*") -DestinationPath (Join-Path $out "LXC-VIET-EXCEL-effective-source.zip") -CompressionLevel Optimal
           Copy-Item (Join-Path $project "SOURCE_PROVENANCE.json") (Join-Path $out "SOURCE_PROVENANCE.json")
 
-      - name: Install application and test dependencies
-        shell: pwsh
-        run: |
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt
-        working-directory: source/src/LXC_VIET_EXCEL
-
-      - name: Install LibreOffice for file interoperability tests
-        shell: pwsh
-        timeout-minutes: 22
-        run: |
-          choco install libreoffice-fresh --yes --no-progress --limit-output --execution-timeout=1200
-          if ($LASTEXITCODE -ne 0) { throw 'LibreOffice installation failed.' }
-          $office = "$env:ProgramFiles\LibreOffice\program"
-          if (!(Test-Path (Join-Path $office 'soffice.exe'))) { throw 'LibreOffice executable not found.' }
-          $office | Out-File -FilePath $env:GITHUB_PATH -Append
-          & (Join-Path $office 'soffice.exe') --version
-
-      - name: Run full regression suite once on assembled source
-        shell: pwsh
-        timeout-minutes: 300
-        run: |
-          python parallel_unittest.py --shard-index 0 --shard-count 1 --repeat-count 1 --expected-scenarios 50100
-          if ($LASTEXITCODE -ne 0) { throw 'Full regression suite failed.' }
-        working-directory: source/src/LXC_VIET_EXCEL
-
       - name: Upload effective source and provenance
         uses: actions/upload-artifact@v4
         with:
           name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
           path: effective-source/*
           if-no-files-found: error
+          retention-days: 14
+
+  regression:
+    name: Effective-source regression shard ${{ matrix.shard }} / 8
+    needs: assemble
+    runs-on: windows-2022
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Download assembled effective source
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: downloaded-source
+
+      - name: Extract effective source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $PWD "downloaded-source/LXC-VIET-EXCEL-effective-source.zip"
+          if (!(Test-Path $archive)) { throw "Effective source archive missing." }
+          Expand-Archive -LiteralPath $archive -DestinationPath "source" -Force
+          if (!(Test-Path "source/app.py")) { throw "Effective source app.py missing." }
+          "PROJECT_DIR=$((Join-Path $PWD 'source'))" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Install application and test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Cache LibreOffice installation
+        uses: actions/cache@v4
+        with:
+          path: C:\\Program Files\\LibreOffice
+          key: windows-libreoffice-fresh-v1
+
+      - name: Install LibreOffice for file interoperability tests
+        shell: pwsh
+        timeout-minutes: 22
+        run: |
+          $officePaths = @(
+            "$env:ProgramFiles\\LibreOffice\\program",
+            "${env:ProgramFiles(x86)}\\LibreOffice\\program"
+          )
+          $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          if (!$officeDir) {
+            choco install libreoffice-fresh --yes --no-progress --limit-output --execution-timeout=1200
+            if ($LASTEXITCODE -ne 0) { throw "LibreOffice installation failed: $LASTEXITCODE" }
+            $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
+          }
+          if (!$officeDir) { throw 'LibreOffice executable not found; interoperability tests must not be skipped.' }
+          $officeDir | Out-File -FilePath $env:GITHUB_PATH -Append
+          & (Join-Path $officeDir 'soffice.exe') --version
+
+      - name: Run assigned regression shard
+        shell: pwsh
+        timeout-minutes: 330
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "lxc-effective-shard-${{ matrix.shard }}.log"
+          python parallel_unittest.py --shard-index ${{ matrix.shard }} --shard-count 8 --repeat-count 1 --expected-scenarios 50100 *> $log
+          $exitCode = $LASTEXITCODE
+          Get-Content $log
+          if ($exitCode -ne 0) { throw "Effective-source shard ${{ matrix.shard }} failed with exit code $exitCode." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Upload regression shard log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-effective-source-regression-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/lxc-effective-shard-${{ matrix.shard }}.log
+          if-no-files-found: warn
           retention-days: 14
