@@ -30,6 +30,52 @@ class AIPlanEngineTests(unittest.TestCase):
         self.assertEqual(plan["operations"][0]["cell"], "C2")
         self.assertEqual(plan["operations"][1]["formula"], "=C2*2")
 
+    def test_fill_range_translates_relative_formulas(self):
+        plan = ai_plan_engine.validate_plan(
+            {"operations": [{"type": "fill_range", "range": "C2:C4", "formula": "=A2*B2"}]},
+            "Data", self.sheet_names
+        )
+        formulas = [operation["formula"] for operation in plan["operations"]]
+        self.assertEqual(formulas, ["=A2*B2", "=A3*B3", "=A4*B4"])
+
+    def test_fill_range_repeats_literal_value(self):
+        plan = ai_plan_engine.validate_plan(
+            {"operations": [{"type": "fill_range", "range": "D2:D4", "value": "Ready"}]},
+            "Data", self.sheet_names
+        )
+        self.assertEqual([operation["value"] for operation in plan["operations"]], ["Ready"] * 3)
+
+    def test_fill_range_enforces_total_cell_limit_and_overlap(self):
+        too_large = {"operations": [{"type": "fill_range", "range": "A1:Z100", "value": 1}]}
+        with self.assertRaisesRegex(ValueError, "at most"):
+            ai_plan_engine.validate_plan(too_large, "Data", self.sheet_names)
+        overlap = {"operations": [
+            {"type": "fill_range", "range": "A1:A3", "value": 1},
+            {"type": "set_cell", "cell": "A2", "value": 2},
+        ]}
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            ai_plan_engine.validate_plan(overlap, "Data", self.sheet_names)
+
+    def test_fill_range_applies_all_cells_in_one_transaction(self):
+        plan = ai_plan_engine.validate_plan(
+            {"operations": [{"type": "fill_range", "range": "C1:C3", "value": 7}]},
+            "Data", self.sheet_names
+        )
+        history_push = Mock()
+        count = ai_plan_engine.apply_plan(self.workbook, "Data", plan, history_push)
+        self.assertEqual(count, 3)
+        self.assertEqual([self.workbook["Data"][f"C{row}"].value for row in range(1, 4)], [7, 7, 7])
+        history_push.assert_called_once_with()
+
+    def test_preview_rejects_merged_cell_placeholders(self):
+        self.workbook.merge_cells("A1:B1")
+        plan = ai_plan_engine.validate_plan(
+            {"operations": [{"type": "set_cell", "cell": "B1", "value": "x"}]},
+            "Data", self.workbook.sheetnames
+        )
+        with self.assertRaisesRegex(ValueError, "merged-cell"):
+            ai_plan_engine.preview_changes(self.workbook, "Data", plan)
+
     def test_validate_accepts_fenced_json(self):
         fence = chr(96) * 3
         raw = fence + 'json\n{"summary":"x","operations":[{"type":"set_cell","cell":"A2","value":1}]}\n' + fence
@@ -66,8 +112,8 @@ class AIPlanEngineTests(unittest.TestCase):
             {"type": "set_cell", "cell": "A2", "value": {"nested": "object"}},
             {"type": "set_formula", "cell": "A2", "formula": "SUM(A1:A2)"},
             {"type": "set_formula", "cell": "A2", "formula": "=[Other.xlsx]Sheet1!A1"},
-            {"type": "set_formula", "cell": "A2", "formula": "=HYPERLINK(""https://example.com"")"},
-            {"type": "set_formula", "cell": "A2", "formula": "=WEBSERVICE(""https://example.com"")"},
+            {"type": "set_formula", "cell": "A2", "formula": '=HYPERLINK("https://example.com")'},
+            {"type": "set_formula", "cell": "A2", "formula": '=WEBSERVICE("https://example.com")'},
             {"type": "run_code", "cell": "A2"},
         ]
         for operation in invalid:
@@ -157,6 +203,7 @@ class AIPlanApprovalTests(unittest.TestCase):
         instance._ai_plan_button = _FakeButton()
         instance._ai_mode = "spreadsheet"
         instance._ai_append = Mock()
+        instance._ai_confirm_plan = Mock(return_value=False)
         instance._lxc_history_push = Mock()
         instance.render_sheet = Mock()
         return instance
@@ -167,8 +214,9 @@ class AIPlanApprovalTests(unittest.TestCase):
             "summary": "Set A1 to 20",
             "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
         })
-        with patch.object(lxc_app.messagebox, "askyesno", return_value=False):
-            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.return_value = False
+        instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.assert_called_once()
         self.assertEqual(instance.wb["Data"]["A1"].value, 10)
         instance._lxc_history_push.assert_not_called()
 
@@ -178,8 +226,9 @@ class AIPlanApprovalTests(unittest.TestCase):
             "summary": "Set A1 to 20",
             "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
         })
-        with patch.object(lxc_app.messagebox, "askyesno", return_value=True):
-            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.return_value = True
+        instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.assert_called_once()
         self.assertEqual(instance.wb["Data"]["A1"].value, 20)
         instance._lxc_history_push.assert_called_once_with()
         self.assertTrue(instance._dirty)
@@ -192,9 +241,9 @@ class AIPlanApprovalTests(unittest.TestCase):
             "summary": "Set A1",
             "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
         })
-        with patch.object(lxc_app.messagebox, "askyesno", return_value=True) as confirm:
-            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
-        confirm.assert_not_called()
+        instance._ai_confirm_plan.return_value = True
+        instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.assert_not_called()
         self.assertEqual(instance.wb["Data"]["A1"].value, 10)
         instance._lxc_history_push.assert_not_called()
 
@@ -206,9 +255,9 @@ class AIPlanApprovalTests(unittest.TestCase):
             "summary": "Set A1",
             "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
         })
-        with patch.object(lxc_app.messagebox, "askyesno", return_value=True) as confirm:
-            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
-        confirm.assert_not_called()
+        instance._ai_confirm_plan.return_value = True
+        instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        instance._ai_confirm_plan.assert_not_called()
         self.assertEqual(instance.wb["Data"]["A1"].value, 10)
         instance._lxc_history_push.assert_not_called()
 
