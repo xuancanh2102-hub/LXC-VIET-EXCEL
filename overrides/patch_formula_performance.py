@@ -1,3 +1,4 @@
+# AI-native formula correctness/performance patch; keep all changes idempotent.
 from pathlib import Path
 
 path = Path("app.py")
