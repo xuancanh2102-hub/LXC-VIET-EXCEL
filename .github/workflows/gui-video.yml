@@ -1,117 +1,175 @@
-name: LXC VIET EXCEL GUI Video
+name: LXC VIET EXCEL Interactive Windows UI Proof
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - "overhaul/**"
     paths:
-      - '.github/workflows/gui-video.yml'
-      - 'overrides/**'
-      - '*Source.zip'
+      - ".github/workflows/gui-video.yml"
+      - "overrides/**"
+      - "*Source.zip"
 
 permissions:
   contents: read
 
 jobs:
-  gui-video:
+  interactive-ui-proof:
+    name: Build, launch, inspect and capture the real app window
     runs-on: windows-2022
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
-      - name: Checkout source
+      - name: Checkout exact branch commit
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Set up Python 3.11 x64
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: "3.11"
           architecture: x64
 
-      - name: Extract and prepare LXC source
+      - name: Assemble the same effective source as release CI
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
-          if (!$zip) { throw 'Source ZIP not found.' }
+          if (!$zip) { throw "Source archive not found." }
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath source -Force
-          $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
-          if (!(Test-Path (Join-Path $project 'app.py'))) { throw 'app.py missing.' }
-          $files = @(
-            'installer.iss','patch_ui.py','patch_gridlines.py','patch_professional_ui.py',
-            'patch_data.py','patch_csv_compat.py','patch_tests.py','parallel_unittest.py',
-            'patch_ai.py','patch_canvas_grid.py','compatibility_audit.py','patch_formula_engine.py',
-            'patch_experience.py','patch_ribbon_plus.py','patch_toolbar_audit.py',
-            'patch_visual_refresh.py','patch_collapsible_workspace.py','patch_grid_interaction.py'
+          $project = Join-Path $PWD "source/src/LXC_VIET_EXCEL"
+          if (!(Test-Path (Join-Path $project "app.py"))) { throw "app.py missing." }
+          New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
+
+          $inputs = @(
+            "installer.iss","THIRD_PARTY_NOTICES.md","patch_ui.py","patch_gridlines.py",
+            "patch_professional_ui.py","patch_data.py","patch_csv_compat.py","patch_tests.py",
+            "parallel_unittest.py","run_required_calc_tests.py","ai_plan_engine.py",
+            "patch_ai.py","patch_ai_actions.py","patch_canvas_grid.py","compatibility_audit.py",
+            "patch_formula_engine.py","test_file_compatibility.py","test_stress_compatibility.py",
+            "test_stress_thousands.py","test_stress_10000.py","test_grid_selection_ui.py",
+            "test_formatting_toolbar_ui.py","test_workspace_ui.py","test_autofit_ui.py",
+            "patch_experience.py","patch_ribbon_plus.py","patch_autofit.py","patch_toolbar_audit.py",
+            "patch_visual_refresh.py","patch_collapsible_workspace.py","patch_grid_interaction.py",
+            "patch_image_objects.py","patch_calc_entrypoint.py","test_calc_entrypoint.py",
+            "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py"
           )
-          foreach ($file in $files) {
-            Copy-Item (Join-Path $PWD "overrides/$file") (Join-Path $project $file) -Force
-          }
-          foreach ($file in @('test_file_compatibility.py','test_stress_compatibility.py','test_stress_thousands.py','test_stress_10000.py','test_grid_selection_ui.py','test_formatting_toolbar_ui.py')) {
-            Copy-Item (Join-Path $PWD "overrides/$file") (Join-Path $project "tests/$file") -Force
+          foreach ($name in $inputs) {
+            $sourcePath = Join-Path $PWD ("overrides/" + $name)
+            if (!(Test-Path $sourcePath)) { throw "Required source input missing: $name" }
+            $destination = if ($name -like "test_*.py") {
+              Join-Path $project ("tests/" + $name)
+            } else {
+              Join-Path $project $name
+            }
+            Copy-Item $sourcePath $destination -Force
           }
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
 
-      - name: Install application dependencies
+      - name: Install application and interactive UI test dependencies
         shell: pwsh
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+          python -m pip install pyautogui pillow pywin32
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Apply production patches
+      - name: Apply the exact production patch order
         shell: pwsh
         run: |
+          $ErrorActionPreference = "Stop"
           $patches = @(
-            'patch_ui.py','patch_gridlines.py','patch_professional_ui.py','patch_data.py',
-            'patch_csv_compat.py','patch_ai.py','patch_canvas_grid.py','patch_formula_engine.py',
-            'patch_experience.py','patch_ribbon_plus.py','patch_toolbar_audit.py',
-            'patch_visual_refresh.py','patch_collapsible_workspace.py','patch_grid_interaction.py',
-            'patch_tests.py'
+            "patch_ui.py","patch_gridlines.py","patch_professional_ui.py","patch_data.py",
+            "patch_csv_compat.py","patch_ai.py","patch_ai_actions.py","patch_canvas_grid.py",
+            "patch_formula_engine.py","patch_experience.py","patch_ribbon_plus.py","patch_autofit.py",
+            "patch_toolbar_audit.py","patch_visual_refresh.py","patch_collapsible_workspace.py",
+            "patch_grid_interaction.py","patch_image_objects.py","patch_calc_entrypoint.py",
+            "patch_formula_performance.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
+            Write-Host "Applying $patch"
             python $patch
-            if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
+            if ($LASTEXITCODE -ne 0) { throw "Production patch failed: $patch" }
           }
           python -m py_compile app.py
+          if ($LASTEXITCODE -ne 0) { throw "Effective app.py did not compile." }
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Build Windows application
-        shell: cmd
-        run: build_windows.bat
-        working-directory: ${{ env.PROJECT_DIR }}
-
-      - name: Record GUI interaction video
+      - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
-        timeout-minutes: 5
         run: |
-          python -m pip install --disable-pip-version-check pyautogui imageio-ffmpeg
-          $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
-          $video = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_GUI_Test.mp4'
-          if (!(Test-Path $exe)) { throw 'Built LXC executable not found.' }
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui -v
+          if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Build Windows desktop executable
+        shell: pwsh
+        run: |
+          .\build_windows.bat
+          if ($LASTEXITCODE -ne 0) { throw "Windows executable build failed." }
+          if (!(Test-Path "dist/LXC VIET EXCEL.exe")) { throw "Built executable missing." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Launch app and capture the actual application window
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $ErrorActionPreference = "Stop"
+          $exe = Join-Path $env:PROJECT_DIR "dist/LXC VIET EXCEL.exe"
           $proc = Start-Process -FilePath $exe -PassThru
-          $recorder = $null
           try {
-            $deadline = (Get-Date).AddSeconds(40)
-            do { Start-Sleep -Milliseconds 500; $proc.Refresh() } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
-            if ($proc.HasExited -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'LXC main window did not appear.' }
-            $ffmpeg = (python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())').Trim()
-            $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',$video) -PassThru -NoNewWindow
-            Start-Sleep -Seconds 2
-            python -c "import pyautogui,time; pyautogui.moveTo(700,450,duration=1); pyautogui.click(); time.sleep(1); pyautogui.write('LXC GUI VIDEO TEST',interval=0.07); pyautogui.press('enter'); time.sleep(2); pyautogui.moveTo(850,450,duration=1); pyautogui.click(); time.sleep(2); pyautogui.hotkey('ctrl','a'); time.sleep(3)"
-            if ($LASTEXITCODE -ne 0) { throw 'Automated GUI interaction failed.' }
-            Wait-Process -Id $recorder.Id -Timeout 35 -ErrorAction Stop
-            $recorder.Refresh()
-            if ($recorder.ExitCode -ne 0) { throw "FFmpeg failed with exit code $($recorder.ExitCode)." }
-            if (!(Test-Path $video) -or (Get-Item $video).Length -lt 50000) { throw 'Video output is missing or too small.' }
-            Write-Host "VIDEO CREATED: $video"
+            $deadline = (Get-Date).AddSeconds(45)
+            do {
+              Start-Sleep -Milliseconds 500
+              $proc.Refresh()
+            } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
+            if ($proc.HasExited) { throw "LXC exited during startup: $($proc.ExitCode)" }
+            if ($proc.MainWindowHandle -eq [IntPtr]::Zero) { throw "No visible LXC main window handle." }
+
+            $env:LXC_GUI_PID = [string]$proc.Id
+            $env:LXC_GUI_SCREENSHOT = Join-Path $env:PROJECT_DIR "dist/LXC_VIET_EXCEL_Actual_Window.png"
+            @'
+          import os, time
+          import win32gui, win32con, win32process
+          from PIL import ImageGrab
+          pid = int(os.environ["LXC_GUI_PID"])
+          target = None
+          def visit(hwnd, _):
+              global target
+              if not win32gui.IsWindowVisible(hwnd):
+                  return
+              _, found_pid = win32process.GetWindowThreadProcessId(hwnd)
+              if found_pid == pid:
+                  target = hwnd
+          win32gui.EnumWindows(visit, None)
+          if target is None:
+              raise SystemExit("Could not find the visible LXC window for the launched process.")
+          win32gui.ShowWindow(target, win32con.SW_RESTORE)
+          try: win32gui.SetForegroundWindow(target)
+          except Exception: pass
+          time.sleep(2)
+          rect = win32gui.GetWindowRect(target)
+          left, top, right, bottom = rect
+          if right-left < 900 or bottom-top < 600:
+              raise SystemExit(f"Application window is too small for UI proof: {rect}")
+          image = ImageGrab.grab(bbox=rect)
+          image.save(os.environ["LXC_GUI_SCREENSHOT"])
+          if not os.path.exists(os.environ["LXC_GUI_SCREENSHOT"]) or os.path.getsize(os.environ["LXC_GUI_SCREENSHOT"]) < 20000:
+              raise SystemExit("Actual application screenshot is missing or unexpectedly small.")
+          print(f"ACTUAL LXC WINDOW CAPTURED: {rect} -> {os.environ['LXC_GUI_SCREENSHOT']}")
+          '@ | python -
+            if ($LASTEXITCODE -ne 0) { throw "Actual application window capture failed." }
           }
           finally {
-            if ($recorder -and !$recorder.HasExited) { Stop-Process -Id $recorder.Id -Force -ErrorAction SilentlyContinue }
-            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+            if (!$proc.HasExited) {
+              & taskkill.exe /F /T /PID $proc.Id 2>$null | Out-Null
+            }
           }
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Upload video for viewing
+      - name: Upload actual screenshot and executable
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-GUI-Video
-          path: ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_GUI_Test.mp4
+          name: LXC-VIET-EXCEL-Actual-Windows-UI-Proof-${{ github.sha }}
+          path: |
+            ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Actual_Window.png
+            ${{ env.PROJECT_DIR }}/dist/LXC VIET EXCEL.exe
           if-no-files-found: error
           retention-days: 30
