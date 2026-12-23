@@ -73,6 +73,8 @@ def validate_plan(raw_plan, current_sheet, sheet_names):
             ):
                 raise ValueError(f"Invalid fill range in operation {index}: {range_text!r}")
             min_col, min_row, max_col, max_row = range_boundaries(range_text.upper())
+            if max_row < min_row or max_col < min_col:
+                raise ValueError(f"Fill range end must not precede its start: {range_text}")
             if min_row < 1 or min_col < 1 or max_row > MAX_EXCEL_ROW or max_col > MAX_EXCEL_COLUMN:
                 raise ValueError(f"Fill range is outside Excel limits: {range_text}")
             count = (max_row - min_row + 1) * (max_col - min_col + 1)

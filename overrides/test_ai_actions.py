@@ -56,6 +56,12 @@ class AIPlanEngineTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "duplicate"):
             ai_plan_engine.validate_plan(overlap, "Data", self.sheet_names)
 
+
+    def test_fill_range_rejects_reversed_boundaries(self):
+        plan = {"operations": [{"type": "fill_range", "range": "C4:A2", "value": 1}]}
+        with self.assertRaisesRegex(ValueError, "end must not precede"):
+            ai_plan_engine.validate_plan(plan, "Data", self.sheet_names)
+
     def test_fill_range_applies_all_cells_in_one_transaction(self):
         plan = ai_plan_engine.validate_plan(
             {"operations": [{"type": "fill_range", "range": "C1:C3", "value": 7}]},
@@ -68,7 +74,7 @@ class AIPlanEngineTests(unittest.TestCase):
         history_push.assert_called_once_with()
 
     def test_preview_rejects_merged_cell_placeholders(self):
-        self.workbook.merge_cells("A1:B1")
+        self.workbook["Data"].merge_cells("A1:B1")
         plan = ai_plan_engine.validate_plan(
             {"operations": [{"type": "set_cell", "cell": "B1", "value": "x"}]},
             "Data", self.workbook.sheetnames
