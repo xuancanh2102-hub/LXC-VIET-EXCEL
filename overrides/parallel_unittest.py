@@ -22,12 +22,13 @@ def main() -> int:
     parser.add_argument("--shard-index", type=int, required=True)
     parser.add_argument("--shard-count", type=int, required=True)
     parser.add_argument("--repeat-count", type=int, default=3)
+    parser.add_argument("--expected-scenarios", type=int, default=50000)
     args = parser.parse_args()
 
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
         parser.error("invalid shard index/count")
-    if args.repeat_count < 1 or args.repeat_count > 200:
-        parser.error("repeat-count must be between 1 and 200")
+    if args.repeat_count < 1 or args.repeat_count > 300:
+        parser.error("repeat-count must be between 1 and 300")
 
     discovered = unittest.defaultTestLoader.discover(
         start_dir="tests", pattern="test*.py"
@@ -87,6 +88,9 @@ def main() -> int:
     failures = 0
     errors = 0
     total_run = 0
+    total_scenarios = 0
+    stress_classes = {case.__class__ for case in selected_cases
+                      if "scenarios" in case.__class__.__dict__}
     for iteration in range(1, args.repeat_count + 1):
         print(
             "LOOP MATRIX: shard {}/{} | round {}/{}".format(
@@ -104,18 +108,30 @@ def main() -> int:
             unittest.TestSuite(selected_cases)
         )
         total_run += result.testsRun
-        failures += len(result.failures)
-        errors += len(result.errors)
+        round_scenarios = sum(int(getattr(cls, "scenarios", 0)) for cls in stress_classes)
+        total_scenarios += round_scenarios
+        round_failures = len(result.failures)
+        round_errors = len(result.errors)
+        if stress_classes and round_scenarios != args.expected_scenarios:
+            round_errors += 1
+            print("SCENARIO COUNT ERROR: expected={} actual={}".format(
+                args.expected_scenarios, round_scenarios), flush=True)
+        failures += round_failures
+        errors += round_errors
         print(
-            "ROUND RESULT: round={} tests={} failures={} errors={} skipped={}".format(
-                iteration, result.testsRun, len(result.failures),
-                len(result.errors), len(result.skipped)
+            "ROUND RESULT: round={} tests={} scenarios={} failures={} errors={} skipped={}".format(
+                iteration, result.testsRun, round_scenarios, round_failures,
+                round_errors, len(result.skipped)
             ),
             flush=True,
         )
+        if round_failures or round_errors:
+            print("STOP MATRIX: first failing round {}; later rounds were not run.".format(
+                iteration), flush=True)
+            break
     print(
-        "FINAL SHARD RESULT: rounds={} tests_executed={} failures={} errors={}".format(
-            args.repeat_count, total_run, failures, errors
+        "FINAL SHARD RESULT: requested_rounds={} completed_rounds={} tests_executed={} scenarios_executed={} failures={} errors={}".format(
+            args.repeat_count, min(args.repeat_count, iteration), total_run, total_scenarios, failures, errors
         ),
         flush=True,
     )
