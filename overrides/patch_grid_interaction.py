@@ -154,27 +154,32 @@ def _lxc_build_ui_054(self):
         bar=getattr(self,"command_bar",None)
         if bar is not None and bar.winfo_exists() and not getattr(self,"_lxc_format_controls_054",False):
             self._lxc_format_controls_054=True
-            ttk.Separator(bar,orient="vertical").pack(side="left",fill="y",padx=4,pady=5)
-            tk.Label(bar,text="Phông",bg="#f5f8fc",fg="#244f76",
-                     font=("Segoe UI",8)).pack(side="left",padx=(4,1))
-            self._lxc_font_name_054=ttk.Combobox(bar,width=13,state="normal",
+            # A dedicated sibling row prevents the 17-button command strip from
+            # consuming all horizontal space and hiding font selectors.
+            parent=bar.master
+            self._lxc_format_bar_054=tk.Frame(parent,bg="#f5f8fc",
+                highlightbackground="#d9e3ed",highlightthickness=1,height=38)
+            self._lxc_format_bar_054.pack(fill="x",before=bar)
+            self._lxc_format_bar_054.pack_propagate(False)
+            ttk.Separator(self._lxc_format_bar_054,orient="vertical").pack(side="left",fill="y",padx=5,pady=5)
+            tk.Label(self._lxc_format_bar_054,text="Phông",bg="#f5f8fc",fg="#244f76",
+                     font=("Segoe UI",9)).pack(side="left",padx=(5,2))
+            self._lxc_font_name_054=ttk.Combobox(self._lxc_format_bar_054,width=18,state="normal",
                 values=("Arial","Calibri","Aptos","Times New Roman","Tahoma","Verdana","Segoe UI"))
             self._lxc_font_name_054.set("Arial")
-            self._lxc_font_name_054.pack(side="left",padx=2)
+            self._lxc_font_name_054.pack(side="left",padx=3,pady=4)
             self._lxc_font_name_054.bind("<<ComboboxSelected>>",
                 lambda e:self.format_cell("font_name",self._lxc_font_name_054.get()))
             self._lxc_font_name_054.bind("<Return>",
                 lambda e:self.format_cell("font_name",self._lxc_font_name_054.get()))
-            tk.Label(bar,text="Cỡ",bg="#f5f8fc",fg="#244f76",
-                     font=("Segoe UI",8)).pack(side="left",padx=(4,1))
-            self._lxc_font_size_054=ttk.Combobox(bar,width=4,state="readonly",
+            tk.Label(self._lxc_format_bar_054,text="Cỡ chữ",bg="#f5f8fc",fg="#244f76",
+                     font=("Segoe UI",9)).pack(side="left",padx=(8,2))
+            self._lxc_font_size_054=ttk.Combobox(self._lxc_format_bar_054,width=5,state="readonly",
                 values=("8","9","10","11","12","14","16","18","20","24","28","36","48","72"))
             self._lxc_font_size_054.set("10")
-            self._lxc_font_size_054.pack(side="left",padx=2)
+            self._lxc_font_size_054.pack(side="left",padx=3,pady=4)
             self._lxc_font_size_054.bind("<<ComboboxSelected>>",
                 lambda e:self.format_cell("font_size",int(self._lxc_font_size_054.get())))
-            for label,kind in (("A⁺","font_size"),):
-                pass
     except Exception as exc:
         try: self.status.config(text="Không thể dựng thanh định dạng: "+str(exc))
         except Exception: pass
