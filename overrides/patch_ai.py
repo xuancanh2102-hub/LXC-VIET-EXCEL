@@ -125,7 +125,9 @@ methods = r'''    def _external_app_path(self, key):
             from tkinter import messagebox
             messagebox.showerror("LibreOffice Calc", f"Không mở được bảng tính bằng Calc: {exc}", parent=self.root)
 
-    def open_ai_assistant(self):
+    def open_ai_assistant(self, mode="spreadsheet"):
+        # Each entry point explicitly selects its own data boundary.
+        self._ai_mode = mode
         if self._ai_panel is not None and self._ai_panel.winfo_exists():
             if self._ai_panel.winfo_manager():
                 self._ai_panel.pack_forget()
@@ -180,8 +182,7 @@ methods = r'''    def _external_app_path(self, key):
                                  parent=self.root)
 
     def open_cad_ai(self):
-        self._ai_mode = "cad"
-        self.open_ai_assistant()
+        self.open_ai_assistant("cad")
         if self._ai_prompt is not None:
             self._ai_prompt.delete("1.0", "end")
             self._ai_prompt.insert("1.0",
