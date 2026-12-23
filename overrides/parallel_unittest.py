@@ -1,7 +1,8 @@
-"""Run unittest modules in balanced, isolated CI shards.
+"""Run unittest modules in balanced, isolated Windows CI shards.
 
-The workflow starts one process per shard in a separate project copy. Tests from
-the same Python module stay together to preserve module-level test assumptions.
+Most modules remain atomic because some fixtures share module-level state. The
+50.1K deterministic scenario module declares per-test weights and is split by
+test method so a single long stress module cannot monopolize one runner.
 """
 from __future__ import annotations
 
@@ -43,10 +44,6 @@ def main() -> int:
         print("ERROR: unittest discovery found no tests.")
         return 2
 
-    # Keep Tk GUI modules together in shard 0: parallel Tk roots on one
-    # Windows desktop session can interfere with each other. Balance remaining
-    # modules by estimated work, not just unittest method count: one test method
-    # can execute 50,100 assertions and hundreds of workbook round-trips.
     assignments = [[] for _ in range(args.shard_count)]
     loads = [0] * args.shard_count
     gui_modules = {
@@ -61,48 +58,79 @@ def main() -> int:
             for key, value in vars(module_obj).items():
                 if key.endswith("_CASES") and isinstance(value, int):
                     cost += value
-            if any(
-                "scenarios" in case.__class__.__dict__
-                for case in by_module[name]
-            ):
-                cost += args.expected_scenarios
+            if any("scenarios" in case.__class__.__dict__ for case in by_module[name]):
+                weights = getattr(module_obj, "SCENARIO_COSTS", None)
+                cost += sum(weights.values()) if isinstance(weights, dict) else args.expected_scenarios
         return max(cost, 1)
 
     module_costs = {name: estimated_module_cost(name) for name in by_module}
-    for module in sorted(gui_modules):
-        assignments[0].append(module)
-        loads[0] += module_costs[module]
+    for name in sorted(gui_modules):
+        assignments[0].extend(by_module[name])
+        loads[0] += module_costs[name]
 
     available_shards = list(range(1, args.shard_count)) or [0]
     modules = sorted(
         (name for name in by_module if name not in gui_modules),
         key=lambda name: (-module_costs[name], name),
     )
+    expected_total = 0
     for module in modules:
-        target = min(available_shards, key=lambda index: (loads[index], index))
-        assignments[target].append(module)
-        loads[target] += module_costs[module]
+        module_obj = sys.modules.get(module)
+        weights = getattr(module_obj, "SCENARIO_COSTS", None) if module_obj else None
+        if isinstance(weights, dict):
+            module_total = sum(weights.values())
+            expected_total += module_total
+            if module_total != args.expected_scenarios:
+                print(
+                    "ERROR: weighted scenario manifest totals {} but expected {}."
+                    .format(module_total, args.expected_scenarios),
+                    flush=True,
+                )
+                return 2
+            # Split only this explicitly declared deterministic stress module by
+            # test method. Other modules remain atomic to preserve fixture state.
+            for case in by_module[module]:
+                cost = int(weights.get(case._testMethodName, 1))
+                target = min(available_shards, key=lambda index: (loads[index], index))
+                assignments[target].append(case)
+                loads[target] += cost
+        else:
+            target = min(available_shards, key=lambda index: (loads[index], index))
+            assignments[target].extend(by_module[module])
+            loads[target] += module_costs[module]
 
-    print(
-        "ESTIMATED SHARD LOADS: {}".format(
-            {index: loads[index] for index in range(args.shard_count)}
-        ),
-        flush=True,
+    if expected_total != args.expected_scenarios:
+        print(
+            "ERROR: discovered stress scenarios total {} but expected {}."
+            .format(expected_total, args.expected_scenarios),
+            flush=True,
+        )
+        return 2
+
+    print("ESTIMATED SHARD LOADS: {}".format(
+        {index: loads[index] for index in range(args.shard_count)}
+    ), flush=True)
+
+    selected_cases = assignments[args.shard_index]
+    selected_modules = {case.__class__.__module__ for case in selected_cases}
+    selected_stress_cases = [
+        case for case in selected_cases
+        if "scenarios" in case.__class__.__dict__
+    ]
+    expected_shard_scenarios = sum(
+        int(getattr(sys.modules.get(case.__class__.__module__), "SCENARIO_COSTS", {})
+            .get(case._testMethodName, 0))
+        for case in selected_stress_cases
     )
 
-    selected_modules = set(assignments[args.shard_index])
-    selected_cases = []
-    for module in by_module:
-        if module in selected_modules:
-            selected_cases.extend(by_module[module])
-
     print(
-        "PARALLEL TEST MATRIX: shard {}/{} | modules={} | tests={} | estimated_work={}".format(
+        "PARALLEL TEST MATRIX: shard {}/{} | modules={} | tests={} | estimated_work={} | expected_scenarios={}".format(
             args.shard_index + 1,
             args.shard_count,
             len(selected_modules),
             len(selected_cases),
-            sum(module_costs[name] for name in selected_modules),
+            loads[args.shard_index],
+            expected_shard_scenarios,
         ),
         flush=True,
     )
@@ -114,8 +142,7 @@ def main() -> int:
     errors = 0
     total_run = 0
     total_scenarios = 0
-    stress_classes = {case.__class__ for case in selected_cases
-                      if "scenarios" in case.__class__.__dict__}
+    stress_classes = {case.__class__ for case in selected_stress_cases}
     for iteration in range(1, args.repeat_count + 1):
         print(
             "LOOP MATRIX: shard {}/{} | round {}/{}".format(
@@ -123,8 +150,6 @@ def main() -> int:
             ),
             flush=True,
         )
-        # Stateful stress-test counters must be scoped to one round so
-        # every round independently verifies exactly 50,100 assertions.
         for case in selected_cases:
             cls = case.__class__
             if "scenarios" in cls.__dict__:
@@ -137,16 +162,16 @@ def main() -> int:
         total_scenarios += round_scenarios
         round_failures = len(result.failures)
         round_errors = len(result.errors)
-        if stress_classes and round_scenarios != args.expected_scenarios:
+        if stress_classes and round_scenarios != expected_shard_scenarios:
             round_errors += 1
             print("SCENARIO COUNT ERROR: expected={} actual={}".format(
-                args.expected_scenarios, round_scenarios), flush=True)
+                expected_shard_scenarios, round_scenarios), flush=True)
         failures += round_failures
         errors += round_errors
         print(
-            "ROUND RESULT: round={} tests={} scenarios={} failures={} errors={} skipped={}".format(
-                iteration, result.testsRun, round_scenarios, round_failures,
-                round_errors, len(result.skipped)
+            "ROUND RESULT: round={} tests={} scenarios={} expected_scenarios={} failures={} errors={} skipped={}".format(
+                iteration, result.testsRun, round_scenarios, expected_shard_scenarios,
+                round_failures, round_errors, len(result.skipped)
             ),
             flush=True,
         )
