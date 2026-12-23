@@ -14,6 +14,16 @@ if "class SpreadsheetApp" not in s:
 
 runtime = r'''
 # LXC_COLLAPSIBLE_WORKSPACE_053
+def _lxc_workspace_cancel_after_053(self, event=None):
+    if event is not None and event.widget is not self.root:
+        return
+    pending = getattr(self, "_lxc_workspace_after_id_053", None)
+    if pending is not None:
+        try:
+            self.root.after_cancel(pending)
+        except Exception:
+            pass
+        self._lxc_workspace_after_id_053 = None
 def _lxc_workspace_set_ribbon_053(self, visible=None):
     bar = getattr(self, "command_bar", None)
     if bar is None or not bar.winfo_exists():
@@ -125,7 +135,11 @@ def _lxc_workspace_build_ui_053(self):
         self.root.bind("<Control-F1>", lambda event: self._lxc_workspace_set_ribbon_053(False))
         self.root.bind("<F11>", lambda event: self._lxc_workspace_toggle_sidebar_053())
         # Re-assert expanded mode after Tk has completed first layout.
-        self.root.after(250, lambda: self._lxc_workspace_set_ribbon_053(True))
+        self._lxc_workspace_after_id_053 = self.root.after(
+            250, lambda: self._lxc_workspace_set_ribbon_053(True))
+        self.root.bind("<Destroy>",
+            lambda event, owner=self: _lxc_workspace_cancel_after_053(owner, event),
+            add="+")
         # Give the sheet more vertical space by reducing the brand banner.
         try:
             self.banner.configure(height=88)
