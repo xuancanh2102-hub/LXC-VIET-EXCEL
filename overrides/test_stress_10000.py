@@ -53,8 +53,7 @@ class TenThousandRegressionScenarios(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
-        print(f"[LXC 50.1K] Independent regression assertions passed: {cls.scenarios:,} / 50,100")
-        if cls.scenarios!=50100: raise AssertionError(f"Expected 50,100, got {cls.scenarios}")
+        print(f"[LXC 50.1K] Assertions executed on this shard: {cls.scenarios:,}")
 
     def test_1500_input_parser_scenarios(self):
         for i in range(1500):
@@ -252,10 +251,10 @@ class TenThousandRegressionScenarios(unittest.TestCase):
                 expected=("break","break",True,i+1,"break",True,f"edited-{i}",2)
                 self.eq(result,expected,f"double click cell ownership and stale FocusOut {i}")
 
-    def test_40100_additional_input_and_formula_assertions(self):
-        # Four separately counted checks for each of 10,025 deterministic values.
-        # The existing suite contributes 10,000 assertions; this adds 40,100 for 50,100 per round.
-        for i in range(10025):
+def _additional_input_formula_scenarios(start, stop):
+    def test(self):
+        # Four separately counted checks for each deterministic input.
+        for i in range(start, stop):
             n=i+1
             self.eq(app.parse_cell_value(str(n)),n,f"50.1K integer parser {i}")
             decimal=f"{n}.25"
@@ -264,5 +263,31 @@ class TenThousandRegressionScenarios(unittest.TestCase):
             self.eq(app.parse_cell_value(formula),formula,f"50.1K formula preservation {i}")
             identifier=f"{n:06d}"
             self.eq(app.parse_cell_value(identifier),identifier,f"50.1K leading-zero identifier {i}")
+    return test
+
+
+# Publish small independent test methods so the 40,100 assertions can be
+# scheduled across the Windows shards instead of monopolizing one runner.
+for _part in range(9):
+    _start = (10025 * _part) // 9
+    _stop = (10025 * (_part + 1)) // 9
+    _method = _additional_input_formula_scenarios(_start, _stop)
+    _method.__name__ = f"test_additional_input_formula_part_{_part + 1:02d}"
+    setattr(TenThousandRegressionScenarios, _method.__name__, _method)
+
+
+SCENARIO_COSTS = {
+    "test_1500_input_parser_scenarios": 1500,
+    "test_2000_formula_engine_scenarios": 2000,
+    "test_2000_formatting_scenarios": 2000,
+    "test_1500_xlsx_roundtrip_assertions": 1500,
+    "test_1000_csv_application_roundtrips": 1000,
+    "test_1000_sheet_undo_redo_scenarios": 1000,
+    "test_500_range_selection_and_500_double_click_editor_scenarios": 1000,
+}
+for _part in range(9):
+    _start = (10025 * _part) // 9
+    _stop = (10025 * (_part + 1)) // 9
+    SCENARIO_COSTS[f"test_additional_input_formula_part_{_part + 1:02d}"] = (_stop - _start) * 4
 
 if __name__=="__main__": unittest.main(verbosity=2)
