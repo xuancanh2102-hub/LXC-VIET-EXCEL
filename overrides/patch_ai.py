@@ -322,8 +322,7 @@ methods = r'''    def _external_app_path(self, key):
                     "https://generativelanguage.googleapis.com/v1beta/interactions",
                     data=data,
                     headers={"x-goog-api-key": request_api_key,
-                             "Content-Type": "application/json",
-                             "Api-Revision": "2026-05-20"},
+                             "Content-Type": "application/json"},
                     method="POST")
                 with urllib.request.urlopen(req, timeout=60) as response:
                     result = json.loads(response.read().decode("utf-8"))
