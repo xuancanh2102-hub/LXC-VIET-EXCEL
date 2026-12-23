@@ -1,4 +1,15 @@
-# LXC_NAME_MANAGER_056
+from pathlib import Path
+import ast, re
+
+p=Path("app.py")
+source=p.read_text(encoding="utf-8")
+marker="# LXC_NAME_MANAGER_056"
+if marker in source:
+    raise SystemExit("Name Manager patch already applied")
+anchor=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",source)
+if not anchor:
+    raise SystemExit("Cannot locate app startup guard")
+runtime = r'''# LXC_NAME_MANAGER_056
 import re as _lxc_nm_re
 from openpyxl.workbook.defined_name import DefinedName as _LXC_DefinedName
 
@@ -110,3 +121,8 @@ def _lxc_refresh_menus_056(self):
     self.edit_menu.add_command(label="Name Manager / Quản lý vùng tên",command=self.name_manager)
     return result
 SpreadsheetApp._refresh_menus=_lxc_refresh_menus_056
+'''
+candidate=source[:anchor.start()]+runtime+"\n\n"+source[anchor.start():]
+ast.parse(candidate)
+p.write_text(candidate,encoding="utf-8")
+print("Applied Name Manager patch 0.5.6")
