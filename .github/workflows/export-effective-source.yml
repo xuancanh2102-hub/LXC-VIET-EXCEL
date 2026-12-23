@@ -301,7 +301,17 @@ jobs:
             Write-Host "LXC process remained alive for 10 seconds; visual GUI test deferred to an interactive desktop."
           }
           finally {
+            # The packaged desktop launcher can spawn a child process. Stop the full
+            # process tree by image name so the executable is not left locked on disk.
+            & taskkill.exe /F /T /IM "LXC VIET EXCEL.exe" 2>$null | Out-Null
             if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            $app.Refresh()
+            $waitUntil = (Get-Date).AddSeconds(10)
+            do {
+              Start-Sleep -Milliseconds 250
+              $remaining = @(Get-Process -Name "LXC VIET EXCEL" -ErrorAction SilentlyContinue)
+            } while ($remaining.Count -gt 0 -and (Get-Date) -lt $waitUntil)
+            if ($remaining.Count -gt 0) { throw "LXC process tree could not be stopped before uninstall." }
           }
           $uninstaller = Join-Path $installDir "unins000.exe"
           if (!(Test-Path $uninstaller)) { throw "Uninstaller missing." }
