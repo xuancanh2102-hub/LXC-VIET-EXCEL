@@ -254,8 +254,8 @@ class TenThousandRegressionScenarios(unittest.TestCase):
 
     def test_40000_additional_input_and_formula_assertions(self):
         # Four separately counted checks for each of 10,000 deterministic values.
-        # Together with the existing 16,000 assertions this is exactly 56,000 per round.
-        for i in range(10000):
+        # Together with the existing 15,900 assertions this is exactly 56,000 per round.
+        for i in range(10025):
             n=i+1
             self.eq(app.parse_cell_value(str(n)),n,f"50K integer parser {i}")
             decimal=f"{n}.25"
