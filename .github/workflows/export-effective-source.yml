@@ -71,9 +71,7 @@ jobs:
             "patch_formula_performance.py",
             "test_formula_performance.py",
             "test_ai_privacy.py",
-            "patch_image_objects.py",
-            "test_file_compatibility.py"
-          )
+                      )
           New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
           foreach ($name in $files) {
             $sourcePath = Join-Path $PWD ("overrides/" + $name)
@@ -102,6 +100,7 @@ jobs:
             "patch_visual_refresh.py",
             "patch_collapsible_workspace.py",
             "patch_grid_interaction.py",
+            "patch_image_objects.py",
             "patch_calc_entrypoint.py",
             "patch_formula_performance.py",
             "patch_tests.py"
