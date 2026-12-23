@@ -24,7 +24,7 @@
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
 ## Bộ cài Windows
-GitHub Actions chỉ phát hành artifact sau khi kiểm thử, đóng gói, khởi chạy được cửa sổ LXC, chụp ảnh và biên dịch Setup EXE offline thành công. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.4**.
+GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịch ứng dụng, biên dịch bộ cài offline, cài thử/gỡ cài đặt, kiểm tra tiến trình khởi động và kiểm thử tương tác XLSX↔ODS với LibreOffice đều đạt. Máy chạy CI là môi trường không tương tác, vì vậy kiểm tra trực quan toàn bộ giao diện vẫn phải thực hiện trên Windows 10/11 thật. Tên artifact: **LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.4**.
 
 
 ## Bản 0.4.9 — phạm vi tương thích đã kiểm tra
