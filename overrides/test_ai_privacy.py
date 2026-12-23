@@ -27,6 +27,12 @@ class AIAccessBoundaryTests(unittest.TestCase):
         for token in ("file_name", "sheet_name", "selected_cell"):
             self.assertIn(token, self.send_source)
 
+    def test_background_request_uses_frozen_mode_and_key(self):
+        self.assertIn("request_mode = mode", self.send_source)
+        self.assertIn("request_api_key = self.ai_api_key", self.send_source)
+        self.assertIn("if request_mode == \"cad\":", self.send_source)
+        self.assertIn('"x-goog-api-key": request_api_key', self.send_source)
+
 
 if __name__ == "__main__":
     unittest.main()
