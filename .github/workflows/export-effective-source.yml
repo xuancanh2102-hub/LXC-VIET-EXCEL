@@ -108,7 +108,7 @@ jobs:
             python $patch
             if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
           }
-          python -m py_compile app.py $patches compatibility_audit.py
+          python -m py_compile app.py $patches compatibility_audit.py tests/test_ai_privacy.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
           Pop-Location
 
