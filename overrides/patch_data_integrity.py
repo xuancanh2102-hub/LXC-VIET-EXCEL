@@ -14,7 +14,7 @@ marker = "LXC_DATA_INTEGRITY_V054"
 if marker in s:
     raise SystemExit("Data-integrity patch already applied")
 
-anchor = re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\"]__main__['\\"]\\s*:", s)
+anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
 if not anchor:
     raise SystemExit("Cannot find application startup guard")
 
