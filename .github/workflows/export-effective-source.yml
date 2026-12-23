@@ -190,7 +190,7 @@ jobs:
             $officeDir = $officePaths | Where-Object { Test-Path (Join-Path $_ 'soffice.exe') } | Select-Object -First 1
           }
           if (!$officeDir) { throw 'LibreOffice executable not found; interoperability tests must not be skipped.' }
-          $officeDir | Out-File -FilePath $env:GITHUB_PATH -Append
+          # Do not prepend LibreOffice's private Python runtime to PATH; keep actions/setup-python active.
           & (Join-Path $officeDir 'soffice.exe') --version
 
       - name: Run assigned regression shard
