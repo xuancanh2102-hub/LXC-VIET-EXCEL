@@ -1,0 +1,117 @@
+name: LXC VIET EXCEL GUI Video
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/gui-video.yml'
+      - 'overrides/**'
+      - '*Source.zip'
+
+permissions:
+  contents: read
+
+jobs:
+  gui-video:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+
+      - name: Extract and prepare LXC source
+        shell: pwsh
+        run: |
+          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
+          if (!$zip) { throw 'Source ZIP not found.' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath source -Force
+          $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
+          if (!(Test-Path (Join-Path $project 'app.py'))) { throw 'app.py missing.' }
+          $files = @(
+            'installer.iss','patch_ui.py','patch_gridlines.py','patch_professional_ui.py',
+            'patch_data.py','patch_csv_compat.py','patch_tests.py','parallel_unittest.py',
+            'patch_ai.py','patch_canvas_grid.py','compatibility_audit.py','patch_formula_engine.py',
+            'patch_experience.py','patch_ribbon_plus.py','patch_toolbar_audit.py',
+            'patch_visual_refresh.py','patch_collapsible_workspace.py','patch_grid_interaction.py'
+          )
+          foreach ($file in $files) {
+            Copy-Item (Join-Path $PWD "overrides/$file") (Join-Path $project $file) -Force
+          }
+          foreach ($file in @('test_file_compatibility.py','test_stress_compatibility.py','test_stress_thousands.py','test_stress_10000.py','test_grid_selection_ui.py','test_formatting_toolbar_ui.py')) {
+            Copy-Item (Join-Path $PWD "overrides/$file") (Join-Path $project "tests/$file") -Force
+          }
+          "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Install application dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Apply production patches
+        shell: pwsh
+        run: |
+          $patches = @(
+            'patch_ui.py','patch_gridlines.py','patch_professional_ui.py','patch_data.py',
+            'patch_csv_compat.py','patch_ai.py','patch_canvas_grid.py','patch_formula_engine.py',
+            'patch_experience.py','patch_ribbon_plus.py','patch_toolbar_audit.py',
+            'patch_visual_refresh.py','patch_collapsible_workspace.py','patch_grid_interaction.py',
+            'patch_tests.py'
+          )
+          foreach ($patch in $patches) {
+            python $patch
+            if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
+          }
+          python -m py_compile app.py
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Build Windows application
+        shell: cmd
+        run: build_windows.bat
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Record GUI interaction video
+        shell: pwsh
+        timeout-minutes: 5
+        run: |
+          python -m pip install --disable-pip-version-check pyautogui imageio-ffmpeg
+          $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
+          $video = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_GUI_Test.mp4'
+          if (!(Test-Path $exe)) { throw 'Built LXC executable not found.' }
+          $proc = Start-Process -FilePath $exe -PassThru
+          $recorder = $null
+          try {
+            $deadline = (Get-Date).AddSeconds(40)
+            do { Start-Sleep -Milliseconds 500; $proc.Refresh() } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
+            if ($proc.HasExited -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'LXC main window did not appear.' }
+            $ffmpeg = (python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())').Trim()
+            $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',$video) -PassThru -NoNewWindow
+            Start-Sleep -Seconds 2
+            python -c "import pyautogui,time; pyautogui.moveTo(700,450,duration=1); pyautogui.click(); time.sleep(1); pyautogui.write('LXC GUI VIDEO TEST',interval=0.07); pyautogui.press('enter'); time.sleep(2); pyautogui.moveTo(850,450,duration=1); pyautogui.click(); time.sleep(2); pyautogui.hotkey('ctrl','a'); time.sleep(3)"
+            if ($LASTEXITCODE -ne 0) { throw 'Automated GUI interaction failed.' }
+            Wait-Process -Id $recorder.Id -Timeout 35 -ErrorAction Stop
+            $recorder.Refresh()
+            if ($recorder.ExitCode -ne 0) { throw "FFmpeg failed with exit code $($recorder.ExitCode)." }
+            if (!(Test-Path $video) -or (Get-Item $video).Length -lt 50000) { throw 'Video output is missing or too small.' }
+            Write-Host "VIDEO CREATED: $video"
+          }
+          finally {
+            if ($recorder -and !$recorder.HasExited) { Stop-Process -Id $recorder.Id -Force -ErrorAction SilentlyContinue }
+            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+          }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Upload video for viewing
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-GUI-Video
+          path: ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_GUI_Test.mp4
+          if-no-files-found: error
+          retention-days: 30
