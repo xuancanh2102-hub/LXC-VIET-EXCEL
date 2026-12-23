@@ -280,7 +280,7 @@ jobs:
       - name: Compile offline Setup EXE
         shell: pwsh
         run: |
-          $iscc = "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe"
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
           if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing." }
           & $iscc "installer.iss"
           if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
@@ -300,8 +300,8 @@ jobs:
           $installedExe = Join-Path $installDir "LXC VIET EXCEL.exe"
           if (!(Test-Path $installedExe)) { throw "Installed LXC executable missing." }
           $loPaths = @(
-            "$env:ProgramFiles\\LibreOffice\\program\\soffice.exe",
-            "${env:ProgramFiles(x86)}\\LibreOffice\\program\\soffice.exe"
+            "$env:ProgramFiles\LibreOffice\program\soffice.exe",
+            "${env:ProgramFiles(x86)}\LibreOffice\program\soffice.exe"
           )
           if (-not ($loPaths | Where-Object { Test-Path $_ })) { throw "Bundled Calc MSI did not install LibreOffice." }
           $app = Start-Process -FilePath $installedExe -PassThru
