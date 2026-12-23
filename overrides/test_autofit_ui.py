@@ -56,6 +56,17 @@ class AutoFitGeometryTests(unittest.TestCase):
             with self.subTest(method=name):
                 self.assertTrue(callable(getattr(app.SpreadsheetApp, name, None)))
 
+    def test_click_and_drag_handlers_use_resized_grid_geometry(self):
+        import inspect
+        click = inspect.getsource(app.SpreadsheetApp._lxc_grid_click_v048)
+        drag = inspect.getsource(app.SpreadsheetApp._lxc_grid_drag_v048)
+        self.assertIn("_lxc_grid_find_col_v050", click)
+        self.assertIn("_lxc_grid_find_row_v050", click)
+        self.assertIn("_lxc_grid_find_col_v050", drag)
+        self.assertIn("_lxc_grid_find_row_v050", drag)
+        self.assertNotIn("return _lxc_grid_click_v048(self, event)", click)
+        self.assertNotIn("return _lxc_grid_drag_v048(self, event)", drag)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
