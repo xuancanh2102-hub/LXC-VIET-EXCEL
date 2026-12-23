@@ -152,7 +152,6 @@ jobs:
           if (!(Test-Path $archive)) { throw "Effective source archive missing." }
           Expand-Archive -LiteralPath $archive -DestinationPath "source" -Force
           if (!(Test-Path "source/app.py")) { throw "Effective source app.py missing." }
-          "PROJECT_DIR=$((Join-Path $PWD 'source'))" | Out-File -FilePath $env:GITHUB_ENV -Append
 
       - name: Set up Python 3.11 x64
         uses: actions/setup-python@v5
@@ -165,7 +164,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
-        working-directory: ${{ env.PROJECT_DIR }}
+        working-directory: source
 
       - name: Cache LibreOffice installation
         uses: actions/cache@v4
@@ -200,7 +199,7 @@ jobs:
           $exitCode = $LASTEXITCODE
           Get-Content $log
           if ($exitCode -ne 0) { throw "Effective-source shard ${{ matrix.shard }} failed with exit code $exitCode." }
-        working-directory: ${{ env.PROJECT_DIR }}
+        working-directory: source
 
       - name: Upload regression shard log
         if: always()
