@@ -107,6 +107,9 @@ methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=Fals
         if not self.ai_api_key:
             self._ai_set_key()
         if not self.ai_api_key:
+            self._ai_append("LXC AI",
+                "Chưa có Gemini API key nên chưa thể lập kế hoạch. "
+                "Lấy khóa tại https://aistudio.google.com/apikey rồi thiết lập AI.")
             return
         prompt = self._ai_prompt.get("1.0", "end").strip() if self._ai_prompt else ""
         if not prompt:
@@ -175,7 +178,8 @@ methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=Fals
                     "https://generativelanguage.googleapis.com/v1beta/interactions",
                     data=data,
                     headers={"x-goog-api-key": request_api_key,
-                             "Content-Type": "application/json"},
+                             "Content-Type": "application/json",
+                             "Api-Revision": "2026-05-20"},
                     method="POST"
                 )
                 with urllib.request.urlopen(req, timeout=60) as response:
