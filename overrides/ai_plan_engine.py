@@ -73,6 +73,10 @@ def validate_plan(raw_plan, current_sheet, sheet_names):
             formula = operation.get("formula")
             if not isinstance(formula, str) or not formula.startswith("="):
                 raise ValueError(f"Cell {cell} formula must begin with '='.")
+            upper_formula = formula.upper()
+            external_tokens = ("[", "]", "WEBSERVICE(", "HYPERLINK(", "RTD(", "DDE(", "CALL(", "REGISTER.ID(")
+            if any(token in upper_formula for token in external_tokens):
+                raise ValueError(f"External workbook links or external-data functions are not allowed in {cell}.")
             if len(formula) > MAX_FORMULA_LENGTH:
                 raise ValueError(f"Formula for cell {cell} is too long.")
             normalized.append({"type": "set_formula", "sheet": current_sheet, "cell": cell, "formula": formula})

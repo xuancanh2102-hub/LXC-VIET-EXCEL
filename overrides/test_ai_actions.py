@@ -65,6 +65,9 @@ class AIPlanEngineTests(unittest.TestCase):
             {"type": "set_cell", "cell": "A2", "value": "=1+1"},
             {"type": "set_cell", "cell": "A2", "value": {"nested": "object"}},
             {"type": "set_formula", "cell": "A2", "formula": "SUM(A1:A2)"},
+            {"type": "set_formula", "cell": "A2", "formula": "=[Other.xlsx]Sheet1!A1"},
+            {"type": "set_formula", "cell": "A2", "formula": "=HYPERLINK(""https://example.com"")"},
+            {"type": "set_formula", "cell": "A2", "formula": "=WEBSERVICE(""https://example.com"")"},
             {"type": "run_code", "cell": "A2"},
         ]
         for operation in invalid:
@@ -103,6 +106,19 @@ class AIPlanEngineTests(unittest.TestCase):
         self.assertEqual(count, 2)
         self.assertEqual(self.workbook["Data"]["A1"].value, 99)
         self.assertEqual(self.workbook["Data"]["C1"].value, "=A1*2")
+        history_push.assert_called_once_with()
+
+
+    def test_apply_plan_rolls_back_partial_changes_on_unexpected_operation(self):
+        plan = {"operations": [
+            {"type": "set_cell", "cell": "A1", "value": 99},
+            {"type": "unexpected", "cell": "B1"},
+        ]}
+        history_push = Mock()
+        with self.assertRaises(ValueError):
+            ai_plan_engine.apply_plan(self.workbook, "Data", plan, history_push)
+        self.assertEqual(self.workbook["Data"]["A1"].value, 10)
+        self.assertEqual(self.workbook["Data"]["B1"].value, "old")
         history_push.assert_called_once_with()
 
     def test_empty_plan_does_not_push_history_or_mutate(self):
@@ -167,6 +183,20 @@ class AIPlanApprovalTests(unittest.TestCase):
         self.assertEqual(instance.wb["Data"]["A1"].value, 20)
         instance._lxc_history_push.assert_called_once_with()
         self.assertTrue(instance._dirty)
+
+
+    def test_plan_is_rejected_if_cad_mode_selected_during_request(self):
+        instance = self.make_app()
+        instance._ai_mode = "cad"
+        answer = json.dumps({
+            "summary": "Set A1",
+            "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
+        })
+        with patch.object(lxc_app.messagebox, "askyesno", return_value=True) as confirm:
+            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        confirm.assert_not_called()
+        self.assertEqual(instance.wb["Data"]["A1"].value, 10)
+        instance._lxc_history_push.assert_not_called()
 
     def test_plan_is_rejected_if_sheet_changed_during_request(self):
         instance = self.make_app()
