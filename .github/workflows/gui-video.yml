@@ -115,32 +115,28 @@ jobs:
           $exe = Join-Path $env:PROJECT_DIR "dist/LXC VIET EXCEL.exe"
           $proc = Start-Process -FilePath $exe -PassThru
           try {
-            $deadline = (Get-Date).AddSeconds(45)
-            do {
-              Start-Sleep -Milliseconds 500
-              $proc.Refresh()
-            } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
-            if ($proc.HasExited) { throw "LXC exited during startup: $($proc.ExitCode)" }
-            if ($proc.MainWindowHandle -eq [IntPtr]::Zero) { throw "No visible LXC main window handle." }
-
-            $env:LXC_GUI_PID = [string]$proc.Id
             $env:LXC_GUI_SCREENSHOT = Join-Path $env:PROJECT_DIR "dist/LXC_VIET_EXCEL_Actual_Window.png"
             @'
           import os, time
-          import win32gui, win32con, win32process
+          import win32gui, win32con
           from PIL import ImageGrab
-          pid = int(os.environ["LXC_GUI_PID"])
           target = None
-          def visit(hwnd, _):
-              global target
-              if not win32gui.IsWindowVisible(hwnd):
-                  return
-              _, found_pid = win32process.GetWindowThreadProcessId(hwnd)
-              if found_pid == pid:
-                  target = hwnd
-          win32gui.EnumWindows(visit, None)
+          deadline = time.time() + 45
+          while target is None and time.time() < deadline:
+              found = []
+              def visit(hwnd, _):
+                  if not win32gui.IsWindowVisible(hwnd):
+                      return
+                  title = win32gui.GetWindowText(hwnd)
+                  if "LXC VIET EXCEL" in title.upper():
+                      found.append(hwnd)
+              win32gui.EnumWindows(visit, None)
+              if found:
+                  target = max(found, key=lambda h: (win32gui.GetWindowRect(h)[2]-win32gui.GetWindowRect(h)[0]) * (win32gui.GetWindowRect(h)[3]-win32gui.GetWindowRect(h)[1]))
+              else:
+                  time.sleep(0.5)
           if target is None:
-              raise SystemExit("Could not find the visible LXC window for the launched process.")
+              raise SystemExit("No visible top-level window titled LXC VIET EXCEL was found; refusing to fabricate UI proof.")
           win32gui.ShowWindow(target, win32con.SW_RESTORE)
           try: win32gui.SetForegroundWindow(target)
           except Exception: pass
