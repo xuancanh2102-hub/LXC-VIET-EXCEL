@@ -1,4 +1,4 @@
-""""Geometry tests for Excel-style automatic sizing and manual resize support."""
+"""Geometry tests for Excel-style automatic sizing and manual resize support."""
 import unittest
 from types import SimpleNamespace
 
