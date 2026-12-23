@@ -194,7 +194,7 @@ def _lxc_autofit_all_v050(self):
             self.status.config(text="Đã tự động căn kích thước hàng và cột theo nội dung.")
     except Exception:
         pass
-    _lxc_grid_draw_v048(self)
+    self._lxc_grid_draw_v048()
     return len(cells)
 
 def _lxc_autofit_cell_v050(self, coordinate):
@@ -202,7 +202,7 @@ def _lxc_autofit_cell_v050(self, coordinate):
         cell = self._sheet()[coordinate]
         _lxc_autofit_column_v050(self, cell.column)
         _lxc_autofit_row_v050(self, cell.row)
-        _lxc_grid_draw_v048(self)
+        self._lxc_grid_draw_v048()
     except Exception:
         pass
 
@@ -269,7 +269,7 @@ def _lxc_grid_click_autofit_v050(self, event):
         self.formula_var.set("" if value is None else str(value))
         self._lxc_selection_anchor_v048 = (1, col)
         self._lxc_selection_range_v048 = (1, col, MAX_ROWS, col)
-        _lxc_grid_draw_v048(self)
+        self._lxc_grid_draw_v048()
         return "break"
     if x < rowhead and y >= colhead:
         row = _lxc_grid_find_row_v050(self, y)
@@ -281,7 +281,7 @@ def _lxc_grid_click_autofit_v050(self, event):
         self.formula_var.set("" if value is None else str(value))
         self._lxc_selection_anchor_v048 = (row, 1)
         self._lxc_selection_range_v048 = (row, 1, row, MAX_COLS)
-        _lxc_grid_draw_v048(self)
+        self._lxc_grid_draw_v048()
         return "break"
     return _lxc_grid_click_v048(self, event)
 
@@ -301,7 +301,7 @@ def _lxc_grid_drag_autofit_v050(self, event):
     else:
         self._lxc_row_heights_v050[index] = logical
     self._lxc_size_prefix_cache_v050.clear()
-    _lxc_grid_draw_v048(self)
+    self._lxc_grid_draw_v048()
     return "break"
 
 def _lxc_grid_release_resize_v050(self, event=None):
@@ -320,11 +320,11 @@ def _lxc_grid_begin_edit_autofit_v050(self, event=None):
             else:
                 _lxc_autofit_row_v050(self, hit[1])
                 self.status.config(text=f"Đã AutoFit hàng {hit[1]}.")
-            _lxc_grid_draw_v048(self)
+            self._lxc_grid_draw_v048()
             return "break"
     editor = getattr(self, "_grid_editor", None)
     if editor is not None and editor.winfo_exists():
-        _lxc_grid_finish_edit_v048(self, True)
+        self._lxc_grid_finish_edit_v048(True)
     cell = self._sheet()[self.selected_cell]
     x = _lxc_grid_col_x_v050(self, cell.column) - self.grid_canvas.canvasx(0)
     y = _lxc_grid_row_y_v050(self, cell.row) - self.grid_canvas.canvasy(0)
@@ -505,7 +505,7 @@ def _lxc_wrap_paste_v050(original):
                     _lxc_autofit_column_v050(self, col)
                 for row in range(min(top, bottom), max(top, bottom) + 1):
                     _lxc_autofit_row_v050(self, row)
-                _lxc_grid_draw_v048(self)
+                self._lxc_grid_draw_v048()
             else:
                 self._lxc_autofit_all_v050()
         except Exception:
@@ -571,14 +571,14 @@ SpreadsheetApp._lxc_grid_autofit_all_v050 = _lxc_autofit_all_v050
 anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
 if not anchor:
     raise SystemExit("Cannot locate application startup guard")
-s = s[:anchor.start()] + runtime + "\n\n" + s[anchor.start():]
-# The base UI builders are wrapped after the class has been generated.
-s += r'''
+# Assign the final UI wrappers before the application startup guard executes.
+runtime += r'''
 
 SpreadsheetApp._lxc_autofit_original_build_ui_v050 = SpreadsheetApp._build_ui
 SpreadsheetApp._build_ui = _lxc_autofit_build_ui_v050(SpreadsheetApp._build_ui)
 SpreadsheetApp._lxc_autofit_original_set_language_v050 = SpreadsheetApp.set_language
 SpreadsheetApp.set_language = _lxc_autofit_set_language_v050(SpreadsheetApp.set_language)
 '''
+s = s[:anchor.start()] + runtime + "\n\n" + s[anchor.start():]
 p.write_text(s, encoding="utf-8")
 print("LXC AutoFit and drag-resize patch installed")
