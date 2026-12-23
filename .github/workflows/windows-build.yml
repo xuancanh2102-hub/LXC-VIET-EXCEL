@@ -380,10 +380,47 @@ jobs:
           $setup = Join-Path $env:PROJECT_DIR 'installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe'
           if (!(Test-Path $setup)) { throw 'Setup EXE was not created.' }
 
+      - name: Install-test the actual offline Setup EXE
+        shell: pwsh
+        run: |
+          $setup = Join-Path $env:PROJECT_DIR 'installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe'
+          $installDir = Join-Path $env:RUNNER_TEMP 'LXC-VIET-EXCEL-Install-Smoke'
+          if (!(Test-Path $setup)) { throw 'Setup EXE is missing before install test.' }
+          $sourceExe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
+          $sourceHash = (Get-FileHash -LiteralPath $sourceExe -Algorithm SHA256).Hash
+          $install = Start-Process -FilePath $setup -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Silent installer failed with exit code $($install.ExitCode)." }
+          $installedExe = Join-Path $installDir 'LXC VIET EXCEL.exe'
+          if (!(Test-Path $installedExe)) { throw 'Installed application executable is missing.' }
+          $installedHash = (Get-FileHash -LiteralPath $installedExe -Algorithm SHA256).Hash
+          if ($sourceHash -ne $installedHash) { throw 'Installed executable differs from the tested build executable.' }
+          foreach ($file in @('README_VI.md','LICENSE.txt','THIRD_PARTY_NOTICES.md')) {
+            if (!(Test-Path (Join-Path $installDir $file))) { throw "Installer omitted required file: $file" }
+          }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(25)
+            do {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Installed application exited during startup (exit code $($app.ExitCode))." }
+            } while ($app.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Installed application did not expose a main window within 25 seconds.' }
+            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe"
+          }
+          finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          }
+          $uninstaller = Join-Path $installDir 'unins000.exe'
+          if (!(Test-Path $uninstaller)) { throw 'Installer did not create its uninstaller.' }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
+          if (Test-Path $installedExe) { throw 'Uninstall smoke test left the application executable behind.' }
+
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.5.2-Source-Audit
+          name: LXC-VIET-EXCEL-0.5.4-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -393,7 +430,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.2
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.4
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
