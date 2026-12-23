@@ -63,8 +63,10 @@ jobs:
             "test_grid_selection_ui.py",
             "test_formatting_toolbar_ui.py",
             "test_workspace_ui.py",
+            "test_autofit_ui.py",
             "patch_experience.py",
             "patch_ribbon_plus.py",
+            "patch_autofit.py",
             "patch_toolbar_audit.py",
             "patch_visual_refresh.py",
             "patch_collapsible_workspace.py",
@@ -102,6 +104,7 @@ jobs:
             "patch_formula_engine.py",
             "patch_experience.py",
             "patch_ribbon_plus.py",
+            "patch_autofit.py",
             "patch_toolbar_audit.py",
             "patch_visual_refresh.py",
             "patch_collapsible_workspace.py",
@@ -116,7 +119,7 @@ jobs:
             python $patch
             if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
           }
-          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
           Pop-Location
 
