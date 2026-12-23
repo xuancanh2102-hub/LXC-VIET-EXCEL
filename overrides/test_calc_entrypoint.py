@@ -1,0 +1,43 @@
+import ast
+import unittest
+from pathlib import Path
+
+
+class CalcEntryPointTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.source = Path("app.py").read_text(encoding="utf-8")
+        cls.tree = ast.parse(cls.source)
+        cls.methods = {
+            node.name: node
+            for node in ast.walk(cls.tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        }
+
+    def _self_method_refs(self, method_name):
+        method = self.methods[method_name]
+        return {
+            node.attr
+            for node in ast.walk(method)
+            if isinstance(node, ast.Attribute)
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "self"
+        }
+
+    def test_embedded_calc_method_is_exposed_in_file_menu_and_ribbon(self):
+        self.assertIn("open_in_calc", self.methods)
+        refs = self._self_method_refs("_refresh_menus") | self._self_method_refs("_build_ui")
+        self.assertIn("open_in_calc", refs)
+
+    def test_direct_calc_open_method_is_exposed_in_file_menu_and_ribbon(self):
+        self.assertIn("open_file_directly_in_calc", self.methods)
+        refs = self._self_method_refs("_refresh_menus") | self._self_method_refs("_build_ui")
+        self.assertIn("open_file_directly_in_calc", refs)
+
+    def test_calc_actions_are_available_in_all_supported_languages(self):
+        for key in ('"calc_engine"', '"calc_open_file"'):
+            self.assertGreaterEqual(self.source.count(key), 3)
+
+
+if __name__ == "__main__":
+    unittest.main()
