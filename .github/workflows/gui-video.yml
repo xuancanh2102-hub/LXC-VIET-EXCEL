@@ -49,7 +49,8 @@ jobs:
             "patch_experience.py","patch_ribbon_plus.py","patch_autofit.py","patch_toolbar_audit.py",
             "patch_visual_refresh.py","patch_collapsible_workspace.py","patch_grid_interaction.py",
             "patch_image_objects.py","patch_calc_entrypoint.py","test_calc_entrypoint.py",
-            "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py"
+            "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py",
+            "patch_name_manager.py","test_name_manager.py"
           )
           foreach ($name in $inputs) {
             $sourcePath = Join-Path $PWD ("overrides/" + $name)
@@ -80,7 +81,7 @@ jobs:
             "patch_csv_compat.py","patch_ai.py","patch_ai_actions.py","patch_canvas_grid.py",
             "patch_formula_engine.py","patch_experience.py","patch_ribbon_plus.py","patch_autofit.py",
             "patch_toolbar_audit.py","patch_visual_refresh.py","patch_collapsible_workspace.py",
-            "patch_grid_interaction.py","patch_image_objects.py","patch_calc_entrypoint.py",
+            "patch_grid_interaction.py","patch_name_manager.py","patch_image_objects.py","patch_calc_entrypoint.py",
             "patch_formula_performance.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
@@ -95,7 +96,7 @@ jobs:
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
