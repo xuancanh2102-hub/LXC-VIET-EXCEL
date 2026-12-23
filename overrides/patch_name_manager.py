@@ -73,9 +73,14 @@ def _lxc_name_manager_056(self):
             name_var.set(name); scope_var.set(scope); ref_var.set(ref); selected["key"]=(name,scope)
     def save_name():
         try:
+            new_name=_lxc_nm_validate_056(name_var.get())
+            new_scope=scope_var.get()
+            new_ref=str(ref_var.get() or "").strip()
+            if not new_ref: raise ValueError("Tham chiếu không được để trống.")
             old=selected["key"]
-            if old: _lxc_nm_delete_056(self,*old)
-            _lxc_nm_add_056(self,name_var.get(),ref_var.get(),scope_var.get())
+            same=bool(old and old[0].casefold()==new_name.casefold() and old[1]==new_scope)
+            _lxc_nm_add_056(self,new_name,new_ref,new_scope,replace=same)
+            if old and not same: _lxc_nm_delete_056(self,*old)
             selected["key"]=None; refresh(); self.status.config(text="Đã lưu vùng tên.")
         except Exception as exc: messagebox.showerror("Name Manager",str(exc),parent=win)
     def delete_name():
