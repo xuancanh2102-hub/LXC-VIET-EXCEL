@@ -53,8 +53,8 @@ class TenThousandRegressionScenarios(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
-        print(f"[LXC 10K] Independent regression scenarios passed: {cls.scenarios:,} / 10,000")
-        if cls.scenarios!=10000: raise AssertionError(f"Expected 10,000, got {cls.scenarios}")
+        print(f"[LXC 50K] Independent regression assertions passed: {cls.scenarios:,} / 50,000")
+        if cls.scenarios!=50000: raise AssertionError(f"Expected 50,000, got {cls.scenarios}")
 
     def test_1500_input_parser_scenarios(self):
         for i in range(1500):
@@ -251,5 +251,18 @@ class TenThousandRegressionScenarios(unittest.TestCase):
                         new_editor_still_alive,x.wb.active["B1"].value,_Editor.creations)
                 expected=("break","break",True,i+1,"break",True,f"edited-{i}",2)
                 self.eq(result,expected,f"double click cell ownership and stale FocusOut {i}")
+
+    def test_40000_additional_input_and_formula_assertions(self):
+        # Four separately counted checks for each of 10,000 deterministic values.
+        # Together with the existing 10,000 scenarios this is exactly 50,000 per round.
+        for i in range(10000):
+            n=i+1
+            self.eq(app.parse_cell_value(str(n)),n,f"50K integer parser {i}")
+            decimal=f"{n}.25"
+            self.eq(app.parse_cell_value(decimal),float(decimal),f"50K decimal parser {i}")
+            formula=f"=A{n}+1"
+            self.eq(app.parse_cell_value(formula),formula,f"50K formula preservation {i}")
+            identifier=f"{n:06d}"
+            self.eq(app.parse_cell_value(identifier),identifier,f"50K leading-zero identifier {i}")
 
 if __name__=="__main__": unittest.main(verbosity=2)
