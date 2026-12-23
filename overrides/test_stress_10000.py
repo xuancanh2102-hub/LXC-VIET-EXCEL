@@ -252,16 +252,16 @@ class TenThousandRegressionScenarios(unittest.TestCase):
                 expected=("break","break",True,i+1,"break",True,f"edited-{i}",2)
                 self.eq(result,expected,f"double click cell ownership and stale FocusOut {i}")
 
-    def test_40000_additional_input_and_formula_assertions(self):
-        # Four separately counted checks for each of 10,000 deterministic values.
+    def test_40100_additional_input_and_formula_assertions(self):
+        # Four separately counted checks for each of 10,025 deterministic values.
         # Together with the existing 15,900 assertions this is exactly 56,000 per round.
         for i in range(10025):
             n=i+1
-            self.eq(app.parse_cell_value(str(n)),n,f"50K integer parser {i}")
+            self.eq(app.parse_cell_value(str(n)),n,f"56K integer parser {i}")
             decimal=f"{n}.25"
-            self.eq(app.parse_cell_value(decimal),float(decimal),f"50K decimal parser {i}")
+            self.eq(app.parse_cell_value(decimal),float(decimal),f"56K decimal parser {i}")
             formula=f"=A{n}+1"
-            self.eq(app.parse_cell_value(formula),formula,f"50K formula preservation {i}")
+            self.eq(app.parse_cell_value(formula),formula,f"56K formula preservation {i}")
             identifier=f"{n:06d}"
             self.eq(app.parse_cell_value(identifier),identifier,f"50K leading-zero identifier {i}")
 
