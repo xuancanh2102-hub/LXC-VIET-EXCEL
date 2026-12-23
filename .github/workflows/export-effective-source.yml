@@ -49,6 +49,7 @@ jobs:
             "patch_csv_compat.py",
             "patch_tests.py",
             "parallel_unittest.py",
+            "run_required_calc_tests.py",
             "patch_ai.py",
             "patch_canvas_grid.py",
             "compatibility_audit.py",
@@ -110,7 +111,7 @@ jobs:
             python $patch
             if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
           }
-          python -m py_compile app.py $patches compatibility_audit.py tests/test_ai_privacy.py tests/test_file_compatibility.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py tests/test_ai_privacy.py tests/test_file_compatibility.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
           Pop-Location
 
