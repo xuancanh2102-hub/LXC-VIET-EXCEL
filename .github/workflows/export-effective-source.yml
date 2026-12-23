@@ -75,6 +75,8 @@ jobs:
             "patch_calc_entrypoint.py",
             "test_calc_entrypoint.py",
             "patch_formula_performance.py",
+            "patch_data_integrity.py",
+            "test_data_integrity.py",
             "test_formula_performance.py",
             "test_ai_privacy.py",
             "test_ai_actions.py"
@@ -112,6 +114,7 @@ jobs:
             "patch_image_objects.py",
             "patch_calc_entrypoint.py",
             "patch_formula_performance.py",
+            "patch_data_integrity.py",
             "patch_tests.py"
           )
           foreach ($patch in $patches) {
