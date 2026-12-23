@@ -1,0 +1,127 @@
+name: Export effective application source
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "overhaul/**"
+    paths:
+      - "LXC_VIET_EXCEL_Calc_Integrated_0.3.1_Source.zip"
+      - "overrides/**"
+      - ".github/workflows/export-effective-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Assemble effective source using production patch order
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
+          if (-not $zip) { throw "Canonical source archive not found." }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "source" -Force
+          $project = Join-Path $PWD "source/src/LXC_VIET_EXCEL"
+          if (!(Test-Path (Join-Path $project "app.py"))) { throw "app.py missing after extraction." }
+
+          $files = @(
+            "installer.iss",
+            "patch_ui.py",
+            "patch_gridlines.py",
+            "patch_professional_ui.py",
+            "patch_data.py",
+            "patch_csv_compat.py",
+            "patch_tests.py",
+            "parallel_unittest.py",
+            "patch_ai.py",
+            "patch_canvas_grid.py",
+            "compatibility_audit.py",
+            "patch_formula_engine.py",
+            "test_file_compatibility.py",
+            "test_stress_compatibility.py",
+            "test_stress_thousands.py",
+            "test_stress_10000.py",
+            "test_grid_selection_ui.py",
+            "test_formatting_toolbar_ui.py",
+            "patch_experience.py",
+            "patch_ribbon_plus.py",
+            "patch_toolbar_audit.py",
+            "patch_visual_refresh.py",
+            "patch_collapsible_workspace.py",
+            "patch_grid_interaction.py"
+          )
+          New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
+          foreach ($name in $files) {
+            $sourcePath = Join-Path $PWD ("overrides/" + $name)
+            if (!(Test-Path $sourcePath)) { throw "Required pipeline input missing: $sourcePath" }
+            $destination = if ($name -like "test_*.py") {
+              Join-Path $project ("tests/" + $name)
+            } else {
+              Join-Path $project $name
+            }
+            Copy-Item $sourcePath $destination -Force
+          }
+
+          Push-Location $project
+          $patches = @(
+            "patch_ui.py",
+            "patch_gridlines.py",
+            "patch_professional_ui.py",
+            "patch_data.py",
+            "patch_csv_compat.py",
+            "patch_ai.py",
+            "patch_canvas_grid.py",
+            "patch_formula_engine.py",
+            "patch_experience.py",
+            "patch_ribbon_plus.py",
+            "patch_toolbar_audit.py",
+            "patch_visual_refresh.py",
+            "patch_collapsible_workspace.py",
+            "patch_grid_interaction.py",
+            "patch_tests.py"
+          )
+          foreach ($patch in $patches) {
+            Write-Host "Applying $patch"
+            python $patch
+            if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
+          }
+          python -m py_compile app.py $patches compatibility_audit.py
+          if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
+          Pop-Location
+
+          $manifest = [ordered]@{
+            repository = "${{ github.repository }}"
+            commit = "${{ github.sha }}"
+            source_archive = $zip.Name
+            source_archive_sha256 = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
+            patch_order = $patches
+            generated_utc = (Get-Date).ToUniversalTime().ToString("o")
+            python_version = (python --version 2>&1 | Out-String).Trim()
+            status = "assembled-and-pycompiled"
+          }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $project "SOURCE_PROVENANCE.json") -Encoding utf8
+          $out = Join-Path $PWD "effective-source"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Compress-Archive -Path (Join-Path $project "*") -DestinationPath (Join-Path $out "LXC-VIET-EXCEL-effective-source.zip") -CompressionLevel Optimal
+          Copy-Item (Join-Path $project "SOURCE_PROVENANCE.json") (Join-Path $out "SOURCE_PROVENANCE.json")
+
+      - name: Upload effective source and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: effective-source/*
+          if-no-files-found: error
+          retention-days: 14
