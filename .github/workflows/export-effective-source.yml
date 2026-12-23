@@ -303,6 +303,7 @@ jobs:
           if ($remove.ExitCode -ne 0) { throw "Uninstall failed: $($remove.ExitCode)" }
           if (Test-Path $installedExe) { throw "Uninstall left the LXC executable behind." }
           Write-Host "OFFLINE INSTALLER SMOKE TEST PASSED."
+        working-directory: source
 
       - name: Run Calc interoperability tests with bundled LibreOffice
         shell: pwsh
