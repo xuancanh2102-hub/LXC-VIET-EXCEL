@@ -1,9 +1,11 @@
+import json
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from openpyxl import Workbook
 
 import ai_plan_engine
+import app as lxc_app
 
 
 class AIPlanEngineTests(unittest.TestCase):
@@ -109,6 +111,76 @@ class AIPlanEngineTests(unittest.TestCase):
         self.assertEqual(ai_plan_engine.apply_plan(self.workbook, "Data", plan, history_push), 0)
         history_push.assert_not_called()
         self.assertEqual(self.workbook["Data"]["A1"].value, 10)
+
+
+class _FakeRoot:
+    def winfo_exists(self):
+        return True
+
+
+class _FakeButton:
+    def __init__(self):
+        self.states = []
+
+    def configure(self, **kwargs):
+        self.states.append(kwargs)
+
+
+class AIPlanApprovalTests(unittest.TestCase):
+    def make_app(self):
+        instance = lxc_app.SpreadsheetApp.__new__(lxc_app.SpreadsheetApp)
+        instance.wb = Workbook()
+        instance.wb.active.title = "Data"
+        instance.wb["Data"]["A1"] = 10
+        instance.current_sheet = "Data"
+        instance.path = None
+        instance._dirty = False
+        instance.root = _FakeRoot()
+        instance.status = Mock()
+        instance._ai_send_button = _FakeButton()
+        instance._ai_plan_button = _FakeButton()
+        instance._ai_mode = "spreadsheet"
+        instance._ai_append = Mock()
+        instance._lxc_history_push = Mock()
+        instance.render_sheet = Mock()
+        return instance
+
+    def test_cancelled_plan_does_not_change_workbook(self):
+        instance = self.make_app()
+        answer = json.dumps({
+            "summary": "Set A1 to 20",
+            "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
+        })
+        with patch.object(lxc_app.messagebox, "askyesno", return_value=False):
+            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        self.assertEqual(instance.wb["Data"]["A1"].value, 10)
+        instance._lxc_history_push.assert_not_called()
+
+    def test_confirmed_plan_applies_as_one_undoable_transaction(self):
+        instance = self.make_app()
+        answer = json.dumps({
+            "summary": "Set A1 to 20",
+            "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
+        })
+        with patch.object(lxc_app.messagebox, "askyesno", return_value=True):
+            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        self.assertEqual(instance.wb["Data"]["A1"].value, 20)
+        instance._lxc_history_push.assert_called_once_with()
+        self.assertTrue(instance._dirty)
+
+    def test_plan_is_rejected_if_sheet_changed_during_request(self):
+        instance = self.make_app()
+        instance.wb.create_sheet("Other")
+        instance.current_sheet = "Other"
+        answer = json.dumps({
+            "summary": "Set A1",
+            "operations": [{"type": "set_cell", "cell": "A1", "value": 20}],
+        })
+        with patch.object(lxc_app.messagebox, "askyesno", return_value=True) as confirm:
+            instance._ai_plan_result(answer, None, "Data", instance.wb, None)
+        confirm.assert_not_called()
+        self.assertEqual(instance.wb["Data"]["A1"].value, 10)
+        instance._lxc_history_push.assert_not_called()
 
 
 if __name__ == "__main__":
