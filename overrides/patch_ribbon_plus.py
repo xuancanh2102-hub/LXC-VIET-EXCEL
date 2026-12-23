@@ -29,7 +29,8 @@ new_groups = '''        groups["Công thức"]=[("ƒx","Chèn hàm",lambda:self.
             ("U","Gạch chân",lambda:self.format_cell("underline")),("≡","Căn giữa",lambda:self.format_cell("align_center")),
             ("▰","Màu nền",lambda:self.format_cell("fill_color")),("A","Màu chữ",lambda:self.format_cell("font_color"))])
         groups["Chèn"].extend([
-            ("▥","Biểu đồ",self._lxc_insert_chart_v049),("Σ","Tự tính tổng",self._lxc_autosum_v048)])
+            ("▥","Biểu đồ",self._lxc_insert_chart_v049),("Σ","Tự tính tổng",self._lxc_autosum_v048),
+            ("▧","Ảnh",self._lxc_insert_image_v050),("×","Xóa ảnh",self._lxc_remove_image_v050)])
         groups["Bố trí trang"].extend([
             ("←","Trái",lambda:self.format_cell("align_left")),("↔","Giữa",lambda:self.format_cell("align_center")),
             ("→","Phải",lambda:self.format_cell("align_right")),("↵","Ngắt dòng",lambda:self.format_cell("wrap")),
@@ -71,7 +72,7 @@ def _lxc_refresh_ribbon_bar_v049(self):
             "Tìm":"Find","Thay thế":"Replace","Hoàn tác":"Undo","Làm lại":"Redo","Đậm":"Bold",
             "Nghiêng":"Italic","Gạch chân":"Underline","Căn giữa":"Center","Trái":"Left","Giữa":"Center",
             "Phải":"Right","Màu nền":"Fill","Màu chữ":"Font color","Tiền tệ":"Currency",
-            "Phần trăm":"Percent","Ngày":"Date","Biểu đồ":"Chart","Tự tính tổng":"AutoSum",
+            "Phần trăm":"Percent","Ngày":"Date","Biểu đồ":"Chart","Tự tính tổng":"AutoSum","Ảnh":"Picture","Xóa ảnh":"Delete picture",
             "Tăng dần":"Sort A–Z","Giảm dần":"Sort Z–A","Bỏ trùng":"Remove duplicates",
             "Bộ lọc":"AutoFilter","Bỏ lọc":"Clear filter","Cố định":"Freeze panes",
             "Thêm trang":"New sheet","Chèn hàm":"Insert function","Mở DWG/DXF":"Open DWG/DXF",
@@ -81,7 +82,7 @@ def _lxc_refresh_ribbon_bar_v049(self):
             "Tìm":"查找","Thay thế":"替换","Hoàn tác":"撤销","Làm lại":"重做","Đậm":"加粗",
             "Nghiêng":"斜体","Gạch chân":"下划线","Căn giữa":"居中","Trái":"左对齐","Giữa":"居中",
             "Phải":"右对齐","Màu nền":"填充颜色","Màu chữ":"字体颜色","Tiền tệ":"货币",
-            "Phần trăm":"百分比","Ngày":"日期","Biểu đồ":"图表","Tự tính tổng":"自动求和",
+            "Phần trăm":"百分比","Ngày":"日期","Biểu đồ":"图表","Tự tính tổng":"自动求和","Ảnh":"图片","Xóa ảnh":"删除图片",
             "Tăng dần":"升序","Giảm dần":"降序","Bỏ trùng":"删除重复项","Bộ lọc":"筛选",
             "Bỏ lọc":"清除筛选","Cố định":"冻结窗格","Thêm trang":"新建工作表",
             "Chèn hàm":"插入函数","Mở DWG/DXF":"打开 DWG/DXF","CAD AI":"CAD AI",
