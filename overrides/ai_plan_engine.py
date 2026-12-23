@@ -4,7 +4,7 @@ import math
 import re
 
 from openpyxl.cell.cell import MergedCell
-from openpyxl.formula import Translator
+from openpyxl.formula.translate import Translator
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_boundaries
 
 MAX_OPERATIONS = 50
