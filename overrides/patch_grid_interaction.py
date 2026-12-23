@@ -153,13 +153,16 @@ def _lxc_build_ui_054(self):
         from tkinter import ttk
         bar=getattr(self,"command_bar",None)
         if bar is not None and bar.winfo_exists() and not getattr(self,"_lxc_format_controls_054",False):
-            self._lxc_format_controls_054=True
-            # A dedicated sibling row prevents the 17-button command strip from
-            # consuming all horizontal space and hiding font selectors.
-            parent=bar.master
-            self._lxc_format_bar_054=tk.Frame(parent,bg="#f5f8fc",
+            # Put the selectors inside the command bar itself. A sibling packed
+            # into bar.master can silently fail when that parent is grid-managed.
+            # The command bar is already a Tk container and owns its own children.
+            self._lxc_format_bar_054=tk.Frame(bar,bg="#f5f8fc",
                 highlightbackground="#d9e3ed",highlightthickness=1,height=38)
-            self._lxc_format_bar_054.pack(fill="x",before=bar)
+            first=bar.winfo_children()
+            if first:
+                self._lxc_format_bar_054.pack(side="top",fill="x",before=first[0])
+            else:
+                self._lxc_format_bar_054.pack(side="top",fill="x")
             self._lxc_format_bar_054.pack_propagate(False)
             ttk.Separator(self._lxc_format_bar_054,orient="vertical").pack(side="left",fill="y",padx=5,pady=5)
             tk.Label(self._lxc_format_bar_054,text="Phông",bg="#f5f8fc",fg="#244f76",
@@ -180,8 +183,11 @@ def _lxc_build_ui_054(self):
             self._lxc_font_size_054.pack(side="left",padx=3,pady=4)
             self._lxc_font_size_054.bind("<<ComboboxSelected>>",
                 lambda e:self.format_cell("font_size",int(self._lxc_font_size_054.get())))
+            self._lxc_format_controls_054=True
+            self._lxc_format_error_054=None
     except Exception as exc:
-        try: self.status.config(text="Không thể dựng thanh định dạng: "+str(exc))
+        self._lxc_format_error_054=repr(exc)
+        try: self.status.config(text="Lỗi thanh định dạng: "+str(exc))
         except Exception: pass
     return result
 
