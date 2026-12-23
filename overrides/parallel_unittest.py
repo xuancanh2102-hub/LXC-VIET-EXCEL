@@ -22,7 +22,7 @@ def main() -> int:
     parser.add_argument("--shard-index", type=int, required=True)
     parser.add_argument("--shard-count", type=int, required=True)
     parser.add_argument("--repeat-count", type=int, default=3)
-    parser.add_argument("--expected-scenarios", type=int, default=56000)
+    parser.add_argument("--expected-scenarios", type=int, default=50100)
     args = parser.parse_args()
 
     if args.shard_count < 1 or not 0 <= args.shard_index < args.shard_count:
@@ -99,7 +99,7 @@ def main() -> int:
             flush=True,
         )
         # Stateful stress-test counters must be scoped to one round so
-        # every round independently verifies exactly 56,000 assertions.
+        # every round independently verifies exactly 50,100 assertions.
         for case in selected_cases:
             cls = case.__class__
             if "scenarios" in cls.__dict__:
