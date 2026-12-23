@@ -382,41 +382,11 @@ jobs:
             if ($proc.HasExited -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'LXC main window did not appear; GUI recording cannot proceed.' }
             $ffmpeg = (python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())').Trim()
             $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',$video) -PassThru -NoNewWindow
-            $env:LXC_GUI_PID = "$($proc.Id)"
-            @'
-import os, time, ctypes, pyautogui
-from ctypes import wintypes
-pid = int(os.environ['LXC_GUI_PID'])
-user32 = ctypes.windll.user32
-rect = wintypes.RECT()
-found = []
-EnumProc = ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
-def cb(hwnd, extra):
-    p = wintypes.DWORD()
-    user32.GetWindowThreadProcessId(hwnd, ctypes.byref(p))
-    if p.value == pid and user32.IsWindowVisible(hwnd):
-        found.append(hwnd)
-        return False
-    return True
-user32.EnumWindows(EnumProc(cb), 0)
-if found and user32.GetWindowRect(found[0], ctypes.byref(rect)):
-    w, h = rect.right-rect.left, rect.bottom-rect.top
-    x, y = rect.left+int(w*0.38), rect.top+int(h*0.42)
-    pyautogui.moveTo(x, y, duration=1)
-    pyautogui.click()
-    time.sleep(1)
-    pyautogui.write('LXC GUI VIDEO TEST', interval=0.07)
-    pyautogui.press('enter')
-    time.sleep(2)
-    pyautogui.moveTo(rect.left+int(w*0.55), y, duration=1)
-    pyautogui.click()
-    time.sleep(2)
-    pyautogui.hotkey('ctrl','a')
-    time.sleep(3)
-else:
-    time.sleep(12)
-'@ | python -
+            Start-Sleep -Seconds 2
+            python -c "import pyautogui,time; pyautogui.moveTo(700,450,duration=1); pyautogui.click(); time.sleep(1); pyautogui.write('LXC GUI VIDEO TEST',interval=0.07); pyautogui.press('enter'); time.sleep(2); pyautogui.moveTo(850,450,duration=1); pyautogui.click(); time.sleep(2); pyautogui.hotkey('ctrl','a'); time.sleep(3)"
+            if ($LASTEXITCODE -ne 0) { throw 'GUI interaction script failed.' }
             Wait-Process -Id $recorder.Id -Timeout 35 -ErrorAction Stop
+            $recorder.Refresh()
             if ($recorder.ExitCode -ne 0) { throw "FFmpeg exited with code $($recorder.ExitCode)." }
             if (!(Test-Path $video) -or (Get-Item $video).Length -lt 50000) { throw 'GUI video missing or too small.' }
             Write-Host "GUI VIDEO CREATED: $video"
