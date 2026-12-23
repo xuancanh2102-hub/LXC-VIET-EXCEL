@@ -136,12 +136,12 @@ jobs:
           "PATH=$env:PATH" | Out-File -FilePath $env:GITHUB_ENV -Append
           & (Join-Path $officeDir 'soffice.exe') --version
 
-      - name: Run unit, stress and cross-suite tests in a 4-shard parallel matrix
+      - name: Run unit, stress and cross-suite tests in an 8-process parallel matrix
         shell: pwsh
         timeout-minutes: 330
         run: |
           $shardCount = 8
-          $repeatCount = 200
+          $repeatCount = 300
           $python = Join-Path $env:pythonLocation 'python.exe'
           $workers = @()
           for ($i = 0; $i -lt $shardCount; $i++) {
@@ -154,7 +154,8 @@ jobs:
               'parallel_unittest.py',
               '--shard-index', "$i",
               '--shard-count', "$shardCount",
-              '--repeat-count', "$repeatCount"
+              '--repeat-count', "$repeatCount",
+              '--expected-scenarios', '50000'
             ) -WorkingDirectory $workerDir -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
             $workers += [PSCustomObject]@{ Index = $i; Process = $process; Stdout = $stdout; Stderr = $stderr }
             Write-Host "Started test shard $i/$shardCount (PID $($process.Id))."
@@ -174,7 +175,18 @@ jobs:
             }
           }
           if ($failed) { throw 'At least one parallel test shard failed; packaging is blocked.' }
-          Write-Host 'All eight isolated test shards passed all 200 loop rounds; packaging may proceed.'
+          Write-Host 'All eight isolated test processes passed all 300 rounds with 50,000 verified regression assertions per round; packaging may proceed.'
+
+      - name: Upload stability matrix logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-Stability-Matrix-Logs
+          path: |
+            ${{ runner.temp }}/lxc-test-shard-*.stdout.log
+            ${{ runner.temp }}/lxc-test-shard-*.stderr.log
+          if-no-files-found: warn
+          retention-days: 30
 
       - name: Create source and Excel compatibility audit package
         shell: pwsh
