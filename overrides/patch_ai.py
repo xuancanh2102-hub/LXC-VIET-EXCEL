@@ -267,6 +267,10 @@ methods = r'''    def _external_app_path(self, key):
             return
         # CAD mode is deliberately isolated from workbook state.
         context = self._ai_context() if mode != "cad" else None
+        # Freeze request mode and credential at click time; UI changes during the
+        # background request must not change which context is sent.
+        request_mode = mode
+        request_api_key = self.ai_api_key
         self._ai_prompt.delete("1.0", "end")
         self._ai_append("Bạn", prompt)
         self._ai_append("LXC AI", "Đang phân tích…")
@@ -275,7 +279,7 @@ methods = r'''    def _external_app_path(self, key):
 
         def worker():
             try:
-                if getattr(self, "_ai_mode", "spreadsheet") == "cad":
+                if request_mode == "cad":
                     system = (
                         "Bạn là LXC CAD AI, trợ lý CAD cho AutoCAD 2007. "
                         "Trả lời tiếng Việt. Hỗ trợ bản vẽ kỹ thuật, kích thước, quy trình "
@@ -310,7 +314,7 @@ methods = r'''    def _external_app_path(self, key):
                 req = urllib.request.Request(
                     "https://generativelanguage.googleapis.com/v1beta/interactions",
                     data=data,
-                    headers={"x-goog-api-key": self.ai_api_key,
+                    headers={"x-goog-api-key": request_api_key,
                              "Content-Type": "application/json"},
                     method="POST")
                 with urllib.request.urlopen(req, timeout=60) as response:
