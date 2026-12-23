@@ -231,7 +231,7 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: source
 
-      - name: Download and verify official LibreOffice MSI for offline setup
+      - name: Download and verify official LibreOffice MSI for CI-only Calc tests
         shell: pwsh
         timeout-minutes: 35
         run: |
@@ -272,7 +272,7 @@ jobs:
           if (!(Test-Path $setup)) { throw "Offline Setup EXE missing." }
         working-directory: source
 
-      - name: Install-test offline Setup and Calc payload
+      - name: Install-test standalone offline LXC Setup
         shell: pwsh
         timeout-minutes: 25
         run: |
@@ -283,11 +283,6 @@ jobs:
           if ($install.ExitCode -ne 0) { throw "Offline installer failed: $($install.ExitCode)" }
           $installedExe = Join-Path $installDir "LXC VIET EXCEL.exe"
           if (!(Test-Path $installedExe)) { throw "Installed LXC executable missing." }
-          $loPaths = @(
-            "$env:ProgramFiles\LibreOffice\program\soffice.exe",
-            "${env:ProgramFiles(x86)}\LibreOffice\program\soffice.exe"
-          )
-          if (-not ($loPaths | Where-Object { Test-Path $_ })) { throw "Bundled Calc MSI did not install LibreOffice." }
           $app = Start-Process -FilePath $installedExe -PassThru
           try {
             # GitHub-hosted Windows service runners are non-interactive and may not expose
@@ -324,7 +319,24 @@ jobs:
           Write-Host "OFFLINE INSTALLER SMOKE TEST PASSED."
         working-directory: source
 
-      - name: Run Calc interoperability tests with bundled LibreOffice
+      - name: Install LibreOffice on CI runner for Calc interoperability tests
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msi = Join-Path $PWD "runtime/LibreOffice_26.8.4_Win_x86-64.msi"
+          if (!(Test-Path $msi)) { throw "Verified CI-only LibreOffice MSI missing." }
+          $install = Start-Process -FilePath "msiexec.exe" -ArgumentList @("/i", $msi, "/qn", "/norestart") -Wait -PassThru
+          if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) { throw "CI LibreOffice install failed: $($install.ExitCode)" }
+          $loPaths = @(
+            "$env:ProgramFiles\LibreOffice\program\soffice.exe",
+            "${env:ProgramFiles(x86)}\LibreOffice\program\soffice.exe"
+          )
+          if (-not ($loPaths | Where-Object { Test-Path $_ })) { throw "CI LibreOffice installation did not produce soffice.exe." }
+          Write-Host "LibreOffice installed on CI runner only; it is not part of the LXC installer."
+        working-directory: source
+
+      - name: Run Calc interoperability tests with CI-installed LibreOffice
         shell: pwsh
         run: |
           python run_required_calc_tests.py
