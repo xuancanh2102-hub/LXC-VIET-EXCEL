@@ -46,7 +46,11 @@ def _lxc_remove_image_v050(self):
     for image in list(ws._images):
         anchor=getattr(image,"anchor",None)
         cell=getattr(anchor,"_from",None)
-        if cell is not None and cell.row+1==ws[target].row and cell.col+1==ws[target].column:
+        if isinstance(anchor,str):
+            from openpyxl.utils.cell import coordinate_to_tuple
+            row,col=coordinate_to_tuple(anchor)
+            if row==ws[target].row and col==ws[target].column: matches.append(image)
+        elif cell is not None and cell.row+1==ws[target].row and cell.col+1==ws[target].column:
             matches.append(image)
     if not matches:
         messagebox.showinfo("LXC VIET EXCEL",f"Không có ảnh neo tại ô {target}.",parent=self.root)
@@ -73,9 +77,15 @@ def _lxc_grid_draw_with_images_v050(self):
         for image in getattr(ws,"_images",[]):
             anchor=getattr(image,"anchor",None)
             cell=getattr(anchor,"_from",None)
-            if cell is None: continue
-            x=rowhead+cell.col*cw-left
-            y=colhead+cell.row*rh-top
+            if isinstance(anchor,str):
+                from openpyxl.utils.cell import coordinate_to_tuple
+                row,col=coordinate_to_tuple(anchor)
+                anchor_row,anchor_col=row-1,col-1
+            elif cell is not None:
+                anchor_row,anchor_col=cell.row,cell.col
+            else: continue
+            x=rowhead+anchor_col*cw-left
+            y=colhead+anchor_row*rh-top
             width=max(1,int(getattr(image,"width",120)))
             height=max(1,int(getattr(image,"height",80)))
             if x+width<0 or y+height<0 or x>canvas.winfo_width() or y>canvas.winfo_height():
