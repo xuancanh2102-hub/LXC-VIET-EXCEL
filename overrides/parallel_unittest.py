@@ -55,9 +55,13 @@ def main() -> int:
         module_obj = sys.modules.get(name)
         cost = len(by_module[name])
         if module_obj is not None:
-            for key, value in vars(module_obj).items():
-                if key.endswith("_CASES") and isinstance(value, int):
-                    cost += value
+            case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None)
+            if isinstance(case_weights, dict):
+                cost += sum(int(case_weights.get(case.__class__.__name__, 1)) for case in by_module[name])
+            else:
+                for key, value in vars(module_obj).items():
+                    if key.endswith("_CASES") and isinstance(value, int):
+                        cost += value
             if any("scenarios" in case.__class__.__dict__ for case in by_module[name]):
                 weights = getattr(module_obj, "SCENARIO_COSTS", None)
                 cost += sum(weights.values()) if isinstance(weights, dict) else args.expected_scenarios
@@ -95,9 +99,19 @@ def main() -> int:
                 assignments[target].append(case)
                 loads[target] += cost
         else:
-            target = min(available_shards, key=lambda index: (loads[index], index))
-            assignments[target].extend(by_module[module])
-            loads[target] += module_costs[module]
+            case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None) if module_obj else None
+            if isinstance(case_weights, dict):
+                # The stress-thousands module consists of independent generated
+                # TestCase methods; split by weighted class cost, not as one block.
+                for case in by_module[module]:
+                    cost = int(case_weights.get(case.__class__.__name__, 1))
+                    target = min(available_shards, key=lambda index: (loads[index], index))
+                    assignments[target].append(case)
+                    loads[target] += cost
+            else:
+                target = min(available_shards, key=lambda index: (loads[index], index))
+                assignments[target].extend(by_module[module])
+                loads[target] += module_costs[module]
 
     if expected_total != args.expected_scenarios:
         print(
