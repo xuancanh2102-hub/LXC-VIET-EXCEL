@@ -97,12 +97,12 @@ def main() -> int:
             selected_cases.extend(by_module[module])
 
     print(
-        "PARALLEL TEST MATRIX: shard {}/{} | modules={} | tests={} | total_tests={}".format(
+        "PARALLEL TEST MATRIX: shard {}/{} | modules={} | tests={} | estimated_work={}".format(
             args.shard_index + 1,
             args.shard_count,
             len(selected_modules),
             len(selected_cases),
-            sum(loads),
+            sum(module_costs[name] for name in selected_modules),
         ),
         flush=True,
     )
