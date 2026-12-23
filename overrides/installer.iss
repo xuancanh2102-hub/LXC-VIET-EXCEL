@@ -1,4 +1,4 @@
-; LXC VIET EXCEL standalone offline installer — no external spreadsheet package.
+; LXC VIET EXCEL offline installer with the official LibreOffice Calc MSI.
 #define MyAppName "LXC VIET EXCEL"
 #define MyAppVersion "0.5.4"
 [Setup]
@@ -24,7 +24,7 @@ Source: "dist\LXC VIET EXCEL.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "README_VI.md"; DestDir: "{app}"; Flags: ignoreversion
 Source: "LICENSE.txt"; DestDir: "{app}"; Flags: ignoreversion
 Source: "THIRD_PARTY_NOTICES.md"; DestDir: "{app}"; Flags: ignoreversion
-Source: "runtime\LibreOffice_26.8.4_Win_x86-64.msi"; DestDir: "{tmp}"; Flags: deleteafterinstall nocompression
+Source: "runtime\LibreOffice_26.8.4_Win_x86-64.msi"; DestDir: "{tmp}"; Flags: nocompression; Check: not IsCalcInstalled
 [Icons]
 Name: "{autoprograms}\LXC VIET EXCEL"; Filename: "{app}\LXC VIET EXCEL.exe"; IconFilename: "{app}\LXC VIET EXCEL.exe"
 Name: "{autodesktop}\LXC VIET EXCEL"; Filename: "{app}\LXC VIET EXCEL.exe"; IconFilename: "{app}\LXC VIET EXCEL.exe"
