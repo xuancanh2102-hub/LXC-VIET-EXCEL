@@ -63,6 +63,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_grid_interaction.py') (Join-Path $project 'patch_grid_interaction.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -94,9 +96,11 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Grid interaction and formatting patch failed.' }
           python patch_calc_entrypoint.py
           if ($LASTEXITCODE -ne 0) { throw 'Calc engine entrypoint patch failed.' }
+          python patch_formula_performance.py
+          if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_calc_entrypoint.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_calc_entrypoint.py patch_formula_performance.py patch_tests.py compatibility_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -179,6 +183,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_grid_interaction.py') (Join-Path $project 'patch_grid_interaction.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -210,6 +216,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Grid interaction and formatting patch failed.' }
           python patch_calc_entrypoint.py
           if ($LASTEXITCODE -ne 0) { throw 'Calc engine entrypoint patch failed.' }
+          python patch_formula_performance.py
+          if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
           python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_tests.py compatibility_audit.py
