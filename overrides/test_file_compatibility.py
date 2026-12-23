@@ -339,6 +339,26 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
         self.assertEqual(ws["A3"].value,"Beta")
         self.assertIsNone(ws["A4"].value)
 
+    def test_inserted_image_is_a_real_xlsx_object_and_survives_roundtrip(self):
+        from PIL import Image as PILImage
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "picture.png"
+            output = Path(td) / "with_picture.xlsx"
+            PILImage.new("RGB", (48, 32), (20, 120, 210)).save(source)
+            instance = make_app()
+            instance.selected_cell = "C4"
+            with mock.patch.object(app.messagebox, "showerror") as showerror:
+                self.assertTrue(instance._lxc_add_image_v050(source))
+                self.assertEqual(showerror.call_count, 0)
+            self.assertEqual(len(instance.wb.active._images), 1)
+            self.assertEqual(instance.wb.active._images[0].anchor._from.row, 3)
+            self.assertEqual(instance.wb.active._images[0].anchor._from.col, 2)
+            instance.wb.save(output)
+            reopened = openpyxl.load_workbook(output)
+            self.assertEqual(len(reopened.active._images), 1)
+            self.assertEqual(reopened.active._images[0].anchor._from.row, 3)
+            self.assertEqual(reopened.active._images[0].anchor._from.col, 2)
+
     def test_invalid_or_unsupported_file_does_not_crash_app(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad.bin"
