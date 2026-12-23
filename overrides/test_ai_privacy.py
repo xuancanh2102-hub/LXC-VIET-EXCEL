@@ -27,6 +27,13 @@ class AIAccessBoundaryTests(unittest.TestCase):
         for token in ("file_name", "sheet_name", "selected_cell"):
             self.assertIn(token, self.send_source)
 
+    def test_ai_entry_points_switch_between_spreadsheet_and_cad_modes(self):
+        assistant_source = inspect.getsource(app.SpreadsheetApp.open_ai_assistant)
+        cad_source = inspect.getsource(app.SpreadsheetApp.open_cad_ai)
+        self.assertIn('mode="spreadsheet"', assistant_source)
+        self.assertIn("self._ai_mode = mode", assistant_source)
+        self.assertIn('self.open_ai_assistant("cad")', cad_source)
+
     def test_background_request_uses_frozen_mode_and_key(self):
         self.assertIn("request_mode = mode", self.send_source)
         self.assertIn("request_api_key = self.ai_api_key", self.send_source)
