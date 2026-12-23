@@ -8,7 +8,7 @@ on:
     branches: [main]
 
 concurrency:
-  group: lxc-windows-build-${{ github.ref }}
+  group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
   cancel-in-progress: false
 
 permissions:
