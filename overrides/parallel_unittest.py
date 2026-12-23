@@ -142,6 +142,8 @@ def main() -> int:
     errors = 0
     total_run = 0
     total_scenarios = 0
+    total_skipped = 0
+    total_deferred_skips = 0
     stress_classes = {case.__class__ for case in selected_stress_cases}
     for iteration in range(1, args.repeat_count + 1):
         print(
@@ -162,6 +164,24 @@ def main() -> int:
         total_scenarios += round_scenarios
         round_failures = len(result.failures)
         round_errors = len(result.errors)
+        round_skipped = len(result.skipped)
+        total_skipped += round_skipped
+        deferred_skips = [
+            (case, reason) for case, reason in result.skipped
+            if case.__class__.__module__.rsplit(".", 1)[-1] == "test_calc_integration"
+            and reason == "LibreOffice is not installed"
+        ]
+        unexpected_skips = [
+            (case, reason) for case, reason in result.skipped
+            if (case, reason) not in deferred_skips
+        ]
+        total_deferred_skips += len(deferred_skips)
+        if unexpected_skips:
+            round_errors += len(unexpected_skips)
+            for case, reason in unexpected_skips:
+                print("UNEXPECTED SKIP (not counted as pass): {} — {}".format(case.id(), reason), flush=True)
+        if deferred_skips:
+            print("DEFERRED ENVIRONMENT SKIPS: {} Calc cases require the mandatory package-stage LibreOffice run.".format(len(deferred_skips)), flush=True)
         if stress_classes and round_scenarios != expected_shard_scenarios:
             round_errors += 1
             print("SCENARIO COUNT ERROR: expected={} actual={}".format(
@@ -171,7 +191,7 @@ def main() -> int:
         print(
             "ROUND RESULT: round={} tests={} scenarios={} expected_scenarios={} failures={} errors={} skipped={}".format(
                 iteration, result.testsRun, round_scenarios, expected_shard_scenarios,
-                round_failures, round_errors, len(result.skipped)
+                round_failures, round_errors, round_skipped
             ),
             flush=True,
         )
@@ -180,8 +200,8 @@ def main() -> int:
                 iteration), flush=True)
             break
     print(
-        "FINAL SHARD RESULT: requested_rounds={} completed_rounds={} tests_executed={} scenarios_executed={} failures={} errors={}".format(
-            args.repeat_count, min(args.repeat_count, iteration), total_run, total_scenarios, failures, errors
+        "FINAL SHARD RESULT: requested_rounds={} completed_rounds={} tests_executed={} scenarios_executed={} failures={} errors={} skipped_not_passed={} deferred_to_package={}".format(
+            args.repeat_count, min(args.repeat_count, iteration), total_run, total_scenarios, failures, errors, total_skipped, total_deferred_skips
         ),
         flush=True,
     )
