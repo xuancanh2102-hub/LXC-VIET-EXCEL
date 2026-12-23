@@ -283,12 +283,38 @@ def _lxc_grid_click_autofit_v050(self, event):
         self._lxc_selection_range_v048 = (row, 1, row, MAX_COLS)
         self._lxc_grid_draw_v048()
         return "break"
-    return _lxc_grid_click_v048(self, event)
+    if x < rowhead or y < colhead:
+        return "break"
+    col = _lxc_grid_find_col_v050(self, x)
+    row = _lxc_grid_find_row_v050(self, y)
+    if 1 <= row <= MAX_ROWS and 1 <= col <= MAX_COLS:
+        self.selected_cell = f"{col_name(col)}{row}"
+        self._lxc_selection_anchor_v048 = (row, col)
+        self._lxc_selection_range_v048 = (row, col, row, col)
+        self.cell_var.set(self.selected_cell)
+        value = self._sheet()[self.selected_cell].value
+        self.formula_var.set("" if value is None else str(value))
+        self._lxc_grid_draw_v048()
+        canvas.focus_set()
+    return "break"
 
 def _lxc_grid_drag_autofit_v050(self, event):
     resize = getattr(self, "_lxc_resize_drag_v050", None)
     if not resize:
-        return _lxc_grid_drag_v048(self, event)
+        anchor = getattr(self, "_lxc_selection_anchor_v048", None)
+        if not anchor:
+            return "break"
+        x = self.grid_canvas.canvasx(event.x)
+        y = self.grid_canvas.canvasy(event.y)
+        row = _lxc_grid_find_row_v050(self, y)
+        col = _lxc_grid_find_col_v050(self, x)
+        self._lxc_selection_range_v048 = (anchor[0], anchor[1], row, col)
+        self.selected_cell = f"{col_name(col)}{row}"
+        self.cell_var.set(self.selected_cell)
+        value = self._sheet()[self.selected_cell].value
+        self.formula_var.set("" if value is None else str(value))
+        self._lxc_grid_draw_v048()
+        return "break"
     kind, index, start, original = resize
     zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
     if kind == "col":
