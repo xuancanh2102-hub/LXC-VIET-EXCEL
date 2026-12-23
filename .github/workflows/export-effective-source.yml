@@ -65,7 +65,9 @@ jobs:
             "patch_collapsible_workspace.py",
             "patch_grid_interaction.py",
             "patch_calc_entrypoint.py",
-            "test_calc_entrypoint.py"
+            "test_calc_entrypoint.py",
+            "patch_formula_performance.py",
+            "test_formula_performance.py"
           )
           New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
           foreach ($name in $files) {
@@ -96,6 +98,7 @@ jobs:
             "patch_collapsible_workspace.py",
             "patch_grid_interaction.py",
             "patch_calc_entrypoint.py",
+            "patch_formula_performance.py",
             "patch_tests.py"
           )
           foreach ($patch in $patches) {
