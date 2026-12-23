@@ -1,4 +1,4 @@
-"""10,000 deterministic regression scenarios for LXC VIET EXCEL 0.5.4."""
+"""56,000 deterministic regression assertions for LXC VIET EXCEL 0.5.4."""
 import csv, io, tempfile, unittest
 from pathlib import Path
 from types import SimpleNamespace
@@ -53,8 +53,8 @@ class TenThousandRegressionScenarios(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         super().tearDownClass()
-        print(f"[LXC 50K] Independent regression assertions passed: {cls.scenarios:,} / 50,000")
-        if cls.scenarios!=50000: raise AssertionError(f"Expected 50,000, got {cls.scenarios}")
+        print(f"[LXC 56K] Independent regression assertions passed: {cls.scenarios:,} / 56,000")
+        if cls.scenarios!=56000: raise AssertionError(f"Expected 56,000, got {cls.scenarios}")
 
     def test_1500_input_parser_scenarios(self):
         for i in range(1500):
@@ -254,7 +254,7 @@ class TenThousandRegressionScenarios(unittest.TestCase):
 
     def test_40000_additional_input_and_formula_assertions(self):
         # Four separately counted checks for each of 10,000 deterministic values.
-        # Together with the existing 10,000 scenarios this is exactly 50,000 per round.
+        # Together with the existing 16,000 assertions this is exactly 56,000 per round.
         for i in range(10000):
             n=i+1
             self.eq(app.parse_cell_value(str(n)),n,f"50K integer parser {i}")

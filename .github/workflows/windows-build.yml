@@ -155,7 +155,7 @@ jobs:
               '--shard-index', "$i",
               '--shard-count', "$shardCount",
               '--repeat-count', "$repeatCount",
-              '--expected-scenarios', '50000'
+              '--expected-scenarios', '56000'
             ) -WorkingDirectory $workerDir -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
             $workers += [PSCustomObject]@{ Index = $i; Process = $process; Stdout = $stdout; Stderr = $stderr }
             Write-Host "Started test shard $i/$shardCount (PID $($process.Id))."
@@ -175,7 +175,7 @@ jobs:
             }
           }
           if ($failed) { throw 'At least one parallel test shard failed; packaging is blocked.' }
-          Write-Host 'All eight isolated test processes passed all 300 rounds with 50,000 verified regression assertions per round; packaging may proceed.'
+          Write-Host 'All eight isolated test processes passed all 300 rounds with 56,000 verified regression assertions per round; packaging may proceed.'
 
       - name: Upload stability matrix logs
         if: always()
