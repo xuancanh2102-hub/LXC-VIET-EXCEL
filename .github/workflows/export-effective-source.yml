@@ -40,6 +40,7 @@ jobs:
 
           $files = @(
             "installer.iss",
+            "THIRD_PARTY_NOTICES.md",
             "patch_ui.py",
             "patch_gridlines.py",
             "patch_professional_ui.py",
@@ -212,3 +213,123 @@ jobs:
           path: ${{ runner.temp }}/lxc-effective-shard-${{ matrix.shard }}.log
           if-no-files-found: warn
           retention-days: 14
+
+  package:
+    name: Build and smoke-test offline Windows installer
+    needs: regression
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Download validated effective source
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: downloaded-source
+
+      - name: Extract effective source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $PWD "downloaded-source/LXC-VIET-EXCEL-effective-source.zip"
+          Expand-Archive -LiteralPath $archive -DestinationPath "source" -Force
+          if (!(Test-Path "source/app.py")) { throw "Effective app.py missing." }
+
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Install application build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: source
+
+      - name: Download and verify official LibreOffice MSI for offline setup
+        shell: pwsh
+        timeout-minutes: 35
+        run: |
+          $ErrorActionPreference = "Stop"
+          $fileName = "LibreOffice_26.8.4_Win_x86-64.msi"
+          $url = "https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/$fileName"
+          New-Item -ItemType Directory -Force "runtime" | Out-Null
+          $msi = Join-Path $PWD ("runtime/" + $fileName)
+          Invoke-WebRequest -Uri $url -OutFile $msi
+          $expected = "ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db"
+          $actual = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "LibreOffice MSI SHA-256 mismatch: $actual" }
+          Write-Host "Official LibreOffice MSI verified: $actual"
+        working-directory: source
+
+      - name: Build LXC desktop executable
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onefile --name "LXC VIET EXCEL" --icon "assets/lxc.ico" --add-data "assets;assets" --collect-all openpyxl --collect-all xlrd --collect-all xlwt --collect-all reportlab --hidden-import win32gui --hidden-import win32con --hidden-import win32process app.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed: $LASTEXITCODE" }
+          if (!(Test-Path "dist/LXC VIET EXCEL.exe")) { throw "LXC executable was not created." }
+        working-directory: source
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+
+      - name: Compile offline Setup EXE
+        shell: pwsh
+        run: |
+          $iscc = "C:\\Program Files (x86)\\Inno Setup 6\\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing." }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
+          $setup = "installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe"
+          if (!(Test-Path $setup)) { throw "Offline Setup EXE missing." }
+        working-directory: source
+
+      - name: Install-test offline Setup and Calc payload
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Join-Path $PWD "installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "LXC-VIET-EXCEL-Install-Smoke"
+          $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART", "/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Offline installer failed: $($install.ExitCode)" }
+          $installedExe = Join-Path $installDir "LXC VIET EXCEL.exe"
+          if (!(Test-Path $installedExe)) { throw "Installed LXC executable missing." }
+          $loPaths = @(
+            "$env:ProgramFiles\\LibreOffice\\program\\soffice.exe",
+            "${env:ProgramFiles(x86)}\\LibreOffice\\program\\soffice.exe"
+          )
+          if (-not ($loPaths | Where-Object { Test-Path $_ })) { throw "Bundled Calc MSI did not install LibreOffice." }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          try {
+            $deadline = (Get-Date).AddSeconds(30)
+            do {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Installed LXC exited during startup: $($app.ExitCode)" }
+            } while ($app.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw "Installed LXC did not expose a main window." }
+          }
+          finally {
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+          }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Uninstaller missing." }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Uninstall failed: $($remove.ExitCode)" }
+          if (Test-Path $installedExe) { throw "Uninstall left the LXC executable behind." }
+          Write-Host "OFFLINE INSTALLER SMOKE TEST PASSED."
+
+      - name: Upload offline Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-Offline-Setup-${{ github.sha }}
+          path: |
+            source/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
+            source/SOURCE_PROVENANCE.json
+          if-no-files-found: error
+          retention-days: 30
