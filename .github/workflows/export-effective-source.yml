@@ -1,4 +1,5 @@
 name: Export and validate effective application source
+# CI contract: build source once, validate in parallel, then package only after all shards pass.
 
 on:
   workflow_dispatch:
