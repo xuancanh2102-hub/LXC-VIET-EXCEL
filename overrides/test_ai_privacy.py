@@ -64,6 +64,16 @@ class AIAccessBoundaryTests(unittest.TestCase):
         self.assertIn("if request_mode == \"cad\":", self.send_source)
         self.assertIn('"x-goog-api-key": request_api_key', self.send_source)
 
+    def test_interactions_api_revision_header_is_present(self):
+        self.assertIn('"Api-Revision": "2026-05-20"', self.send_source)
+        plan_source = inspect.getsource(app.SpreadsheetApp._ai_send_plan)
+        self.assertIn('"Api-Revision": "2026-05-20"', plan_source)
+
+    def test_missing_key_has_actionable_setup_instructions(self):
+        setup_source = inspect.getsource(app.SpreadsheetApp._ai_set_key)
+        self.assertIn("https://aistudio.google.com/apikey", setup_source)
+        self.assertIn("Chưa có API key", setup_source)
+
 
 if __name__ == "__main__":
     unittest.main()
