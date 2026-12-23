@@ -33,8 +33,8 @@ class WorkspaceStartupUiTests(unittest.TestCase):
 
     def test_ribbon_keeps_the_core_spreadsheet_tabs(self):
         pages = getattr(self.application, "ribbon_pages", {})
-        expected = {"Tệp", "Chỉnh sửa", "Xem", "Chèn", "Định dạng", "Dữ liệu"}
-        self.assertTrue(expected.issubset(set(pages)), f"Missing ribbon tabs: {expected - set(pages)}")
+        expected = {"Tệp", "Trang đầu", "Chèn", "Bố trí trang", "Công thức", "Dữ liệu", "CAD & AI", "Xem", "Trợ giúp"}
+        self.assertEqual(expected, set(pages), f"Ribbon tab set differs from the original workspace: missing={expected - set(pages)}, unexpected={set(pages) - expected}")
         visible_tabs = {self.application.ribbon.tab(tab_id, "text")
                         for tab_id in self.application.ribbon.tabs()}
         self.assertTrue(expected.issubset(visible_tabs),
