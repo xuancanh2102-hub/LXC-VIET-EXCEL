@@ -29,7 +29,8 @@ def _lxc_add_image_v050(self,path=None):
         image.anchor=self.selected_cell
         ws.add_image(image)
         self._dirty=True
-        self._lxc_grid_render_sheet_v048()
+        if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
+        else: self.render_sheet()
         self.status.config(text=f"Đã chèn ảnh tại {self.current_sheet}!{self.selected_cell}")
         return True
     except Exception as exc:
@@ -54,7 +55,8 @@ def _lxc_remove_image_v050(self):
     for image in matches:
         ws._images.remove(image)
     self._dirty=True
-    self._lxc_grid_render_sheet_v048()
+    if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
+    else: self.render_sheet()
     self.status.config(text=f"Đã xóa ảnh tại {self.current_sheet}!{target}")
     return True
 
