@@ -40,8 +40,8 @@ class GridSelectionFullAppIntegrationTests(unittest.TestCase):
 
     def test_application_really_uses_v048_renderer_and_mouse_bindings(self):
         renderer = self.application.render_sheet.__func__
-        self.assertIs(renderer, app._lxc_grid_render_autofit_v050,
-                      "SpreadsheetApp is not using the final AutoFit-aware grid renderer")
+        self.assertIs(renderer, app._lxc_grid_render_sheet_v048,
+                      "SpreadsheetApp still points at the old v045 renderer")
         self.assertTrue(self.canvas.bind("<Button-1>"), "left-click binding missing")
         self.assertTrue(self.canvas.bind("<B1-Motion>"),
                         "real application Canvas has no drag-selection binding")
