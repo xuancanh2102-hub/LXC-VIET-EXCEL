@@ -32,6 +32,29 @@ class ImageEditorTests(unittest.TestCase):
     def test_delete_selected(self):
         self.insert(); self.assertTrue(app._lxc_image_delete_059(self.o))
         self.assertEqual(len(self.o._sheet()._images),0)
+
+    def test_drag_resize_handle_changes_dimensions(self):
+        self.insert()
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        event=SimpleNamespace(x=0,y=0)
+        app._lxc_image_press_059(self.o,event,0,"resize","se")
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=60,y=30))
+        im=self.o._sheet()._images[0]
+        self.assertEqual((im.width,im.height),(180,90))
+        app._lxc_image_release_059(self.o,event)
+        self.assertTrue(self.o._dirty)
+
+    def test_drag_moves_image_by_grid_cells(self):
+        self.insert()
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=80,y=48))
+        self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(3,2))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=80,y=48))
+        self.assertTrue(self.o._dirty)
+
     def test_xlsx_roundtrip_keeps_size_and_anchor(self):
         self.insert(); app._lxc_image_resize_059(self.o,240,120,False)
         app._lxc_image_set_anchor_059(self.o._sheet()._images[0],5,4)
