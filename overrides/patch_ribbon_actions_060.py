@@ -6,8 +6,9 @@ s=p.read_text(encoding="utf-8")
 marker="# LXC_RIBBON_ACTIONS_060"
 if marker in s:
     raise SystemExit("Ribbon actions patch already applied")
-anchor=re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]\\s*:",s)
-if not anchor:
+anchor=s.find("if __name__ == '__main__':")
+if anchor < 0: anchor=s.find('if __name__ == "__main__":')
+if anchor < 0:
     raise SystemExit("Cannot locate application startup guard")
 
 runtime=r'''
@@ -105,6 +106,7 @@ def _lxc_set_column_hidden_060(self,hidden=True):
     return True
 
 def _lxc_create_table_060(self):
+    import re
     from tkinter import simpledialog, messagebox
     from openpyxl.worksheet.table import Table, TableStyleInfo
     from openpyxl.utils import get_column_letter
