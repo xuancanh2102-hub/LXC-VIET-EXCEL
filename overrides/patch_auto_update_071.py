@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 path = Path("app.py")
 source = path.read_text(encoding="utf-8")
 if "import lxc_updater" not in source:
@@ -89,5 +90,9 @@ menu_anchor = '        self.help_menu.delete(0,"end")'
 if menu_anchor not in source: menu_anchor = '        self.help_menu.delete(0, "end")'
 if menu_anchor not in source: raise SystemExit("Updater menu anchor missing: help_menu.delete.")
 source = source.replace(menu_anchor, menu_anchor + '\n        self.help_menu.add_command(label="Kiểm tra cập nhật…", command=self.check_for_updates)', 1)
+source, version_count = re.subn(r'(?m)^APP_VERSION\s*=.*
+, 'APP_VERSION = "0.5.7"', source, count=1)
+if version_count != 1:
+    raise SystemExit("Could not set APP_VERSION to 0.5.7.")
 path.write_text(source, encoding="utf-8")
-print("LXC in-app updater integrated: Help menu, background check/download, SHA-256 verification.")
+print("LXC in-app updater integrated: Help menu, background check/download, SHA-256 verification; APP_VERSION 0.5.7.")
