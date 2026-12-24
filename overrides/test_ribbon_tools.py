@@ -40,9 +40,9 @@ class RibbonToolsPatchTests(unittest.TestCase):
         groups = instance._lxc_ribbon_commands_v049
         for group, label in [
             ("Trang đầu", "Sao chép"), ("Trang đầu", "Dán"),
-            ("Chỉnh sửa", "Tìm"), ("Chỉnh sửa", "Thay thế"),
+            ("Trang đầu", "Tìm"), ("Trang đầu", "Thay thế"),
             ("Chèn", "Biểu đồ"), ("Bố trí trang", "Tiền tệ"),
-            ("Dữ liệu", "Sắp xếp tăng"), ("Dữ liệu", "Sắp xếp giảm"),
+            ("Dữ liệu", "Tăng dần"), ("Dữ liệu", "Giảm dần"),
             ("Dữ liệu", "Xóa trùng"), ("Dữ liệu", "Kiểm soát dữ liệu"),
             ("Công thức", "Chèn hàm"), ("Công thức", "Quản lý vùng tên"),
             ("Xem", "Phóng to"), ("Xem", "Thu nhỏ")
@@ -55,7 +55,7 @@ class RibbonToolsPatchTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             instance = self._load_app(temp, methods)
         item = next(item for item in instance._lxc_ribbon_commands_v049["Dữ liệu"]
-                    if item[1] == "Sắp xếp giảm")
+                    if item[1] == "Giảm dần")
         item[2]()
         self.assertEqual(instance.last_action, ("_lxc_sort_selection_v049", (True,)))
 
