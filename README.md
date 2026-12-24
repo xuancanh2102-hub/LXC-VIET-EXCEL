@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.5.4
+# LXC VIET EXCEL 0.5.5
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -84,3 +84,11 @@ GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịc
 ## Quy tắc phát hành chất lượng
 - Không xuất bản bản Setup mới nếu py_compile, unit/stress tests, kiểm thử LibreOffice, khởi chạy ứng dụng Windows, chụp ảnh cửa sổ và biên dịch Inno Setup có bất kỳ bước bắt buộc nào thất bại.
 - Không được tính bài test lỗi, không chạy được hoặc bị skip là bài test đạt.
+
+
+## Bản 0.5.5 — cập nhật trực tiếp trong ứng dụng
+- Thêm lệnh **Trợ giúp → Kiểm tra cập nhật…**; kiểm tra GitHub Releases chạy nền, không làm treo giao diện.
+- Chỉ nhận bản phát hành stable mới hơn; hiển thị ghi chú phát hành trước khi tải.
+- Tải bộ cài vào thư mục Updates trong hồ sơ người dùng, hiển thị tiến độ và xác minh SHA-256 theo digest của GitHub Release trước khi cho phép chạy.
+- Cập nhật bằng bộ cài Inno Setup hiện có; người dùng xác nhận trước khi mở trình cài đặt. Tệp workbook và dữ liệu người dùng không nằm trong thư mục ứng dụng nên không bị xóa bởi cập nhật.
+- Cần phát hành tag dạng v0.5.5 (hoặc mới hơn) qua workflow Windows Build để tạo GitHub Release có asset bộ cài; khi chưa có Release, lệnh cập nhật sẽ báo chưa có bản mới/không có bản phát hành.
