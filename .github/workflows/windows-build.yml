@@ -77,6 +77,24 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_auto_update_071.py') (Join-Path $project 'tests/test_auto_update_071.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_validation.py') (Join-Path $project 'patch_data_validation.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_validation_input_067.py') (Join-Path $project 'patch_data_validation_input_067.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_conditional_formatting_062.py') (Join-Path $project 'patch_conditional_formatting_062.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_chart_editor_063.py') (Join-Path $project 'patch_chart_editor_063.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_print_preview_064.py') (Join-Path $project 'patch_print_preview_064.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_table_manager_068.py') (Join-Path $project 'patch_table_manager_068.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_workbook_tools_065.py') (Join-Path $project 'patch_workbook_tools_065.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_goal_seek_066.py') (Join-Path $project 'patch_goal_seek_066.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_conditional_formatting_062.py') (Join-Path $project 'tests/test_conditional_formatting_062.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_chart_editor_063.py') (Join-Path $project 'tests/test_chart_editor_063.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_print_preview_064.py') (Join-Path $project 'tests/test_print_preview_064.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_table_manager_068.py') (Join-Path $project 'tests/test_table_manager_068.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_workbook_tools_065.py') (Join-Path $project 'tests/test_workbook_tools_065.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_goal_seek_066.py') (Join-Path $project 'tests/test_goal_seek_066.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -121,10 +139,19 @@ jobs:
           python patch_formula_performance.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
           python patch_auto_update_071.py
+          python patch_data_validation.py
+          python patch_data_validation_input_067.py
+          python patch_conditional_formatting_062.py
+          python patch_chart_editor_063.py
+          python patch_print_preview_064.py
+          python patch_table_manager_068.py
+          python patch_workbook_tools_065.py
+          python patch_goal_seek_066.py
+          python patch_date_time_069.py
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py lxc_updater.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_font_family_size_073.py patch_calc_entrypoint.py patch_formula_performance.py patch_auto_update_071.py lxc_updater.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py lxc_updater.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_font_family_size_073.py patch_calc_entrypoint.py patch_formula_performance.py patch_auto_update_071.py lxc_updater.py patch_tests.py compatibility_audit.py patch_data_validation.py patch_data_validation_input_067.py patch_conditional_formatting_062.py patch_chart_editor_063.py patch_print_preview_064.py patch_table_manager_068.py patch_workbook_tools_065.py patch_goal_seek_066.py patch_date_time_069.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -147,6 +174,7 @@ jobs:
           python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
           if ($LASTEXITCODE -ne 0) { throw 'Image editing/localization tests failed.' }
           python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 -v
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
@@ -230,6 +258,24 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_auto_update_071.py') (Join-Path $project 'tests/test_auto_update_071.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_validation.py') (Join-Path $project 'patch_data_validation.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_validation_input_067.py') (Join-Path $project 'patch_data_validation_input_067.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_conditional_formatting_062.py') (Join-Path $project 'patch_conditional_formatting_062.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_chart_editor_063.py') (Join-Path $project 'patch_chart_editor_063.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_print_preview_064.py') (Join-Path $project 'patch_print_preview_064.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_table_manager_068.py') (Join-Path $project 'patch_table_manager_068.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_workbook_tools_065.py') (Join-Path $project 'patch_workbook_tools_065.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_goal_seek_066.py') (Join-Path $project 'patch_goal_seek_066.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_conditional_formatting_062.py') (Join-Path $project 'tests/test_conditional_formatting_062.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_chart_editor_063.py') (Join-Path $project 'tests/test_chart_editor_063.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_print_preview_064.py') (Join-Path $project 'tests/test_print_preview_064.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_table_manager_068.py') (Join-Path $project 'tests/test_table_manager_068.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_workbook_tools_065.py') (Join-Path $project 'tests/test_workbook_tools_065.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_goal_seek_066.py') (Join-Path $project 'tests/test_goal_seek_066.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -274,10 +320,19 @@ jobs:
           python patch_formula_performance.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
           python patch_auto_update_071.py
+          python patch_data_validation.py
+          python patch_data_validation_input_067.py
+          python patch_conditional_formatting_062.py
+          python patch_chart_editor_063.py
+          python patch_print_preview_064.py
+          python patch_table_manager_068.py
+          python patch_workbook_tools_065.py
+          python patch_goal_seek_066.py
+          python patch_date_time_069.py
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_tests.py compatibility_audit.py patch_data_validation.py patch_data_validation_input_067.py patch_conditional_formatting_062.py patch_chart_editor_063.py patch_print_preview_064.py patch_table_manager_068.py patch_workbook_tools_065.py patch_goal_seek_066.py patch_date_time_069.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -305,6 +360,7 @@ jobs:
           python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
           if ($LASTEXITCODE -ne 0) { throw 'Image editing/localization tests failed.' }
           python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 -v
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
