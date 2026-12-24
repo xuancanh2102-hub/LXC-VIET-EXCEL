@@ -91,23 +91,24 @@ def _lxc_chart_dialog_063(self):
     win=tk.Toplevel(self.root); win.title("Trình sửa biểu đồ"); win.transient(self.root); win.grab_set()
     win.geometry("520x520"); win.minsize(470,480)
     body=ttk.Frame(win,padding=14); body.pack(fill="both",expand=True)
-    defaults=f"A1:{chr(64+min(max(ws.max_column,2),26))}{max(2,ws.max_row)}"
+    from openpyxl.utils import get_column_letter
+    defaults=f"A1:{get_column_letter(max(2,ws.max_column))}{max(2,ws.max_row)}"
     fields={}
-    def field(label,key,value):
-        ttk.Label(body,text=label).grid(row=len(fields),column=0,sticky="w",pady=4)
-        var=tk.StringVar(value=str(value)); ttk.Entry(body,textvariable=var).grid(row=len(fields)-1,column=1,sticky="ew",pady=4)
+    def field(label,key,value,row):
+        ttk.Label(body,text=label).grid(row=row,column=0,sticky="w",pady=4)
+        var=tk.StringVar(value=str(value)); ttk.Entry(body,textvariable=var).grid(row=row,column=1,sticky="ew",pady=4)
         fields[key]=var
-    field("Vùng dữ liệu (gồm tiêu đề)","range",defaults)
+    field("Vùng dữ liệu (gồm tiêu đề)","range",defaults,0)
     ttk.Label(body,text="Loại biểu đồ").grid(row=1,column=0,sticky="w",pady=4)
     kind_var=tk.StringVar(value="column")
     ttk.Combobox(body,textvariable=kind_var,values=("column","bar","line","area","pie","doughnut"),state="readonly").grid(row=1,column=1,sticky="ew",pady=4)
-    field("Tiêu đề","title","Biểu đồ dữ liệu")
-    field("Tên trục ngang","x","Danh mục")
-    field("Tên trục dọc","y","Giá trị")
-    field("Ô đặt biểu đồ","anchor","")
-    field("Chiều rộng","width","16")
-    field("Chiều cao","height","8")
-    field("Kiểu màu (1–48)","style","10")
+    field("Tiêu đề","title","Biểu đồ dữ liệu",2)
+    field("Tên trục ngang","x","Danh mục",3)
+    field("Tên trục dọc","y","Giá trị",4)
+    field("Ô đặt biểu đồ","anchor","",5)
+    field("Chiều rộng","width","16",6)
+    field("Chiều cao","height","8",7)
+    field("Kiểu màu (1–48)","style","10",8)
     ttk.Label(body,text="Vị trí chú giải").grid(row=9,column=0,sticky="w",pady=4)
     legend_var=tk.StringVar(value="r")
     ttk.Combobox(body,textvariable=legend_var,values=("r","l","t","b","tr"),state="readonly").grid(row=9,column=1,sticky="ew",pady=4)
