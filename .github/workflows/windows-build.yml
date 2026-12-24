@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main, overhaul/ai-native-foundation]
+    tags: ['v*']
 
 concurrency:
   group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
@@ -639,6 +640,16 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+
+      - name: Publish stable GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
