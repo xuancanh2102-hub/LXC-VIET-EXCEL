@@ -128,6 +128,7 @@ def _lxc_filter_dialog_061(self):
     ttk.Button(actions,text="Đóng",command=win.destroy).pack(side="right",padx=6)
 
 SpreadsheetApp._lxc_filter_apply_061=_lxc_filter_apply_061
+SpreadsheetApp._lxc_filter_restore_061=_lxc_filter_restore_061
 SpreadsheetApp._lxc_filter_clear_061=_lxc_filter_clear_061
 SpreadsheetApp._lxc_filter_dialog_061=_lxc_filter_dialog_061
 SpreadsheetApp._lxc_original_init_filter_061=SpreadsheetApp.__init__
