@@ -4,7 +4,9 @@ import sys
 import tempfile
 import unittest
 
-PATCH = pathlib.Path(__file__).with_name("patch_ribbon_tools.py")
+PATCH = pathlib.Path(__file__).parent / "patch_ribbon_tools.py"
+if not PATCH.exists():
+    PATCH = pathlib.Path(__file__).resolve().parents[1] / "patch_ribbon_tools.py"
 
 class RibbonToolsPatchTests(unittest.TestCase):
     def test_adds_existing_managers_to_correct_ribbon_groups(self):
