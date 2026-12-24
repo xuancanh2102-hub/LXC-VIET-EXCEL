@@ -1,0 +1,397 @@
+name: Export and validate effective application source
+# CI contract: build source once, validate in parallel, then package only after all shards pass.
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "overhaul/**"
+    paths:
+      - "LXC_VIET_EXCEL_Calc_Integrated_0.3.1_Source.zip"
+      - "overrides/**"
+      - ".github/workflows/export-effective-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    name: Assemble canonical effective source
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact revision
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Assemble effective source using production patch order
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
+          if (-not $zip) { throw "Canonical source archive not found." }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath "source" -Force
+          $project = Join-Path $PWD "source/src/LXC_VIET_EXCEL"
+          if (!(Test-Path (Join-Path $project "app.py"))) { throw "app.py missing after extraction." }
+
+          $files = @(
+            "installer.iss",
+            "THIRD_PARTY_NOTICES.md",
+            "patch_ui.py",
+            "patch_gridlines.py",
+            "patch_professional_ui.py",
+            "patch_data.py",
+            "patch_csv_compat.py",
+            "patch_tests.py",
+            "parallel_unittest.py",
+            "run_required_calc_tests.py",
+            "ai_plan_engine.py",
+            "patch_ai.py",
+            "patch_ai_actions.py",
+            "patch_canvas_grid.py",
+            "compatibility_audit.py",
+            "patch_formula_engine.py",
+            "patch_formula_extended.py",
+            "test_file_compatibility.py",
+            "test_stress_compatibility.py",
+            "test_stress_thousands.py",
+            "test_stress_10000.py",
+            "test_grid_selection_ui.py",
+            "test_formatting_toolbar_ui.py",
+            "test_workspace_ui.py",
+            "test_autofit_ui.py",
+            "patch_experience.py",
+            "patch_ribbon_plus.py",
+            "patch_autofit.py",
+            "patch_toolbar_audit.py",
+            "patch_visual_refresh.py",
+            "patch_collapsible_workspace.py",
+            "patch_grid_interaction.py",
+            "patch_image_objects.py",
+            "patch_calc_entrypoint.py",
+            "test_calc_entrypoint.py",
+            "patch_formula_performance.py",
+            "patch_data_integrity.py",
+            "test_data_integrity.py",
+            "test_formula_performance.py",
+            "test_formula_extended.py",
+            "test_ai_privacy.py",
+            "test_ai_actions.py",
+            "patch_name_manager.py",
+            "test_name_manager.py",
+            "patch_data_validation.py",
+            "patch_ribbon_tools.py",
+            "patch_image_editor.py",\n            "patch_ribbon_actions_060.py",\n            "test_ribbon_actions_060.py",
+            "test_data_validation.py",
+            "test_ribbon_tools.py",
+            "test_image_editor.py"
+          )
+          New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
+          foreach ($name in $files) {
+            $sourcePath = Join-Path $PWD ("overrides/" + $name)
+            if (!(Test-Path $sourcePath)) { throw "Required pipeline input missing: $sourcePath" }
+            $destination = if ($name -like "test_*.py") {
+              Join-Path $project ("tests/" + $name)
+            } else {
+              Join-Path $project $name
+            }
+            Copy-Item $sourcePath $destination -Force
+          }
+
+          Push-Location $project
+          $patches = @(
+            "patch_ui.py",
+            "patch_gridlines.py",
+            "patch_professional_ui.py",
+            "patch_data.py",
+            "patch_csv_compat.py",
+            "patch_ai.py",
+            "patch_ai_actions.py",
+            "patch_canvas_grid.py",
+            "patch_formula_engine.py",
+            "patch_formula_extended.py",
+            "patch_experience.py",
+            "patch_ribbon_plus.py",
+            "patch_autofit.py",
+            "patch_toolbar_audit.py",
+            "patch_visual_refresh.py",
+            "patch_collapsible_workspace.py",
+            "patch_grid_interaction.py",
+            "patch_image_objects.py",
+            "patch_calc_entrypoint.py",
+            "patch_formula_performance.py",
+            "patch_data_integrity.py",
+            "patch_name_manager.py",
+            "patch_data_validation.py",
+            "patch_ribbon_tools.py",
+            "patch_image_editor.py",
+            "patch_ribbon_actions_060.py",
+            "patch_tests.py"
+          )
+          foreach ($patch in $patches) {
+            Write-Host "Applying $patch"
+            python $patch
+            if ($LASTEXITCODE -ne 0) { throw "Patch failed: $patch" }
+          }
+
+          # Keep the executable's own version and the Setup metadata in lockstep.
+          $appText = Get-Content "app.py" -Raw
+          $setupText = Get-Content "installer.iss" -Raw
+          $appVersionMatch = [regex]::Match($appText, '(?m)^APP_VERSION\s*=\s*"([^"]+)"')
+          $setupVersionMatch = [regex]::Match($setupText, '(?m)^#define MyAppVersion "([^"]+)"')
+          if (!$appVersionMatch.Success -or !$setupVersionMatch.Success) {
+            throw "Cannot read application or installer version metadata."
+          }
+          $appVersion = $appVersionMatch.Groups[1].Value
+          $setupVersion = $setupVersionMatch.Groups[1].Value
+          if ($appVersion -ne $setupVersion) {
+            throw "Application version ($appVersion) does not match installer version ($setupVersion)."
+          }
+          Write-Host "Version metadata verified: $appVersion"
+
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_image_editor.py tests/test_ribbon_actions_060.py
+          if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
+          Pop-Location
+
+          $manifest = [ordered]@{
+            repository = "${{ github.repository }}"
+            commit = "${{ github.sha }}"
+            source_archive = $zip.Name
+            source_archive_sha256 = (Get-FileHash $zip.FullName -Algorithm SHA256).Hash
+            patch_order = $patches
+            generated_utc = (Get-Date).ToUniversalTime().ToString("o")
+            python_version = (python --version 2>&1 | Out-String).Trim()
+            status = "assembled-and-pycompiled"
+          }
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $project "SOURCE_PROVENANCE.json") -Encoding utf8
+          $out = Join-Path $PWD "effective-source"
+          New-Item -ItemType Directory -Force $out | Out-Null
+          Compress-Archive -Path (Join-Path $project "*") -DestinationPath (Join-Path $out "LXC-VIET-EXCEL-effective-source.zip") -CompressionLevel Optimal
+          Copy-Item (Join-Path $project "SOURCE_PROVENANCE.json") (Join-Path $out "SOURCE_PROVENANCE.json")
+
+      - name: Upload effective source and provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: effective-source/*
+          if-no-files-found: error
+          retention-days: 14
+
+  regression:
+    name: Effective-source regression shard ${{ matrix.shard }} / 8
+    needs: assemble
+    runs-on: windows-2022
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7]
+    steps:
+      - name: Download assembled effective source
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: downloaded-source
+
+      - name: Extract effective source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $PWD "downloaded-source/LXC-VIET-EXCEL-effective-source.zip"
+          if (!(Test-Path $archive)) { throw "Effective source archive missing." }
+          Expand-Archive -LiteralPath $archive -DestinationPath "source" -Force
+          if (!(Test-Path "source/app.py")) { throw "Effective source app.py missing." }
+
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Install application and test dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: source
+
+      # Calc interoperability is tested once against the exact bundled MSI in the package job.
+      - name: Run assigned regression shard
+        shell: pwsh
+        timeout-minutes: 330
+        run: |
+          $log = Join-Path $env:RUNNER_TEMP "lxc-effective-shard-${{ matrix.shard }}.log"
+          python parallel_unittest.py --shard-index ${{ matrix.shard }} --shard-count 8 --repeat-count 1 --expected-scenarios 50100 *> $log
+          $exitCode = $LASTEXITCODE
+          Get-Content $log
+          if ($exitCode -ne 0) { throw "Effective-source shard ${{ matrix.shard }} failed with exit code $exitCode." }
+        working-directory: source
+
+      - name: Upload regression shard log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-effective-source-regression-shard-${{ matrix.shard }}
+          path: ${{ runner.temp }}/lxc-effective-shard-${{ matrix.shard }}.log
+          if-no-files-found: warn
+          retention-days: 14
+
+  package:
+    name: Build and smoke-test offline Windows installer
+    needs: regression
+    runs-on: windows-2022
+    timeout-minutes: 120
+    steps:
+      - name: Download validated effective source
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-${{ github.sha }}
+          path: downloaded-source
+
+      - name: Extract effective source
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $archive = Join-Path $PWD "downloaded-source/LXC-VIET-EXCEL-effective-source.zip"
+          Expand-Archive -LiteralPath $archive -DestinationPath "source" -Force
+          if (!(Test-Path "source/app.py")) { throw "Effective app.py missing." }
+
+      - name: Set up Python 3.11 x64
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          architecture: x64
+
+      - name: Install application build dependencies
+        shell: pwsh
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt
+        working-directory: source
+
+      - name: Download and verify official LibreOffice MSI for CI-only Calc tests
+        shell: pwsh
+        timeout-minutes: 35
+        run: |
+          $ErrorActionPreference = "Stop"
+          $fileName = "LibreOffice_26.8.4_Win_x86-64.msi"
+          $url = "https://download.documentfoundation.org/libreoffice/stable/26.8.4/win/x86_64/$fileName"
+          New-Item -ItemType Directory -Force "runtime" | Out-Null
+          $msi = Join-Path $PWD ("runtime/" + $fileName)
+          Invoke-WebRequest -Uri $url -OutFile $msi
+          $expected = "ee44cbdb322e78eb730ccc4f6a3363443f71918b8ac7970dd3297a44da4588db"
+          $actual = (Get-FileHash -LiteralPath $msi -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "LibreOffice MSI SHA-256 mismatch: $actual" }
+          Write-Host "Official LibreOffice MSI verified: $actual"
+        working-directory: source
+
+      - name: Build LXC desktop executable
+        shell: pwsh
+        run: |
+          pyinstaller --noconfirm --clean --windowed --onefile --name "LXC VIET EXCEL" --icon "assets/lxc.ico" --add-data "assets;assets" --collect-all openpyxl --collect-all xlrd --collect-all xlwt --collect-all reportlab --hidden-import win32gui --hidden-import win32con --hidden-import win32process app.py
+          if ($LASTEXITCODE -ne 0) { throw "PyInstaller failed: $LASTEXITCODE" }
+          if (!(Test-Path "dist/LXC VIET EXCEL.exe")) { throw "LXC executable was not created." }
+        working-directory: source
+
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup installation failed." }
+
+      - name: Compile offline Setup EXE
+        shell: pwsh
+        run: |
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (!(Test-Path $iscc)) { throw "Inno Setup compiler missing." }
+          & $iscc "installer.iss"
+          if ($LASTEXITCODE -ne 0) { throw "Inno Setup compile failed: $LASTEXITCODE" }
+          $setup = "installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe"
+          if (!(Test-Path $setup)) { throw "Offline Setup EXE missing." }
+        working-directory: source
+
+      - name: Install-test standalone offline LXC Setup
+        shell: pwsh
+        timeout-minutes: 25
+        run: |
+          $ErrorActionPreference = "Stop"
+          $setup = Join-Path $PWD "installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe"
+          $installDir = Join-Path $env:RUNNER_TEMP "LXC-VIET-EXCEL-Install-Smoke"
+          $install = Start-Process -FilePath $setup -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART", "/DIR=$installDir") -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Offline installer failed: $($install.ExitCode)" }
+          $installedExe = Join-Path $installDir "LXC VIET EXCEL.exe"
+          if (!(Test-Path $installedExe)) { throw "Installed LXC executable missing." }
+          $app = Start-Process -FilePath $installedExe -PassThru
+          try {
+            # GitHub-hosted Windows service runners are non-interactive and may not expose
+            # GUI window handles. Verify process startup/liveness here; visible GUI behavior
+            # must be checked separately on an interactive Windows 10/11 desktop.
+            $deadline = (Get-Date).AddSeconds(10)
+            do {
+              Start-Sleep -Milliseconds 500
+              $app.Refresh()
+              if ($app.HasExited) { throw "Installed LXC exited during startup: $($app.ExitCode)" }
+            } while ((Get-Date) -lt $deadline)
+            $app.Refresh()
+            if ($app.HasExited) { throw "Installed LXC did not remain running for the smoke interval." }
+            Write-Host "LXC process remained alive for 10 seconds; visual GUI test deferred to an interactive desktop."
+          }
+          finally {
+            # The packaged desktop launcher can spawn a child process. Stop the full
+            # process tree by image name so the executable is not left locked on disk.
+            & taskkill.exe /F /T /IM "LXC VIET EXCEL.exe" 2>$null | Out-Null
+            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            $app.Refresh()
+            $waitUntil = (Get-Date).AddSeconds(10)
+            do {
+              Start-Sleep -Milliseconds 250
+              $remaining = @(Get-Process -Name "LXC VIET EXCEL" -ErrorAction SilentlyContinue)
+            } while ($remaining.Count -gt 0 -and (Get-Date) -lt $waitUntil)
+            if ($remaining.Count -gt 0) { throw "LXC process tree could not be stopped before uninstall." }
+          }
+          $uninstaller = Join-Path $installDir "unins000.exe"
+          if (!(Test-Path $uninstaller)) { throw "Uninstaller missing." }
+          $remove = Start-Process -FilePath $uninstaller -ArgumentList @("/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART") -Wait -PassThru
+          if ($remove.ExitCode -ne 0) { throw "Uninstall failed: $($remove.ExitCode)" }
+          if (Test-Path $installedExe) { throw "Uninstall left the LXC executable behind." }
+          Write-Host "OFFLINE INSTALLER SMOKE TEST PASSED."
+        working-directory: source
+
+      - name: Install LibreOffice on CI runner for Calc interoperability tests
+        shell: pwsh
+        timeout-minutes: 20
+        run: |
+          $ErrorActionPreference = "Stop"
+          $msi = Join-Path $PWD "runtime/LibreOffice_26.8.4_Win_x86-64.msi"
+          if (!(Test-Path $msi)) { throw "Verified CI-only LibreOffice MSI missing." }
+          $install = Start-Process -FilePath "msiexec.exe" -ArgumentList @("/i", $msi, "/qn", "/norestart") -Wait -PassThru
+          if ($install.ExitCode -ne 0 -and $install.ExitCode -ne 3010) { throw "CI LibreOffice install failed: $($install.ExitCode)" }
+          $loPaths = @(
+            "$env:ProgramFiles\LibreOffice\program\soffice.exe",
+            "${env:ProgramFiles(x86)}\LibreOffice\program\soffice.exe"
+          )
+          if (-not ($loPaths | Where-Object { Test-Path $_ })) { throw "CI LibreOffice installation did not produce soffice.exe." }
+          Write-Host "LibreOffice installed on CI runner only; it is not part of the LXC installer."
+        working-directory: source
+
+      - name: Run Calc interoperability tests with CI-installed LibreOffice
+        shell: pwsh
+        run: |
+          python run_required_calc_tests.py
+          if ($LASTEXITCODE -ne 0) { throw "Required Calc interoperability suite failed or skipped: $LASTEXITCODE" }
+        working-directory: source
+      - name: Upload offline Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-Offline-Setup-${{ github.sha }}
+          path: |
+            source/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
+            source/SOURCE_PROVENANCE.json
+          if-no-files-found: error
+          retention-days: 30
