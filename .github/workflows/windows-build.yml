@@ -72,6 +72,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_ribbon_tools.py') (Join-Path $project 'tests/test_ribbon_tools.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_image_editor.py') (Join-Path $project 'tests/test_image_editor.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_image_localization_072.py') (Join-Path $project 'tests/test_image_localization_072.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_workspace_ui.py') (Join-Path $project 'tests/test_workspace_ui.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_font_family_size_073.py') (Join-Path $project 'tests/test_font_family_size_073.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_auto_update_071.py') (Join-Path $project 'patch_auto_update_071.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
@@ -181,6 +182,7 @@ jobs:
         shell: pwsh
         run: |
           python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
+          python -m unittest tests.test_workspace_ui -v
           if ($LASTEXITCODE -ne 0) { throw 'Image editing/localization tests failed.' }
           python -m unittest tests.test_formula_performance -v
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance regression tests failed.' }
