@@ -65,11 +65,11 @@ def _lxc_image_resize_059(self,width=None,height=None,keep_ratio=None):
         messagebox.showinfo("LXC VIET EXCEL","Hãy chọn ảnh trước.",parent=self.root); return False
     im=imgs[idx]; ow,oh=_lxc_image_size_059(im)
     if width is None:
-        width=simpledialog.askinteger("Kích thước ảnh","Chiều rộng (pixel):",initialvalue=ow,minvalue=1,maxvalue=10000,parent=self.root)
+        width=simpledialog.askinteger("Kích thước ảnh","Chiều rộng (pixel):",initialvalue=ow,minvalue=1,maxvalue=4000,parent=self.root)
         if width is None:return False
     if height is None:
         default=round(int(width)*oh/ow) if (keep_ratio if keep_ratio is not None else getattr(self,"_lxc_image_keep_ratio_059",True)) else oh
-        height=simpledialog.askinteger("Kích thước ảnh","Chiều cao (pixel):",initialvalue=default,minvalue=1,maxvalue=10000,parent=self.root)
+        height=simpledialog.askinteger("Kích thước ảnh","Chiều cao (pixel):",initialvalue=default,minvalue=1,maxvalue=3000,parent=self.root)
         if height is None:return False
     ratio=bool(getattr(self,"_lxc_image_keep_ratio_059",True)) if keep_ratio is None else bool(keep_ratio)
     width=max(1,min(10000,int(width))); height=max(1,min(10000,int(height)))
@@ -114,9 +114,12 @@ def _lxc_image_press_059(self,event,index,mode,handle=None):
     if getattr(self,"_lxc_selected_image_059",None)!=index:
         self._lxc_selected_image_059=index; self._lxc_grid_draw_v048()
     im=imgs[index]; row,col=_lxc_image_anchor_059(im)
+    native_w,native_h=_lxc_image_size_059(im)
+    render_scale=min(1.0,1600/max(1,native_w),1200/max(1,native_h))
     self._lxc_image_drag_059_state={"index":index,"mode":mode,"handle":handle,
       "x":self.grid_canvas.canvasx(event.x),"y":self.grid_canvas.canvasy(event.y),
-      "w":_lxc_image_size_059(im)[0],"h":_lxc_image_size_059(im)[1],"row":row,"col":col,"changed":False,"history":False}
+      "w":native_w,"h":native_h,"render_scale":render_scale,
+      "row":row,"col":col,"changed":False,"history":False}
     return "break"
 
 def _lxc_image_drag_059(self,event):
@@ -130,12 +133,12 @@ def _lxc_image_drag_059(self,event):
         self._lxc_history_push(); st["history"]=True
     if st["mode"]=="resize":
         h=st["handle"] or "se"; sx=-1 if "w" in h else (1 if "e" in h else 0); sy=-1 if "n" in h else (1 if "s" in h else 0)
-        w=max(12,int(st["w"]+dx*sx/zoom)); ht=max(12,int(st["h"]+dy*sy/zoom))
+        w=max(12,int(st["w"]+dx*sx/(zoom*st.get("render_scale",1.0)))); ht=max(12,int(st["h"]+dy*sy/(zoom*st.get("render_scale",1.0))))
         if getattr(self,"_lxc_image_keep_ratio_059",True):
             ratio=st["h"]/max(1,st["w"])
             if abs(dx)>=abs(dy):ht=max(12,int(w*ratio))
             else:w=max(12,int(ht/ratio))
-        _lxc_image_set_size_059(im,min(10000,w),min(10000,ht))
+        _lxc_image_set_size_059(im,min(4000,w),min(3000,ht))
         row,col=_lxc_image_anchor_059(im); _lxc_image_set_anchor_059(im,row,col)
     else:
         cw,rh,_,_=self._lxc_grid_metrics_v048()
@@ -164,11 +167,24 @@ def _lxc_image_draw_059(self):
         for i,im in enumerate(imgs):
             row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
             native_w,native_h=_lxc_image_size_059(im)
-            w=max(1,round(native_w*zoom)); h=max(1,round(native_h*zoom))
+            render_scale=min(1.0,1600/max(1,native_w),1200/max(1,native_h))
+            w=max(1,round(native_w*render_scale*zoom)); h=max(1,round(native_h*render_scale*zoom))
             if x+w<0 or y+h<0 or x>cv.winfo_width() or y>cv.winfo_height():continue
-            resampling=getattr(PI,"Resampling",PI)
-            pil=PI.open(BytesIO(im._data())).convert("RGBA").resize((w,h),resampling.LANCZOS)
-            photo=ImageTk.PhotoImage(pil); tag=f"lxc_img_{i}"
+            cache=getattr(self,"_lxc_image_photo_cache_072",None)
+            if cache is None:
+                cache={}; self._lxc_image_photo_cache_072=cache
+            cache_key=(id(im),native_w,native_h,w,h)
+            photo=cache.get(cache_key)
+            if photo is None:
+                resampling=getattr(PI,"Resampling",PI)
+                with PI.open(BytesIO(im._data())) as source:
+                    pil=source.convert("RGBA")
+                    pil.thumbnail((w,h),resampling.LANCZOS)
+                photo=ImageTk.PhotoImage(pil)
+                cache[cache_key]=photo
+                while len(cache)>64:
+                    cache.pop(next(iter(cache)))
+            tag=f"lxc_img_{i}"
             cv.create_image(x,y,image=photo,anchor="nw",tags=("lxc_excel_image",tag)); refs.append(photo)
             if i==selected:
                 cv.create_rectangle(x,y,x+w,y+h,outline="#1677d2",width=2,tags=("lxc_excel_image_selection",))
