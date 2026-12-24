@@ -9,6 +9,11 @@ on:
       - "overrides/**"
       - "*Source.zip"
 
+concurrency:
+  # Supersede older queued/running validations on the same branch.
+  group: lxc-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
