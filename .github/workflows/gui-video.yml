@@ -53,7 +53,7 @@ jobs:
             "patch_name_manager.py","test_name_manager.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py","test_data_validation.py"
-            "test_ribbon_tools.py",
+            "test_ribbon_tools.py"
           )
           foreach ($name in $inputs) {
             $sourcePath = Join-Path $PWD ("overrides/" + $name)
