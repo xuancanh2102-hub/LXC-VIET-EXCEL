@@ -9,6 +9,7 @@ from __future__ import annotations
 import csv
 import json
 import re
+import io
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -55,16 +56,22 @@ def _read_rows(path: Path, sheet_name: str | None = None):
             delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
         except csv.Error:
             delimiter = ","
-        rows = list(csv.reader(content.splitlines(), delimiter=delimiter))
+        rows = list(csv.reader(io.StringIO(content, newline=""), delimiter=delimiter))
     elif suffix in (".xlsx", ".xlsm"):
         wb = load_workbook(path, read_only=True, data_only=True)
-        ws = wb[sheet_name] if sheet_name and sheet_name in wb.sheetnames else wb.active
+        if sheet_name and sheet_name not in wb.sheetnames:
+            wb.close()
+            raise ValueError(f"Worksheet not found: {sheet_name}")
+        ws = wb[sheet_name] if sheet_name else wb.active
         rows = list(ws.iter_rows(values_only=True))
         wb.close()
     elif suffix == ".xls":
         import xlrd
         book = xlrd.open_workbook(str(path), on_demand=True)
-        ws = book.sheet_by_name(sheet_name) if sheet_name and sheet_name in book.sheet_names() else book.sheet_by_index(0)
+        if sheet_name and sheet_name not in book.sheet_names():
+            book.release_resources()
+            raise ValueError(f"Worksheet not found: {sheet_name}")
+        ws = book.sheet_by_name(sheet_name) if sheet_name else book.sheet_by_index(0)
         rows = [ws.row_values(i) for i in range(ws.nrows)]
         book.release_resources()
     else:
@@ -79,6 +86,9 @@ def preview_machine_import(path, sheet_name=None, column_mapping=None):
         raise ValueError("The selected file is empty.")
     headers = [_key(v) for v in rows[0]]
     mapping = dict(column_mapping or {})
+    unknown_fields = sorted(set(mapping) - set(ALIASES))
+    if unknown_fields:
+        raise ValueError("Unknown target field(s): " + ", ".join(unknown_fields))
     for field, aliases in ALIASES.items():
         if field in mapping:
             continue
@@ -86,13 +96,23 @@ def preview_machine_import(path, sheet_name=None, column_mapping=None):
         hit = next((i for i, name in enumerate(headers) if name in candidates), None)
         if hit is not None:
             mapping[field] = hit
+    invalid_mapping = [field for field, index in mapping.items()
+                       if not isinstance(index, int) or isinstance(index, bool)
+                       or index < 0 or index >= len(headers)]
+    if invalid_mapping:
+        raise ValueError("Invalid column mapping for: " + ", ".join(sorted(invalid_mapping)))
     missing = [field for field in REQUIRED if field not in mapping]
     if missing:
         raise ValueError("Missing required column(s): " + ", ".join(missing) +
                          ". Supply an explicit column mapping to continue.")
     records, errors = [], []
+    expected_width = max(mapping.values(), default=-1) + 1
     for line_no, row in enumerate(rows[1:], start=2):
         if not any(v not in (None, "") for v in row):
+            continue
+        if len(row) < expected_width:
+            errors.append({"row": line_no, "field": "*", "error":
+                           f"Row has {len(row)} columns; mapping requires at least {expected_width}"})
             continue
         record = {}
         for field, index in mapping.items():
