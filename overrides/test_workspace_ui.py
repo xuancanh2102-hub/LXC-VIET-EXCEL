@@ -40,6 +40,27 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         self.assertTrue(expected.issubset(visible_tabs),
                         f"Core ribbon tabs are not displayed: {expected - visible_tabs}")
 
+
+    def test_quick_access_is_visible_by_default_and_can_be_hidden_and_restored(self):
+        quick = getattr(self.application, "quick_access", None)
+        self.assertIsNotNone(quick, "Quick Access toolbar is missing")
+        self.assertTrue(quick.winfo_exists())
+        self.assertTrue(quick.winfo_ismapped(),
+                        "Quick Access must be visible by default, matching the Excel layout")
+        self.application._lxc_workspace_toggle_quick_access_053()
+        self.root.update_idletasks()
+        self.assertFalse(quick.winfo_ismapped())
+        self.application._lxc_workspace_toggle_quick_access_053()
+        self.root.update_idletasks()
+        self.assertTrue(quick.winfo_ismapped())
+
+    def test_brand_banner_keeps_original_height_and_logo(self):
+        banner = self.application.banner
+        self.assertGreaterEqual(int(banner.cget("height")), 110,
+                                "LXC brand banner was unexpectedly compressed")
+        self.assertIsNotNone(getattr(self.application, "_brand_logo", None),
+                             "LXC logo image is not loaded")
+
     def test_worksheet_grid_and_sheet_tabs_render_on_startup(self):
         canvas = self.application.grid_canvas
         for coordinate in ("A1", "B1", "A2", "B2"):
