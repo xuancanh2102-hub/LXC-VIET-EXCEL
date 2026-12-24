@@ -1,0 +1,35 @@
+import pathlib, subprocess, sys, tempfile, unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+from openpyxl import Workbook
+HERE=pathlib.Path(__file__).resolve().parent
+PATCH=HERE/"patch_autofilter_ui_061.py" if (HERE/"patch_autofilter_ui_061.py").exists() else HERE.parent/"patch_autofilter_ui_061.py"
+class AutoFilterTests(unittest.TestCase):
+ def setUp(self):
+  self.tmp=tempfile.TemporaryDirectory(); root=pathlib.Path(self.tmp.name); app=root/"app.py"
+  app.write_text("class SpreadsheetApp:\n    def __init__(self): pass\nif __name__ == '__main__': pass\n",encoding="utf-8")
+  subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
+  ns={"__name__":"test_app"}; exec(compile(app.read_text(),str(app),"exec"),ns)
+  self.o=ns["SpreadsheetApp"](); self.o.wb=Workbook(); self.o._sheet=lambda:self.o.wb.active
+  self.o.current_sheet=self.o.wb.active.title; self.o.selected_cell="A1"; self.o._dirty=False
+  self.o.status=SimpleNamespace(config=Mock())
+ def tearDown(self): self.tmp.cleanup()
+ def test_filter_hides_nonmatching_and_persists_criteria(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales"],["Hanoi",10],["HCMC",20],["Hanoi",30]]: ws.append(row)
+  hidden=self.o._lxc_filter_apply_061(1,4,1,2,1,["Hanoi"])
+  self.assertEqual(hidden,1); self.assertTrue(ws.row_dimensions[3].hidden)
+  self.assertFalse(ws.row_dimensions[2].hidden); self.assertFalse(ws.row_dimensions[4].hidden)
+  self.assertEqual(ws.auto_filter.ref,"A1:B4")
+  self.assertEqual(ws.auto_filter.filterColumn[0].colId,0)
+ def test_clear_filter_unhides_filtered_rows_and_clears_metadata(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales"],["Hanoi",10],["HCMC",20]]: ws.append(row)
+  self.o._lxc_filter_apply_061(1,3,1,2,1,["Hanoi"])
+  self.o._lxc_filter_clear_061()
+  self.assertFalse(ws.row_dimensions[3].hidden); self.assertIsNone(ws.auto_filter.ref)
+  self.assertEqual(len(ws.auto_filter.filterColumn),0)
+ def test_filter_rejects_empty_selection(self):
+  ws=self.o._sheet()
+  with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
+if __name__=="__main__": unittest.main()
