@@ -8,7 +8,7 @@ if "import lxc_updater" not in source:
         source = source.replace(future_anchor, future_anchor + "import lxc_updater\n", 1)
     else:
         source = "import lxc_updater\n" + source
-if "def check_for_updates(self):" in source:
+if "def check_for_updates(self, silent=False):" in source:
     print("In-app updater already integrated.")
     raise SystemExit(0)
 anchor = "    def on_exit(self"
@@ -26,17 +26,19 @@ methods = r'''
                 import lxc_updater
                 release, error = lxc_updater.get_latest_release(APP_VERSION), None
             except Exception as exc: release, error = None, str(exc)
-            try: self.root.after(0, lambda: self._lxc_update_check_finished(release, error))
+            try: self.root.after(0, lambda: self._lxc_update_check_finished(release, error, silent))
             except Exception: pass
         import threading
         threading.Thread(target=worker, name="LXCUpdateCheck", daemon=True).start()
 
-    def _lxc_update_check_finished(self, release, error):
+    def _lxc_update_check_finished(self, release, error, silent=False):
         self._lxc_update_check_running = False
         if error:
-            messagebox.showwarning("Cập nhật LXC", f"Không thể kiểm tra cập nhật.\n{error}", parent=self.root); return
+            if not silent: messagebox.showwarning("Cập nhật LXC", f"Không thể kiểm tra cập nhật.\n{error}", parent=self.root)
+            return
         if not release:
-            messagebox.showinfo("Cập nhật LXC", f"Bạn đang sử dụng phiên bản mới nhất ({APP_VERSION}).", parent=self.root); return
+            if not silent: messagebox.showinfo("Cập nhật LXC", f"Bạn đang sử dụng phiên bản mới nhất ({APP_VERSION}).", parent=self.root)
+            return
         notes = (release.get("body") or "").strip()
         preview = notes[:1400] + ("…" if len(notes) > 1400 else "")
         if messagebox.askyesno("Có phiên bản mới",
@@ -65,15 +67,21 @@ methods = r'''
             try:
                 import lxc_updater
                 folder = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "LXC VIET EXCEL" / "Updates"
-                installer, error = lxc_updater.download_release(release, folder, progress=progress), None
-            except Exception as exc: installer, error = None, str(exc)
+                installer = lxc_updater.download_release(release, folder, progress=progress)
+                import sys
+                backup = lxc_updater.backup_installation(
+                    Path(sys.executable).resolve().parent, folder / "Backups", keep=2)
+                error = None
+            except Exception as exc: installer, backup, error = None, None, str(exc)
             def finish():
                 if window.winfo_exists(): window.destroy()
                 if error:
                     messagebox.showerror("Cập nhật thất bại", error, parent=self.root); return
                 if messagebox.askyesno("Sẵn sàng cài đặt",
                     "Bộ cài đã tải xuống và SHA-256 đã được xác minh.\n"
-                    "Lưu công việc đang mở trước khi tiếp tục. LXC sẽ đóng để cài bản mới.\n\nMở trình cài đặt ngay?",
+                    f"Đã sao lưu chương trình tại:\n{backup}\n\n"
+                    "Các workbook ở thư mục riêng được giữ nguyên. Lưu công việc đang mở; "
+                    "LXC sẽ đóng để cài bản mới.\n\nMở trình cài đặt ngay?",
                     parent=self.root):
                     try:
                         os.startfile(str(installer))
@@ -92,6 +100,22 @@ if menu_anchor not in source: raise SystemExit("Updater menu anchor missing: hel
 source = source.replace(menu_anchor, menu_anchor + '\n        self.help_menu.add_command(label="Kiểm tra cập nhật…", command=self.check_for_updates)', 1)
 source, version_count = re.subn(r'(?m)^APP_VERSION\s*=.*$', 'APP_VERSION = "0.5.8"', source, count=1)
 if version_count != 1:
-    raise SystemExit("Could not set APP_VERSION to 0.5.7.")
+    raise SystemExit("Could not set APP_VERSION to 0.5.8.")
+
+startup_runtime = r"""
+# LXC updater: check stable releases quietly after the main window settles.
+_lxc_updater_original_init_071 = SpreadsheetApp.__init__
+def _lxc_updater_init_071(self, *args, **kwargs):
+    _lxc_updater_original_init_071(self, *args, **kwargs)
+    try:
+        self.root.after(12000, lambda: self.check_for_updates(silent=True))
+    except Exception:
+        pass
+SpreadsheetApp.__init__ = _lxc_updater_init_071
+"""
+main_guard = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", source)
+if main_guard and "LXC updater: check stable releases quietly" not in source:
+    source = source[:main_guard.start()] + startup_runtime + "\n" + source[main_guard.start():]
+
 path.write_text(source, encoding="utf-8")
 print("LXC in-app updater integrated: Help menu, background check/download, SHA-256 verification; APP_VERSION 0.5.8.")
