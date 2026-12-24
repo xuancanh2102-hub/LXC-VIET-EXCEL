@@ -126,7 +126,7 @@ def _lxc_status_text_072(text):
     if text is None:
         return text
     raw=str(text)
-    parts=re.split(r"(\\s+[|•]\\s+)",raw)
+    parts=re.split(r"(\s+[|•]\s+)",raw)
     return "".join(_lxc_text_triplet_072(part) for part in parts)
 
 def _lxc_install_status_localizer_072(self):
