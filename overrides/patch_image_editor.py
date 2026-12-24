@@ -177,8 +177,8 @@ def _lxc_image_draw_059(self):
             photo=cache.get(cache_key)
             if photo is None:
                 resampling=getattr(PI,"Resampling",PI)
-                with PI.open(BytesIO(im._data())) as source:
-                    pil=source.convert("RGBA").resize((w,h),resampling.LANCZOS)
+                source_image = _lxc_image_source_074(im, PI, BytesIO)
+                pil=source_image.resize((w,h),resampling.LANCZOS)
                 photo=ImageTk.PhotoImage(pil)
                 cache[cache_key]=photo
                 while len(cache)>64:
