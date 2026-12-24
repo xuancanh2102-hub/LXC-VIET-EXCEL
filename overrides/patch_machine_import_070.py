@@ -145,8 +145,9 @@ def append_machine_import(workbook, preview, sheet_name="MachineData", deduplica
     fields = ["machine", "process", "job_id", "piece_id", "timestamp",
               "width_mm", "height_mm", "thickness_mm", "quantity", "status",
               "source_file", "source_row"]
-    if ws.max_row == 1 and ws["A1"].value is None:
-        ws.append(fields)
+    if ws.max_row == 1 and all(cell.value is None for cell in ws[1]):
+        for col, field in enumerate(fields, start=1):
+            ws.cell(row=1, column=col, value=field)
     existing = set()
     if deduplicate:
         header = [cell.value for cell in ws[1]]
