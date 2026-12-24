@@ -6,7 +6,7 @@ source=p.read_text(encoding="utf-8")
 marker="# LXC_RIBBON_TOOLS_058"
 if marker in source:
     raise SystemExit("Ribbon tools patch already applied")
-anchor=re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\"]__main__['\\"]\\s*:",source)
+anchor=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",source)
 if not anchor:
     raise SystemExit("Cannot locate application startup guard")
 
@@ -35,7 +35,7 @@ def _lxc_init_ribbon_tools_058(self,*args,**kwargs):
     _lxc_install_ribbon_tools_058(self)
 SpreadsheetApp.__init__=_lxc_init_ribbon_tools_058
 '''
-candidate=source[:anchor.start()]+runtime+"\\n\\n"+source[anchor.start():]
+candidate=source[:anchor.start()]+runtime+"\n\n"+source[anchor.start():]
 ast.parse(candidate)
 p.write_text(candidate,encoding="utf-8")
 print("Added Name Manager and Data Validation buttons to the Formula and Data ribbon tabs.")
