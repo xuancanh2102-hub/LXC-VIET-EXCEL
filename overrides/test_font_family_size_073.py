@@ -52,6 +52,6 @@ if __name__ == "__main__": pass
         self.app._lxc_apply_font_size_073(12)
         self.assertEqual(self.app.wb.active["A1"].font.name,"Calibri")
         self.assertEqual(self.app.wb.active["A1"].font.sz,12)
-        self.assertIsNone(self.app.wb.active["B1"].font.sz)
+        self.assertEqual(self.app.wb.active["B1"].font.sz, 11.0)  # OpenPyXL/Excel default font size
 
 if __name__=="__main__": unittest.main(verbosity=2)
