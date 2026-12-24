@@ -15,6 +15,10 @@ class RibbonActionsTests(unittest.TestCase):
     def __init__(self):
         self._lxc_ribbon_commands_v049={'Trang đầu':[],'Chèn':[],'Bố trí trang':[],'Xem':[]}
     def _lxc_refresh_ribbon_bar_v049(self): pass
+    def _lxc_autofit_all_v050(self): pass
+    def _lxc_autofit_column_v050(self, col): return col
+    def _lxc_autofit_row_v050(self, row): return row
+    def _lxc_grid_draw_v048(self): pass
 if __name__ == '__main__': pass
 """,encoding="utf-8")
         subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
@@ -61,6 +65,22 @@ if __name__ == '__main__': pass
         self.o.wb.save(path)
         reopened=openpyxl.load_workbook(path)
         self.assertIn("LXC_Table",reopened.active.tables)
+    def test_format_painter_copies_style_without_changing_values(self):
+        ws=self.o._sheet()
+        ws["A1"]="source"; ws["A1"].font=openpyxl.styles.Font(bold=True,color="FF0000")
+        ws["B2"]="destination"
+        self.o.selected_cell="A1"
+        self.assertTrue(self.o._lxc_copy_format_060())
+        self.o.selected_cell="B2"; self.o._lxc_selection_range_v048=(2,2,2,2)
+        self.assertTrue(self.o._lxc_apply_format_060())
+        self.assertEqual(ws["B2"].value,"destination")
+        self.assertTrue(ws["B2"].font.bold)
+        self.assertEqual(ws["B2"].font.color.rgb[-6:],"FF0000")
+    def test_autofit_commands_are_available(self):
+        labels=[item[1] for item in self.o._lxc_ribbon_commands_v049["Bố trí trang"]]
+        self.assertIn("Tự khớp cột",labels)
+        self.assertIn("Tự khớp hàng",labels)
+        self.assertIn("Tự khớp tất cả",labels)
     def test_number_formats_cover_selection(self):
         self.o._lxc_apply_number_format_060("currency")
         self.assertIn("₫",self.o._sheet()["A1"].number_format)
