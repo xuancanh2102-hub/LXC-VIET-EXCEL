@@ -72,3 +72,33 @@ def download_release(release: dict, destination_dir, opener=None, progress=None)
         try: os.unlink(temp_name)
         except OSError: pass
         raise
+
+def backup_installation(install_dir, backup_root, keep=2) -> Path:
+    """Snapshot installed program files before an in-place upgrade.
+
+    User workbooks are stored outside the application directory and are never
+    moved or rewritten by this function.
+    """
+    import datetime, shutil
+    source = Path(install_dir).resolve()
+    root = Path(backup_root).resolve()
+    if not source.is_dir():
+        raise FileNotFoundError(f"Installed application folder not found: {source}")
+    if root == source or source in root.parents:
+        raise ValueError("Backup folder must be outside the application folder.")
+    root.mkdir(parents=True, exist_ok=True)
+    stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+    destination = root / f"before-update-{stamp}"
+    def ignore(folder, names):
+        ignored = {n for n in names if n in {"__pycache__", "Updates", "Temp"} or n.endswith((".log", ".tmp"))}
+        return ignored
+    shutil.copytree(source, destination, ignore=ignore)
+    manifest = {"source": str(source), "backup": str(destination),
+                "created": stamp, "purpose": "pre-update application rollback"}
+    (destination / "lxc-backup-manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8")
+    backups = sorted(root.glob("before-update-*"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for old in backups[max(1, int(keep)):]:
+        shutil.rmtree(old, ignore_errors=True)
+    return destination
+
