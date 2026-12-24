@@ -69,5 +69,27 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc('=SUMIF(A1:A3,"Ap*",B1:B3)', cells), "5")
         self.assertEqual(self.calc('=SUMIF(A1:A3,"Ap*",B1:B2)', cells), "#VALUE!")
 
+
+    def test_sumifs_and_countifs_multiple_criteria_ignore_text_and_blanks(self):
+        cells = {
+            "A1": "North", "A2": "North", "A3": "South", "A4": "North",
+            "B1": 12, "B2": 8, "B3": 20, "B4": 15,
+            "C1": 10, "C2": "not a number", "C3": 99, "C4": None,
+        }
+        self.assertEqual(
+            self.calc('=SUMIFS(C1:C4,A1:A4,"North",B1:B4,">10")', cells),
+            "10",
+        )
+        self.assertEqual(
+            self.calc('=COUNTIFS(A1:A4,"North",B1:B4,">10")', cells),
+            "2",
+        )
+        self.assertEqual(self.calc('=SUMIF(A1:A4,"North",C1:C4)', cells), "10")
+
+    def test_countifs_and_sumifs_reject_mismatched_ranges(self):
+        cells = {"A1": "North", "A2": "South", "B1": 5, "B2": 10, "C1": 3}
+        self.assertEqual(self.calc('=COUNTIFS(A1:A2,"North",B1:B1,">0")', cells), "#VALUE!")
+        self.assertEqual(self.calc('=SUMIFS(C1:C1,A1:A2,"North")', cells), "#VALUE!")
+
 if __name__ == "__main__":
     unittest.main()

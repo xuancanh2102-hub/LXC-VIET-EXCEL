@@ -203,7 +203,7 @@ conditional = r'''            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                 if len(sum_values) != size:
                     raise ValueError(name + " sum range dimensions")
                 matched = [idx for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs)]
-                return sum(numeric(sum_values[idx]) for idx in matched)
+                return sum(numeric_items([sum_values[idx] for idx in matched]))
             if name == "PRODUCT":'''
 s = s.replace(anchor, block + "\n" + conditional, 1)
 p.write_text(s, encoding="utf-8")
