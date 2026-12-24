@@ -9,7 +9,7 @@ class AutoFilterTests(unittest.TestCase):
   self.tmp=tempfile.TemporaryDirectory(); root=pathlib.Path(self.tmp.name); app=root/"app.py"
   app.write_text("class SpreadsheetApp:\n    def __init__(self): pass\nif __name__ == '__main__': pass\n",encoding="utf-8")
   subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
-  ns={"__name__":"test_app"}; exec(compile(app.read_text(),str(app),"exec"),ns)
+  ns={"__name__":"test_app"}; exec(compile(app.read_text(encoding="utf-8"),str(app),"exec"),ns)
   self.o=ns["SpreadsheetApp"](); self.o.wb=Workbook(); self.o._sheet=lambda:self.o.wb.active
   self.o.current_sheet=self.o.wb.active.title; self.o.selected_cell="A1"; self.o._dirty=False
   self.o.status=SimpleNamespace(config=Mock())
