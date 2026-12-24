@@ -59,4 +59,24 @@ class UpdaterTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lxc_updater.download_release(release,folder,opener=lambda *a,**k:Response(b"x"))
 
+
+    def test_backup_installation_copies_app_and_keeps_user_files_separate(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            base=Path(temp); app_dir=base/"Program Files"/"LXC"
+            app_dir.mkdir(parents=True); (app_dir/"LXC.exe").write_bytes(b"app")
+            user_workbook=base/"Documents"/"orders.xlsx"
+            user_workbook.parent.mkdir(); user_workbook.write_bytes(b"workbook")
+            backup=lxc_updater.backup_installation(app_dir,base/"Updates"/"Backups")
+            self.assertEqual((backup/"LXC.exe").read_bytes(),b"app")
+            self.assertTrue((backup/"lxc-backup-manifest.json").exists())
+            self.assertEqual(user_workbook.read_bytes(),b"workbook")
+
+    def test_backup_rejects_backup_inside_install_directory(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as temp:
+            app_dir=Path(temp)/"LXC"; app_dir.mkdir()
+            with self.assertRaises(ValueError):
+                lxc_updater.backup_installation(app_dir,app_dir/"Backups")
+
 if __name__ == "__main__": unittest.main()
