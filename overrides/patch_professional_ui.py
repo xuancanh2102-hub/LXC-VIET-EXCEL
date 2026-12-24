@@ -3,9 +3,9 @@ import re
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
-s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.5.5"', s, count=1, flags=re.M)
+s, n = re.subn(r'^APP_VERSION\s*=\s*["\'][^"\']+["\']', 'APP_VERSION = "0.5.7"', s, count=1, flags=re.M)
 if n != 1:
-    raise SystemExit("Cannot bump app version to 0.4.2")
+    raise SystemExit("Cannot bump app version to 0.5.7")
 
 anchor = '        self.banner.bind("<Configure>",self._paint_banner)\n'
 insert = '''        self.banner.bind("<Configure>",self._paint_banner)
