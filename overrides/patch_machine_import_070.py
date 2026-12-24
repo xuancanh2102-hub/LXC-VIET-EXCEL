@@ -14,7 +14,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from openpyxl import load_workbook
 
 ALIASES = {
     "machine": ("machine", "machine_name", "may", "ten_may", "设备", "机台"),
@@ -58,6 +57,7 @@ def _read_rows(path: Path, sheet_name: str | None = None):
             delimiter = ","
         rows = list(csv.reader(io.StringIO(content, newline=""), delimiter=delimiter))
     elif suffix in (".xlsx", ".xlsm"):
+        from openpyxl import load_workbook
         wb = load_workbook(path, read_only=True, data_only=True)
         if sheet_name and sheet_name not in wb.sheetnames:
             wb.close()
