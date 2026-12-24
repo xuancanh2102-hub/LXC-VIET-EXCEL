@@ -78,7 +78,8 @@ def _lxc_unprotect_workbook_065(self,password):
     wb=self.wb
     if wb is None:raise ValueError("Chưa mở sổ làm việc.")
     if not wb.security.lockStructure:return True
-    if not wb.security.validate_workbook_password(str(password)):raise ValueError("Mật khẩu bảo vệ cấu trúc sổ làm việc không đúng.")
+    from openpyxl.utils.protection import hash_password
+    if wb.security.workbookPassword != hash_password(str(password)):raise ValueError("Mật khẩu bảo vệ cấu trúc sổ làm việc không đúng.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
     wb.security.lockStructure=False; wb.security.workbookPassword=None
     self._dirty=True
