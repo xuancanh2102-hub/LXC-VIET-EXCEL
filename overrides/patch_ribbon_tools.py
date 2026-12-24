@@ -89,6 +89,9 @@ def _lxc_install_ribbon_tools_058(self):
     add_once(formulas,"Tự tính tổng",getattr(self,"_lxc_autosum_v048",None),"Σ")
     add_once(formulas,"Quản lý vùng tên",getattr(self,"name_manager",None),"⌘")
 
+    # Page setup — expose only the real worksheet print settings operation.
+    add_once(layout,"Thiết lập in",getattr(self,"_lxc_page_setup_058",None),"🖨")
+
     # View — zoom changes the spreadsheet renderer's display scale.
     zoom=getattr(self,"_zoom",None)
     if callable(zoom):
@@ -139,6 +142,57 @@ def _lxc_ribbon_translate_tools_058(self):
     except Exception:
         pass
 
+def _lxc_apply_page_setup_058(self, orientation="portrait", paper="A4", fit_width=1, fit_height=0, print_area=None, margins=None):
+    """Apply durable Excel worksheet print settings; safe to test without Tk."""
+    from openpyxl.worksheet.page import PageMargins
+    ws=self._sheet()
+    orientation=str(orientation).lower()
+    if orientation not in ("portrait","landscape"): raise ValueError("orientation must be portrait or landscape")
+    paper_codes={"letter":"1","legal":"5","a4":"9","a3":"8","a5":"11"}
+    paper_key=str(paper).strip().lower()
+    if paper_key not in paper_codes: raise ValueError("Unsupported paper size")
+    fw=max(0,int(fit_width)); fh=max(0,int(fit_height))
+    if fw==0 and fh==0: raise ValueError("At least one fit dimension must be non-zero")
+    if hasattr(self,"_lxc_history_push"): self._lxc_history_push()
+    ws.page_setup.orientation=orientation
+    ws.page_setup.paperSize=paper_codes[paper_key]
+    ws.page_setup.fitToWidth=fw
+    ws.page_setup.fitToHeight=fh
+    ws.sheet_properties.pageSetUpPr.fitToPage=True
+    if margins is not None:
+        values=dict(margins); allowed=("left","right","top","bottom","header","footer")
+        if set(values)-set(allowed): raise ValueError("Unknown page margin")
+        current={name:getattr(ws.page_margins,name) for name in allowed}; current.update(values)
+        if any(float(v)<0 for v in current.values()): raise ValueError("Page margins cannot be negative")
+        ws.page_margins=PageMargins(**current)
+    if print_area: ws.print_area=str(print_area)
+    elif getattr(self,"_lxc_selection_range_v048",None):
+        r1,c1,r2,c2=self._lxc_selection_range_v048
+        from openpyxl.utils import get_column_letter
+        top,bottom=sorted((int(r1),int(r2))); left,right=sorted((int(c1),int(c2)))
+        if top>=1 and left>=1: ws.print_area=f"{get_column_letter(left)}{top}:{get_column_letter(right)}{bottom}"
+    self._dirty=True
+    status=getattr(self,"status",None)
+    if status is not None and hasattr(status,"config"): status.config(text="Đã cập nhật thiết lập trang in; lưu XLSX để giữ thay đổi.")
+    return ws
+
+def _lxc_page_setup_058(self):
+    from tkinter import simpledialog, messagebox
+    orientation=simpledialog.askstring("Thiết lập trang in","Hướng giấy: portrait (dọc) hoặc landscape (ngang)",initialvalue="portrait",parent=self.root)
+    if orientation is None: return
+    paper=simpledialog.askstring("Thiết lập trang in","Khổ giấy: A4, A3, A5, Letter hoặc Legal",initialvalue="A4",parent=self.root)
+    if paper is None: return
+    fit_width=simpledialog.askinteger("Thiết lập trang in","Số trang chiều ngang (1 = vừa một trang, 0 = không ép)",initialvalue=1,minvalue=0,maxvalue=100,parent=self.root)
+    if fit_width is None: return
+    fit_height=simpledialog.askinteger("Thiết lập trang in","Số trang chiều dọc (0 = tự động)",initialvalue=0,minvalue=0,maxvalue=100,parent=self.root)
+    if fit_height is None: return
+    try:
+        self._lxc_apply_page_setup_058(orientation,paper,fit_width,fit_height)
+        messagebox.showinfo("Thiết lập trang in","Đã áp dụng thiết lập trang in cho trang tính hiện tại.",parent=self.root)
+    except Exception as exc: messagebox.showerror("Thiết lập trang in",str(exc),parent=self.root)
+
+SpreadsheetApp._lxc_apply_page_setup_058=_lxc_apply_page_setup_058
+SpreadsheetApp._lxc_page_setup_058=_lxc_page_setup_058
 SpreadsheetApp._lxc_install_ribbon_tools_058=_lxc_install_ribbon_tools_058
 SpreadsheetApp._lxc_original_init_ribbon_tools_058=SpreadsheetApp.__init__
 def _lxc_init_ribbon_tools_058(self,*args,**kwargs):
