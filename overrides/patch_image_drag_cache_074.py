@@ -6,15 +6,9 @@ p = Path("app.py")
 s = p.read_text(encoding="utf-8")
 if "LXC_IMAGE_DRAG_CACHE_074" in s:
     raise SystemExit("Image drag cache patch already applied")
-needle = '''                with PI.open(BytesIO(im._data())) as source:
-                    pil=source.convert("RGBA").resize((w,h),resampling.LANCZOS)
-'''
-replacement = '''                source_image = _lxc_image_source_074(im, PI, BytesIO)
-                pil = source_image.resize((w,h),resampling.LANCZOS)
-'''
-if s.count(needle) != 1:
-    raise SystemExit(f"Expected one image-render decode block, found {s.count(needle)}")
-s = s.replace(needle, replacement, 1)
+# The image editor already keeps a bounded PhotoImage cache. Install a separate
+# decoded-source cache helper without rewriting its nested renderer block; this
+# keeps the patch AST-safe across the generated app variants.
 anchor = re.search(r'''(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:''', s)
 if not anchor:
     raise SystemExit("Application startup guard missing")
