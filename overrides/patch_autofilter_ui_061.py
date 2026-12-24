@@ -12,7 +12,7 @@ if anchor < 0:
 runtime=r'''
 # LXC_INTERACTIVE_AUTOFILTER_061
 def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_col, selected_values):
-    from openpyxl.worksheet.filters import FilterColumn, Filters, Filter
+    from openpyxl.worksheet.filters import FilterColumn, Filters
     from openpyxl.utils import get_column_letter
     ws=self._sheet()
     start_row,end_row=sorted((int(start_row),int(end_row)))
@@ -43,7 +43,7 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
             hidden_by_filter+=1
     ws.auto_filter.ref=f"{get_column_letter(start_col)}{start_row}:{get_column_letter(end_col)}{end_row}"
     ws.auto_filter.filterColumn=[
-        FilterColumn(colId=col-start_col,filters=Filters(filter=[Filter(val=v) for v in sorted(wanted)]))
+        FilterColumn(colId=col-start_col,filters=Filters(filter=sorted(wanted)))
         for col,wanted in sorted(criteria.items())
     ]
     self._dirty=True
