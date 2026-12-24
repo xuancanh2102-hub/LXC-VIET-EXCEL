@@ -211,6 +211,13 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_tools.py') (Join-Path $project 'patch_ribbon_tools.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_image_objects.py') (Join-Path $project 'patch_image_objects.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_image_editor.py') (Join-Path $project 'patch_image_editor.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_image_localization_072.py') (Join-Path $project 'patch_image_localization_072.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_ribbon_tools.py') (Join-Path $project 'tests/test_ribbon_tools.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_image_editor.py') (Join-Path $project 'tests/test_image_editor.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_image_localization_072.py') (Join-Path $project 'tests/test_image_localization_072.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_auto_update_071.py') (Join-Path $project 'patch_auto_update_071.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_auto_update_071.py') (Join-Path $project 'tests/test_auto_update_071.py') -Force
