@@ -202,7 +202,7 @@ def _lxc_init_actions_060(self,*args,**kwargs):
     _lxc_install_actions_060(self)
 SpreadsheetApp.__init__=_lxc_init_actions_060
 '''
-candidate=s[:anchor.start()]+runtime+"\n\n"+s[anchor.start():]
+candidate=s[:anchor]+runtime+"\n\n"+s[anchor:]
 ast.parse(candidate)
 p.write_text(candidate,encoding="utf-8")
 print("LXC ribbon actions 0.6.0 installed")
