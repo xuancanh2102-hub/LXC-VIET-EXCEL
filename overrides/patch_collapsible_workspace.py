@@ -114,14 +114,16 @@ def _lxc_workspace_build_ui_053(self):
 
         if getattr(self, "quick_access", None) is not None:
             self._lxc_quick_toggle_053 = tk.Button(
-                controls, text="⚡ Tác vụ nhanh",
+                controls, text="⚡ Ẩn tác vụ nhanh",
                 command=self._lxc_workspace_toggle_quick_access_053,
                 bg="#edf4fb", fg="#244967", activebackground="#dcecff",
                 relief="flat", bd=0, font=("Segoe UI", 9),
                 padx=10, pady=5, cursor="hand2")
             self._lxc_quick_toggle_053.pack(side="left", padx=3, pady=2)
-            self.quick_access.pack_forget()
-            self._lxc_quick_access_visible_053 = False
+            # Keep Quick Access visible by default, matching the supplied Excel layout.
+            # The toggle remains available; hiding it is always reversible.
+            self.quick_access.pack(fill="x", after=self.banner)
+            self._lxc_quick_access_visible_053 = True
 
         # Start with the full command strip visible, like a spreadsheet app.
         # The user can collapse it explicitly; do not hide formatting tools at startup.
@@ -140,9 +142,10 @@ def _lxc_workspace_build_ui_053(self):
         self.root.bind("<Destroy>",
             lambda event, owner=self: _lxc_workspace_cancel_after_053(owner, event),
             add="+")
-        # Give the sheet more vertical space by reducing the brand banner.
+        # Preserve the established LXC blue/green brand banner and logo proportions.
+        # Gain worksheet space from the compact navigation rail, not by shrinking branding.
         try:
-            self.banner.configure(height=88)
+            self.banner.configure(height=116)
             self.banner.bind("<Configure>", self._paint_banner, add="+")
         except Exception:
             pass
