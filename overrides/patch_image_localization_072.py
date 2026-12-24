@@ -112,6 +112,15 @@ def _lxc_translate_widget_tree_072(root, language):
             if widget_type=="TNotebook":
                 for tab in widget.tabs():
                     widget.tab(tab,text=_lxc_text_triplet_072(widget.tab(tab,"text")))
+            elif widget_type=="Treeview":
+                # Column headers are separate from the widget's ordinary text option.
+                for column in widget["columns"]:
+                    heading=widget.heading(column,"text")
+                    if heading:
+                        widget.heading(column,text=_lxc_text_triplet_072(heading))
+                heading=widget.heading("#0","text")
+                if heading:
+                    widget.heading("#0",text=_lxc_text_triplet_072(heading))
             elif widget_type=="Canvas":
                 try:
                     # Only translate the compact brand banner; never alter worksheet cell text.
