@@ -53,7 +53,7 @@ jobs:
             "patch_name_manager.py","test_name_manager.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
-            "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","test_conditional_formatting_062.py","patch_chart_editor_063.py","test_chart_editor_063.py","patch_print_preview_064.py","test_print_preview_064.py","test_data_validation.py",
+            "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","test_conditional_formatting_062.py","patch_chart_editor_063.py","test_chart_editor_063.py","patch_print_preview_064.py","test_print_preview_064.py","patch_workbook_tools_065.py","test_workbook_tools_065.py","test_data_validation.py",
             "test_ribbon_tools.py","test_ribbon_actions_060.py","test_autofilter_ui_061.py"
           )
           foreach ($name in $inputs) {
@@ -87,7 +87,7 @@ jobs:
             "patch_toolbar_audit.py","patch_visual_refresh.py","patch_collapsible_workspace.py",
             "patch_grid_interaction.py","patch_name_manager.py","patch_data_validation.py",
             "patch_ribbon_tools.py","patch_image_objects.py","patch_ribbon_actions_060.py",
-            "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_calc_entrypoint.py",
+            "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_workbook_tools_065.py","patch_calc_entrypoint.py",
             "patch_formula_performance.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
@@ -102,7 +102,7 @@ jobs:
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
