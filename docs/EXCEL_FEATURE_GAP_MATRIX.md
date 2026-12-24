@@ -26,7 +26,7 @@ This is an engineering backlog, not a claim that the features below have already
 | Sort / Remove duplicates | Một phần | Stable multi-column sort, header detection, locale-aware comparison, and safe undo/redo. |
 | AutoFilter | Một phần | 0.6.1 adds a column/value checklist dialog, multi-column criteria, visible-row hiding and clear/restore behavior; native filter criteria persist in XLSX. Search, custom conditions, header dropdown arrows and full Excel semantics remain. CI pending. |
 | Charts | Một phần | 0.6.3 adds column/bar/line/area/pie/doughnut creation, title/axis/legend/size/anchor controls, chart management and XLSX round-trip tests. In-grid rendering, full series/axis formatting, combo charts and chart fidelity remain. CI pending. |
-| Tables (structured references) | Chưa xác minh | Add create/resize/style table UI, totals row, structured-reference parser, and table round-trip tests. |
+| Tables (structured references) | Một phần | 0.6.0 creates native XLSX tables; 0.6.8 adds table style selection, rename and safe definition deletion with round-trip tests. Resize, totals row, structured-reference parser and in-grid banded rendering remain. CI pending. |
 | Named ranges / Name Manager | Một phần | Workbook- and sheet-scoped create/edit/delete and XLSX persistence exist; still add robust formula resolution, validation against invalid references, UI edge cases and compatibility fixtures. |
 | Data Validation | Một phần | 0.5.7 rule manager plus 0.6.7 adds in-cell list Combobox and entry validation for list/whole/decimal/date/textLength/custom rules. Named ranges, formula edge cases, error-style override UX and broader round-trip fixtures remain. CI pending. |
 | Conditional Formatting | Một phần | 0.6.2 adds cell-value rule manager (equal/not equal/comparison/between), fill/font colors, XLSX rule persistence and temporary visible-cell preview. Formula rules, priority manager UI, color scales/data bars/icon sets remain. CI pending. |
@@ -105,5 +105,6 @@ The following patch sets have been added to the canonical build and Windows UI w
 - `patch_workbook_tools_065.py`: comments, safe hyperlinks, sheet/workbook protection, text-to-columns and formula trace commands.
 - `patch_goal_seek_066.py`: Goal Seek for formulas supported by the current formula evaluator.
 - `patch_data_validation_input_067.py`: in-cell list dropdown and input validation enforcement.
+- `patch_table_manager_068.py`: table style manager, table rename and non-destructive definition deletion.
 
 Do not promote any item above to **Có** until the targeted tests, XLSX round-trip tests, Windows UI proof, and installer workflow pass. Remaining major parity areas include PivotTables, Power Query, Data Model, dynamic arrays, advanced formula coverage, full chart rendering, and collaboration/extensions.
