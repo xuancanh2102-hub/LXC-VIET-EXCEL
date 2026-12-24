@@ -175,6 +175,7 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
+            "patch_image_localization_072.py",
             "patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py",
             "patch_conditional_formatting_062.py",
