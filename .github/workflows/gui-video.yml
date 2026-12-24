@@ -49,7 +49,7 @@ jobs:
             "patch_experience.py","patch_ribbon_plus.py","patch_autofit.py","patch_toolbar_audit.py",
             "patch_visual_refresh.py","patch_collapsible_workspace.py","patch_grid_interaction.py",
             "patch_image_objects.py","patch_calc_entrypoint.py","test_calc_entrypoint.py",
-            "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py",
+            "patch_formula_performance.py","test_formula_performance.py","lxc_updater.py","patch_auto_update_071.py","test_auto_update_071.py","test_ai_privacy.py","test_ai_actions.py",
             "patch_name_manager.py","test_name_manager.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
@@ -88,21 +88,21 @@ jobs:
             "patch_grid_interaction.py","patch_name_manager.py","patch_data_validation.py",
             "patch_ribbon_tools.py","patch_image_objects.py","patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_workbook_tools_065.py","patch_goal_seek_066.py","patch_data_validation_input_067.py","patch_table_manager_068.py","patch_calc_entrypoint.py",
-            "patch_formula_performance.py","patch_tests.py"
+            "patch_formula_performance.py","patch_auto_update_071.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
             Write-Host "Applying $patch"
             python $patch
             if ($LASTEXITCODE -ne 0) { throw "Production patch failed: $patch" }
           }
-          python -m py_compile app.py
+          python -m py_compile app.py lxc_updater.py
           if ($LASTEXITCODE -ne 0) { throw "Effective app.py did not compile." }
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 tests.test_auto_update_071 -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
