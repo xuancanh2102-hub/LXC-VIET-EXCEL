@@ -4,7 +4,10 @@ import sys
 import tempfile
 import unittest
 
-PATCH = pathlib.Path(__file__).with_name("patch_ribbon_tools.py")
+_HERE = pathlib.Path(__file__).resolve().parent
+PATCH = _HERE / "patch_ribbon_tools.py"
+if not PATCH.exists():
+    PATCH = _HERE.parent / "patch_ribbon_tools.py"
 
 
 class RibbonToolsPatchTests(unittest.TestCase):
