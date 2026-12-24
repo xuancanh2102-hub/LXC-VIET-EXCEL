@@ -16,8 +16,22 @@ def _lxc_image_anchor_059(image):
     return (int(m.row),int(m.col)) if m is not None else (0,0)
 
 def _lxc_image_set_anchor_059(image,row,col):
-    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker
-    image.anchor=AnchorMarker(col=max(0,int(col)),row=max(0,int(row)),colOff=0,rowOff=0)
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
+    from openpyxl.drawing.xdr import XDRPositiveSize2D
+    row=max(0,int(row)); col=max(0,int(col))
+    anchor=getattr(image,"anchor",None)
+    marker=getattr(anchor,"_from",None)
+    if marker is not None:
+        marker.row=row; marker.col=col
+        return
+    # openpyxl accepts a cell-reference string before save, but assigning a
+    # bare AnchorMarker is not a valid drawing anchor and breaks XLSX writing.
+    ext=getattr(anchor,"ext",None)
+    if ext is None:
+        ext=XDRPositiveSize2D(cx=max(1,int(image.width))*9525,
+                              cy=max(1,int(image.height))*9525)
+    image.anchor=OneCellAnchor(_from=AnchorMarker(col=col,row=row,colOff=0,rowOff=0),
+                               ext=ext)
 
 def _lxc_image_resize_059(self,width=None,height=None,keep_ratio=None):
     from tkinter import simpledialog,messagebox

@@ -92,7 +92,7 @@ class RibbonToolsPatchTests(unittest.TestCase):
             self.assertEqual(ws.page_setup.fitToWidth, 1)
             self.assertEqual(ws.page_setup.fitToHeight, 0)
             self.assertTrue(ws.sheet_properties.pageSetUpPr.fitToPage)
-            self.assertEqual(ws.print_area, "A2:D8")
+            self.assertEqual(ws.print_area, "'Sheet'!$A$2:$D$8")
             self.assertAlmostEqual(ws.page_margins.left, 0.3)
             self.assertTrue(instance._dirty)
             saved = pathlib.Path(temp) / "page_setup.xlsx"
