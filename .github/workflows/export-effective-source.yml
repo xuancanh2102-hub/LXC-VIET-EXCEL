@@ -87,7 +87,7 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
             "test_data_validation.py",
-            "test_ribbon_tools.py",
+            "test_ribbon_tools.py"
           )
           New-Item -ItemType Directory -Force (Join-Path $project "tests") | Out-Null
           foreach ($name in $files) {
