@@ -6,49 +6,31 @@ if "LXC_FORMULA_FUNCTIONS_055" in s:
     raise SystemExit("Extended formula functions already applied")
 
 anchor = """            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
-                if len(args) not in ((2,) if name == "COUNTIF" else (2, 3)):
-                    raise ValueError(name + " arguments")
-                import re
-                from decimal import Decimal, InvalidOperation
+                if len(args) < 2 or len(args) > 3: raise ValueError(name + " arguments")
                 criteria_values = list(flatten([args[0]]))
-                criterion = args[1]
-
-                def _lxc_criteria_match_055(value, rule):
-                    if rule is None:
-                        return value is None or value == ""
-                    raw = str(rule)
-                    match = re.match(r"^(>=|<=|<>|>|<|=)(.*)$", raw)
-                    operator, expected = (match.group(1), match.group(2)) if match else ("=", raw)
-                    if any(ch in expected for ch in ("*", "?")):
-                        pattern = "^" + re.escape(expected).replace(r"\\*", ".*").replace(r"\\?", ".") + "$"
-                        matched = re.match(pattern, str(value if value is not None else ""), re.I) is not None
-                        return not matched if operator == "<>" else matched
-                    try:
-                        left = Decimal(str(0 if value is None or value == "" else value))
-                        right = Decimal(expected)
-                        return {"=": left == right, "<>": left != right, ">": left > right,
-                                "<": left < right, ">=": left >= right, "<=": left <= right}[operator]
-                    except (InvalidOperation, ValueError, TypeError):
-                        left = str(value if value is not None else "").casefold()
-                        right = expected.casefold()
-                        return {"=": left == right, "<>": left != right, ">": left > right,
-                                "<": left < right, ">=": left >= right, "<=": left <= right}[operator]
-
-                matched_indexes = [i for i, value in enumerate(criteria_values)
-                                   if _lxc_criteria_match_055(value, criterion)]
-                if name == "COUNTIF":
-                    return len(matched_indexes)
-                sum_values = list(flatten([args[2]])) if len(args) == 3 else criteria_values
-                if len(sum_values) != len(criteria_values):
-                    raise ValueError(name + " range dimensions")
-                selected = [sum_values[i] for i in matched_indexes]
-                numbers = numeric_items([selected])
-                if name == "SUMIF":
-                    return sum(numbers)
-                if not numbers:
-                    return _raise_zero()
-                return sum(numbers) / len(numbers)
+                selected = [i for i, value in enumerate(criteria_values) if criteria_match(value, args[1])]
+                if name == "COUNTIF": return len(selected)
+                sum_values = list(flatten([args[2] if len(args) == 3 else args[0]]))
+                chosen = [sum_values[i] for i in selected if i < len(sum_values)]
+                chosen_nums = numeric_items(chosen)
+                if name == "SUMIF": return sum(chosen_nums)
+                return sum(chosen_nums) / len(chosen_nums) if chosen_nums else (_raise_zero())
+            if name in ("COUNTIFS", "SUMIFS"):
+                if (len(args) < 2 or len(args) % 2 != 0) if name == "COUNTIFS" else (len(args) < 3 or len(args) % 2 != 1):
+                    raise ValueError(name + " arguments")
+                if name == "SUMIFS":
+                    sum_values = list(flatten([args[0]]))
+                    pairs = [(list(flatten([args[i]])), args[i+1]) for i in range(1, len(args), 2)]
+                else:
+                    pairs = [(list(flatten([args[i]])), args[i+1]) for i in range(0, len(args), 2)]
+                    sum_values = []
+                lengths = [len(values) for values, _ in pairs]
+                size = min(lengths) if lengths else 0
+                matched = [idx for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs)]
+                if name == "COUNTIFS": return len(matched)
+                return sum(numeric(sum_values[idx]) for idx in matched if idx < len(sum_values))
             if name == "PRODUCT":"""
+
 if anchor not in s:
     raise SystemExit("Formula dispatch anchor missing")
 
