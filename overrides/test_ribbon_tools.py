@@ -70,6 +70,47 @@ class RibbonToolsPatchTests(unittest.TestCase):
         self.assertNotIn("Kiểm soát dữ liệu", [item[1] for item in groups["Dữ liệu"]])
         self.assertNotIn("Quản lý vùng tên", [item[1] for item in groups["Công thức"]])
 
+    def test_page_setup_is_available_in_page_layout_ribbon(self):
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, [])
+        labels = [item[1] for item in instance._lxc_ribbon_commands_v049["Bố trí trang"]]
+        self.assertIn("Thiết lập in", labels)
+
+    def test_page_setup_persists_to_xlsx_worksheet_settings(self):
+        import openpyxl
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, [])
+            instance.wb = openpyxl.Workbook()
+            instance.current_sheet = instance.wb.active.title
+            instance._sheet = lambda: instance.wb.active
+            instance._dirty = False
+            instance._lxc_selection_range_v048 = (2, 1, 8, 4)
+            instance._lxc_apply_page_setup_058("landscape", "A4", 1, 0, margins={"left": 0.3, "right": 0.3})
+            ws = instance.wb.active
+            self.assertEqual(ws.page_setup.orientation, "landscape")
+            self.assertEqual(ws.page_setup.paperSize, "9")
+            self.assertEqual(ws.page_setup.fitToWidth, 1)
+            self.assertEqual(ws.page_setup.fitToHeight, 0)
+            self.assertTrue(ws.sheet_properties.pageSetUpPr.fitToPage)
+            self.assertEqual(ws.print_area, "A2:D8")
+            self.assertAlmostEqual(ws.page_margins.left, 0.3)
+            self.assertTrue(instance._dirty)
+            saved = pathlib.Path(temp) / "page_setup.xlsx"
+            instance.wb.save(saved)
+            reopened = openpyxl.load_workbook(saved)
+            self.assertEqual(reopened.active.page_setup.orientation, "landscape")
+            self.assertEqual(reopened.active.print_area, "'Sheet'!$A$2:$D$8")
+
+    def test_page_setup_rejects_invalid_values(self):
+        import openpyxl
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, [])
+            instance.wb = openpyxl.Workbook()
+            instance._sheet = lambda: instance.wb.active
+            with self.assertRaises(ValueError):
+                instance._lxc_apply_page_setup_058("diagonal", "A4", 1, 0)
+            with self.assertRaises(ValueError):
+                instance._lxc_apply_page_setup_058("portrait", "A4", 0, 0)
     def test_patch_is_idempotence_guarded(self):
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)
