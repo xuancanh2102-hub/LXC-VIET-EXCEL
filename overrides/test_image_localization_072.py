@@ -32,7 +32,9 @@ class ImageLocalizationPerformance072Tests(unittest.TestCase):
         self.assertEqual(app._lxc_text_triplet_072("Open File"),"Mở tệp")
 
     def test_image_renderer_is_single_cached_editor_layer(self):
-        self.assertEqual(app.SpreadsheetApp._lxc_grid_draw_v048.__name__,"_lxc_image_draw_059")
+        # Conditional formatting decorates the image renderer in the final patch order.
+        self.assertEqual(app.SpreadsheetApp._lxc_original_cf_grid_draw_062.__name__,"_lxc_image_draw_059")
+        self.assertEqual(app.SpreadsheetApp._lxc_grid_draw_v048.__name__,"_lxc_cf_grid_draw_062")
         self.assertFalse(hasattr(app.SpreadsheetApp,"_lxc_grid_draw_with_images_v050"))
 
 
