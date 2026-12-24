@@ -66,6 +66,7 @@ def _lxc_print_pages_064(self):
 def _lxc_print_preview_064(self):
     import tkinter as tk
     from tkinter import ttk,messagebox
+    from openpyxl.utils import get_column_letter
     ws=self._sheet()
     try: info=self._lxc_print_pages_064()
     except Exception as exc:
