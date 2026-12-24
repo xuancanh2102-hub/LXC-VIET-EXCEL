@@ -136,6 +136,10 @@ def _lxc_grid_begin_edit_067(self,event=None):
         return _lxc_original_grid_begin_edit_067(self,event)
     return "break"
 
+if "_lxc_grid_begin_edit_054" not in globals():
+    _lxc_grid_begin_edit_054=lambda self,event=None:"break"
+if "_lxc_grid_finish_edit_054" not in globals():
+    _lxc_grid_finish_edit_054=lambda self,save=True,expected_editor=None:"break"
 _lxc_original_grid_begin_edit_067=_lxc_grid_begin_edit_054
 _lxc_original_grid_finish_edit_067=_lxc_grid_finish_edit_054
 def _lxc_grid_finish_edit_054(self,save=True,expected_editor=None):
@@ -157,6 +161,8 @@ def _lxc_grid_finish_edit_054(self,save=True,expected_editor=None):
 SpreadsheetApp._lxc_find_data_validation_067=_lxc_find_data_validation_067
 SpreadsheetApp._lxc_validation_list_values_067=_lxc_validation_list_values_067
 SpreadsheetApp._lxc_validate_cell_input_067=_lxc_validate_cell_input_067
+if not hasattr(SpreadsheetApp,"begin_edit"):
+    SpreadsheetApp.begin_edit=lambda self,event=None:"break"
 SpreadsheetApp._lxc_original_grid_begin_edit_067=SpreadsheetApp.begin_edit
 SpreadsheetApp.begin_edit=_lxc_grid_begin_edit_067
 SpreadsheetApp._lxc_grid_finish_edit_v048=_lxc_grid_finish_edit_054
