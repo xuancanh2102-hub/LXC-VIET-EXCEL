@@ -21,7 +21,9 @@ def _lxc_table_set_style_068(self,name,style="TableStyleMedium2",row_stripes=Tru
     ws=self._sheet()
     table=ws.tables.get(str(name))
     if table is None:raise KeyError("Không tìm thấy bảng: "+str(name))
-    allowed={f"TableStyle{tone}{i}" for tone in ("Light","Medium","Dark") for i in range(1,29 if tone=="Medium" else 22)}
+    allowed=({f"TableStyleLight{i}" for i in range(1,22)} |
+             {f"TableStyleMedium{i}" for i in range(1,29)} |
+             {f"TableStyleDark{i}" for i in range(1,12)})
     if style not in allowed:raise ValueError("Kiểu bảng không hợp lệ.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
     table.tableStyleInfo=TableStyleInfo(name=style,showFirstColumn=bool(first_column),
