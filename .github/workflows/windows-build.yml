@@ -9,8 +9,9 @@ on:
     tags: ['v*']
 
 concurrency:
-  group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
-  cancel-in-progress: false
+  # Keep only the newest commit's build for this branch; stale queued builds waste runners.
+  group: lxc-windows-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
