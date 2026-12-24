@@ -56,6 +56,7 @@ jobs:
             "patch_canvas_grid.py",
             "compatibility_audit.py",
             "patch_formula_engine.py",
+            "patch_formula_extended.py",
             "test_file_compatibility.py",
             "test_stress_compatibility.py",
             "test_stress_thousands.py",
@@ -78,6 +79,7 @@ jobs:
             "patch_data_integrity.py",
             "test_data_integrity.py",
             "test_formula_performance.py",
+            "test_formula_extended.py",
             "test_ai_privacy.py",
             "test_ai_actions.py",
             "patch_name_manager.py",
@@ -108,6 +110,7 @@ jobs:
             "patch_ai_actions.py",
             "patch_canvas_grid.py",
             "patch_formula_engine.py",
+            "patch_formula_extended.py",
             "patch_experience.py",
             "patch_ribbon_plus.py",
             "patch_autofit.py",
@@ -144,7 +147,7 @@ jobs:
           }
           Write-Host "Version metadata verified: $appVersion"
 
-          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_name_manager.py tests/test_data_validation.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
           Pop-Location
 
