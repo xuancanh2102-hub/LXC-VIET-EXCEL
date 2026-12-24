@@ -88,7 +88,7 @@ class RibbonToolsPatchTests(unittest.TestCase):
             instance._lxc_apply_page_setup_058("landscape", "A4", 1, 0, margins={"left": 0.3, "right": 0.3})
             ws = instance.wb.active
             self.assertEqual(ws.page_setup.orientation, "landscape")
-            self.assertEqual(ws.page_setup.paperSize, "9")
+            self.assertEqual(int(ws.page_setup.paperSize), 9)
             self.assertEqual(ws.page_setup.fitToWidth, 1)
             self.assertEqual(ws.page_setup.fitToHeight, 0)
             self.assertTrue(ws.sheet_properties.pageSetUpPr.fitToPage)
