@@ -59,5 +59,42 @@ class MachineImportTests(unittest.TestCase):
             self.assertEqual(ws.cell(2, headers.index("source_row") + 1).value, 2)
 
 
+    def test_csv_quoted_multiline_fields_are_not_split_into_extra_records(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "notes.csv"
+            path.write_text('piece_id,status\nG-1,"Edge OK\npolish OK"\n', encoding="utf-8")
+            result = preview_machine_import(path)
+            self.assertEqual(result["record_count"], 1)
+            self.assertEqual(result["records"][0]["status"], "Edge OK\npolish OK")
+            self.assertFalse(result["errors"])
+
+    def test_invalid_column_mapping_fails_before_reading_records(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "machine.csv"
+            path.write_text("piece_id,width_mm\nG-1,1200\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "Invalid column mapping"):
+                preview_machine_import(path, column_mapping={"piece_id": 4})
+            with self.assertRaisesRegex(ValueError, "Unknown target field"):
+                preview_machine_import(path, column_mapping={"unknown": 0, "piece_id": 0})
+
+    def test_short_malformed_row_is_reported_and_blocks_append(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "short.csv"
+            path.write_text("piece_id,width_mm,height_mm\nG-1,1200,800\nG-2\n", encoding="utf-8")
+            result = preview_machine_import(path)
+            self.assertTrue(any(error["row"] == 3 for error in result["errors"]))
+            with self.assertRaises(ValueError):
+                append_machine_import(Workbook(), result)
+
+    def test_unknown_xlsx_sheet_is_not_silently_replaced_by_active_sheet(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "machine.xlsx"
+            wb = Workbook()
+            wb.active.title = "Output"
+            wb.save(path)
+            with self.assertRaisesRegex(ValueError, "Worksheet not found"):
+                preview_machine_import(path, sheet_name="Missing")
+
+
 if __name__ == "__main__":
     unittest.main()
