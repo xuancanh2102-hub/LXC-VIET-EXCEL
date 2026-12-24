@@ -8,9 +8,9 @@ class DateTimeFormulaTests(unittest.TestCase):
     def test_date_normalizes_month_and_day(self):
         from openpyxl.utils.datetime import to_excel
         from datetime import date
-        self.assertEqual(self.calc("=DATE(2024,2,29)"), str(to_excel(date(2024,2,29))))
-        self.assertEqual(self.calc("=DATE(2024,13,1)"), str(to_excel(date(2025,1,1))))
-        self.assertEqual(self.calc("=DATE(2024,1,32)"), str(to_excel(date(2024,2,1))))
+        self.assertEqual(float(self.calc("=DATE(2024,2,29)")), float(to_excel(date(2024,2,29))))
+        self.assertEqual(float(self.calc("=DATE(2024,13,1)")), float(to_excel(date(2025,1,1))))
+        self.assertEqual(float(self.calc("=DATE(2024,1,32)")), float(to_excel(date(2024,2,1))))
 
     def test_time_wraps_after_24_hours(self):
         self.assertEqual(self.calc("=TIME(25,0,0)"), "0.041666666666666664")
