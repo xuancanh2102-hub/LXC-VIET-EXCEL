@@ -68,5 +68,27 @@ class WidgetTreeLocalizationTests(unittest.TestCase):
         app._lxc_translate_widget_tree_072(root,"vi")
         self.assertEqual(button.text,"Mở tệp")
 
+class FakeTreeview(FakeWidget):
+    def __init__(self, columns, headings):
+        super().__init__(kind="Treeview")
+        self._columns=columns
+        self._headings=dict(headings)
+    def __getitem__(self,key):
+        if key=="columns": return self._columns
+        raise KeyError(key)
+    def heading(self,column,option=None,**kwargs):
+        if kwargs:
+            self._headings[column]=kwargs.get("text",self._headings.get(column,""))
+        return self._headings.get(column,"")
+
+class TreeviewHeadingLocalizationTests(unittest.TestCase):
+    def test_column_headings_switch_vi_en_zh_and_back(self):
+        tree=FakeTreeview(("name",),{"name":"Tên"})
+        app._lxc_translate_widget_tree_072(tree,"en")
+        self.assertEqual(tree.heading("name","text"),"Name")
+        app._lxc_translate_widget_tree_072(tree,"zh")
+        self.assertEqual(tree.heading("name","text"),"名称")
+        app._lxc_translate_widget_tree_072(tree,"vi")
+        self.assertEqual(tree.heading("name","text"),"Tên")
 if __name__=="__main__":
     unittest.main(verbosity=2)
