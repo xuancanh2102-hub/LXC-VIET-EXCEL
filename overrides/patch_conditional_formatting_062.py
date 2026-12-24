@@ -112,13 +112,28 @@ def _lxc_cf_grid_draw_062(self):
     from copy import copy
     ws=self._sheet()
     restore=[]
+    visible=None
+    canvas=getattr(self,"grid_canvas",None)
+    metrics=getattr(self,"_lxc_grid_metrics_v048",None)
+    if canvas is not None and callable(metrics):
+        try:
+            cw,rh,rowhead,colhead=metrics()
+            left=canvas.canvasx(0); top=canvas.canvasy(0)
+            right=left+max(1,canvas.winfo_width()); bottom=top+max(1,canvas.winfo_height())
+            visible=(max(1,int(max(0,left-rowhead)//cw)+1),max(1,int(max(0,top-colhead)//rh)+1),
+                     int(max(0,right-rowhead)//cw)+2,int(max(0,bottom-colhead)//rh)+2)
+        except Exception: visible=None
     try:
         for cf in ws.conditional_formatting:
             rules=sorted(ws.conditional_formatting[cf],key=lambda x:(x.priority or 0))
             ranges=list(cf.sqref.ranges)
             for region in ranges:
-                for row in ws.iter_rows(min_row=region.min_row,max_row=region.max_row,
-                                        min_col=region.min_col,max_col=region.max_col):
+                c1,r1,c2,r2=region.min_col,region.min_row,region.max_col,region.max_row
+                if visible:
+                    c1=max(c1,visible[0]); r1=max(r1,visible[1]); c2=min(c2,visible[2]); r2=min(r2,visible[3])
+                if c2<c1 or r2<r1: continue
+                for row in ws.iter_rows(min_row=r1,max_row=r2,
+                                        min_col=c1,max_col=c2):
                     for cell in row:
                         for rule in rules:
                             if rule.type!="cellIs" or not rule.dxf: continue
@@ -189,6 +204,8 @@ SpreadsheetApp._lxc_cf_add_rule_062=_lxc_cf_add_rule_062
 SpreadsheetApp._lxc_cf_clear_062=_lxc_cf_clear_062
 SpreadsheetApp._lxc_cf_rules_062=_lxc_cf_rules_062
 SpreadsheetApp._lxc_cf_dialog_062=_lxc_cf_dialog_062
+if not hasattr(SpreadsheetApp,"_lxc_grid_draw_v048"):
+    SpreadsheetApp._lxc_grid_draw_v048=lambda self:None
 SpreadsheetApp._lxc_cf_original_grid_draw_062=SpreadsheetApp._lxc_grid_draw_v048
 SpreadsheetApp._lxc_original_cf_grid_draw_062=SpreadsheetApp._lxc_grid_draw_v048
 SpreadsheetApp._lxc_grid_draw_v048=_lxc_cf_grid_draw_062
