@@ -56,7 +56,14 @@ def _lxc_chart_update_063(self,index,title=None,style=None,width=None,height=Non
     if width is not None: chart.width=max(6,min(40,float(width)))
     if height is not None: chart.height=max(4,min(30,float(height)))
     if legend is not None and chart.legend is not None and legend in ("b","t","l","r","tr"): chart.legend.position=legend
-    if anchor is not None: chart.anchor=str(anchor).upper()
+    if anchor is not None:
+        from openpyxl.utils.cell import coordinate_to_tuple
+        from openpyxl.drawing.spreadsheet_drawing import AnchorMarker,OneCellAnchor
+        from openpyxl.drawing.xdr import XDRPositiveSize2D
+        from openpyxl.utils.units import cm_to_EMU
+        rr,cc=coordinate_to_tuple(str(anchor).upper())
+        chart.anchor=OneCellAnchor(_from=AnchorMarker(col=cc-1,row=rr-1),
+            ext=XDRPositiveSize2D(cx=cm_to_EMU(chart.width),cy=cm_to_EMU(chart.height)))
     self._dirty=True
     try: self.status.config(text=f"Đã cập nhật biểu đồ {index+1}.")
     except Exception: pass
