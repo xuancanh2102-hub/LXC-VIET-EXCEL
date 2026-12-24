@@ -1,6 +1,6 @@
 import pathlib, subprocess, sys, tempfile, unittest
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 import openpyxl
 
 HERE=pathlib.Path(__file__).resolve().parent
@@ -40,6 +40,17 @@ if __name__ == '__main__': pass
         self.assertIn("A1:B2", [str(x) for x in self.o._sheet().merged_cells.ranges])
         self.assertTrue(self.o._lxc_unmerge_cells_060())
         self.assertEqual(len(self.o._sheet().merged_cells.ranges),0)
+    def test_merge_refuses_to_discard_non_anchor_data(self):
+        ws=self.o._sheet()
+        ws["A1"]="keep"
+        ws["B1"]="do not discard"
+        with patch("tkinter.messagebox.showwarning") as warning:
+            self.assertFalse(self.o._lxc_merge_cells_060())
+        warning.assert_called_once()
+        self.assertEqual(ws["A1"].value,"keep")
+        self.assertEqual(ws["B1"].value,"do not discard")
+        self.assertEqual(len(ws.merged_cells.ranges),0)
+
     def test_clear_contents_preserves_style(self):
         c=self.o._sheet()["A1"]; c.value="data"; c.font=openpyxl.styles.Font(bold=True)
         self.o._lxc_clear_contents_060()
