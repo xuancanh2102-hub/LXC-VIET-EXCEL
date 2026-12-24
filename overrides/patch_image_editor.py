@@ -76,8 +76,7 @@ def _lxc_image_press_059(self,event,index,mode,handle=None):
     im=imgs[index]; row,col=_lxc_image_anchor_059(im)
     self._lxc_image_drag_059_state={"index":index,"mode":mode,"handle":handle,
       "x":self.grid_canvas.canvasx(event.x),"y":self.grid_canvas.canvasy(event.y),
-      "w":int(im.width),"h":int(im.height),"row":row,"col":col,"changed":False}
-    self._lxc_history_push()
+      "w":int(im.width),"h":int(im.height),"row":row,"col":col,"changed":False,"history":False}
     return "break"
 
 def _lxc_image_drag_059(self,event):
@@ -87,6 +86,8 @@ def _lxc_image_drag_059(self,event):
     if st["index"]>=len(imgs):return "break"
     im=imgs[st["index"]]; x=self.grid_canvas.canvasx(event.x); y=self.grid_canvas.canvasy(event.y)
     dx=x-st["x"]; dy=y-st["y"]; zoom=max(.1,getattr(self,"_zoom_percent",100)/100)
+    if not st["history"] and abs(dx)+abs(dy)>2:
+        self._lxc_history_push(); st["history"]=True
     if st["mode"]=="resize":
         h=st["handle"] or "se"; sx=-1 if "w" in h else (1 if "e" in h else 0); sy=-1 if "n" in h else (1 if "s" in h else 0)
         w=max(12,int(st["w"]+dx*sx/zoom)); ht=max(12,int(st["h"]+dy*sy/zoom))
@@ -123,7 +124,8 @@ def _lxc_image_draw_059(self):
             row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
             w=max(1,round(im.width*zoom)); h=max(1,round(im.height*zoom))
             if x+w<0 or y+h<0 or x>cv.winfo_width() or y>cv.winfo_height():continue
-            pil=PI.open(BytesIO(im._data())).convert("RGBA").resize((w,h),PI.Resampling.LANCZOS)
+            resampling=getattr(PI,"Resampling",PI)
+            pil=PI.open(BytesIO(im._data())).convert("RGBA").resize((w,h),resampling.LANCZOS)
             photo=ImageTk.PhotoImage(pil); tag=f"lxc_img_{i}"
             cv.create_image(x,y,image=photo,anchor="nw",tags=("lxc_excel_image",tag)); refs.append(photo)
             if i==selected:
