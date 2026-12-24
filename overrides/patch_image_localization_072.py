@@ -12,6 +12,8 @@ if "class SpreadsheetApp" not in s or "LXC_IMAGE_EDITOR_059" not in s:
 
 runtime = r'''
 # LXC_UI_LOCALIZATION_PERFORMANCE_072
+from io import BytesIO
+from PIL import Image, ImageOps
 _LXC_UI_TEXT_072 = {
     "Trang chủ": ("Home", "主页"), "DANH MỤC": ("NAVIGATION", "导航"),
     "TÍNH NĂNG": ("FEATURES", "功能"), "Mở tệp": ("Open File", "打开文件"),
