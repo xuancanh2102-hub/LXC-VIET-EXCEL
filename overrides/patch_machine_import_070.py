@@ -50,6 +50,9 @@ def _read_rows(path: Path, sheet_name: str | None = None):
                 content = raw.decode("utf-8")
             except UnicodeDecodeError:
                 content = raw.decode("cp1258")
+        # Normalize platform line endings inside quoted multiline fields.
+        # csv.reader(newline="") otherwise preserves CRLF in cell values.
+        content = content.replace("\r\n", "\n").replace("\r", "\n")
         sample = content[:65536]
         try:
             delimiter = csv.Sniffer().sniff(sample, delimiters=",;\t|").delimiter
