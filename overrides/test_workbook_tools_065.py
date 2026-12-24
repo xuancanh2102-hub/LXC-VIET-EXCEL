@@ -38,7 +38,7 @@ class WorkbookToolsTests(unittest.TestCase):
   self.o._lxc_unprotect_workbook_065("secret")
   self.assertFalse(self.o.wb.security.lockStructure)
  def test_text_to_columns_splits_and_copies_styles(self):
-  ws=self.o._sheet(); ws["A1"]="Name,Age,City"; ws["A1"].font=copy(ws["A1"].font); ws["A1"].font=copy(ws["A1"].font); ws["A1"].font=ws["A1"].font.copy(bold=True)
+  ws=self.o._sheet(); ws["A1"]="Name,Age,City"; font=copy(ws["A1"].font); font.bold=True; ws["A1"].font=font
   ws["A2"]="An,32,Hanoi"; ws["A2"].font=ws["A1"].font
   result=self.o._lxc_text_to_columns_065(",")
   self.assertEqual(result,{"rows":2,"columns":3})
