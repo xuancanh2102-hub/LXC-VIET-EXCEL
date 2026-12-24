@@ -32,6 +32,15 @@ def _lxc_image_source_074(image, pil_module=None, bytes_io=None):
     return decoded
 '''
 s = s[:anchor.start()] + runtime + "\n\n" + s[anchor.start():]
-ast.parse(s)
+try:
+    ast.parse(s)
+except SyntaxError as exc:
+    lines = s.splitlines()
+    start = max(0, (exc.lineno or 1) - 18)
+    end = min(len(lines), (exc.lineno or 1) + 12)
+    print(f"Generated app.py syntax error at line {exc.lineno}: {exc.msg}")
+    for number in range(start, end):
+        print(f"{number + 1:05d}: {lines[number]}")
+    raise
 p.write_text(s, encoding="utf-8")
 print("Image drag bitmap decode cache installed")
