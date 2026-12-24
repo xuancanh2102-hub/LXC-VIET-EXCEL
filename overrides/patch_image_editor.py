@@ -7,6 +7,13 @@ if "LXC_IMAGE_EDITOR_059" in s: raise SystemExit("Image editor already applied")
 if "LXC_IMAGE_OBJECTS_050" not in s: raise SystemExit("Base image patch missing")
 runtime=r'''
 # LXC_IMAGE_EDITOR_059 — native XLSX image selection, move and resize.
+def _lxc_image_size_059(image):
+    return max(1,int(getattr(image,"width",1))),max(1,int(getattr(image,"height",1)))
+
+def _lxc_image_set_size_059(image,width,height):
+    image.width=max(1,int(width)); image.height=max(1,int(height))
+    return image.width,image.height
+
 def _lxc_image_anchor_059(image):
     from openpyxl.utils.cell import coordinate_to_tuple
     from openpyxl.drawing.spreadsheet_drawing import AnchorMarker
