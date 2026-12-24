@@ -5,7 +5,7 @@ s = p.read_text(encoding="utf-8")
 if "LXC_FORMULA_FUNCTIONS_055" in s:
     raise SystemExit("Extended formula functions already applied")
 
-anchor = '            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
+anchor = """            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                 if len(args) not in ((2,) if name == "COUNTIF" else (2, 3)):
                     raise ValueError(name + " arguments")
                 import re
@@ -20,29 +20,25 @@ anchor = '            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                     match = re.match(r"^(>=|<=|<>|>|<|=)(.*)$", raw)
                     operator, expected = (match.group(1), match.group(2)) if match else ("=", raw)
                     if any(ch in expected for ch in ("*", "?")):
-                        pattern = "^" + re.escape(expected).replace(r"\*", ".*").replace(r"\?", ".") + "$"
+                        pattern = "^" + re.escape(expected).replace(r"\\*", ".*").replace(r"\\?", ".") + "$"
                         matched = re.match(pattern, str(value if value is not None else ""), re.I) is not None
                         return not matched if operator == "<>" else matched
                     try:
                         left = Decimal(str(0 if value is None or value == "" else value))
                         right = Decimal(expected)
-                        return {
-                            "=": left == right, "<>": left != right, ">": left > right,
-                            "<": left < right, ">=": left >= right, "<=": left <= right
-                        }[operator]
+                        return {"=": left == right, "<>": left != right, ">": left > right,
+                                "<": left < right, ">=": left >= right, "<=": left <= right}[operator]
                     except (InvalidOperation, ValueError, TypeError):
                         left = str(value if value is not None else "").casefold()
                         right = expected.casefold()
-                        return {
-                            "=": left == right, "<>": left != right, ">": left > right,
-                            "<": left < right, ">=": left >= right, "<=": left <= right
-                        }[operator]
+                        return {"=": left == right, "<>": left != right, ">": left > right,
+                                "<": left < right, ">=": left >= right, "<=": left <= right}[operator]
 
                 matched_indexes = [i for i, value in enumerate(criteria_values)
                                    if _lxc_criteria_match_055(value, criterion)]
                 if name == "COUNTIF":
                     return len(matched_indexes)
-                sum_values = (list(flatten([args[2]])) if len(args) == 3 else criteria_values)
+                sum_values = list(flatten([args[2]])) if len(args) == 3 else criteria_values
                 if len(sum_values) != len(criteria_values):
                     raise ValueError(name + " range dimensions")
                 selected = [sum_values[i] for i in matched_indexes]
@@ -52,7 +48,7 @@ anchor = '            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                 if not numbers:
                     return _raise_zero()
                 return sum(numbers) / len(numbers)
-            if name == "PRODUCT":'
+            if name == "PRODUCT":"""
 if anchor not in s:
     raise SystemExit("Formula dispatch anchor missing")
 
