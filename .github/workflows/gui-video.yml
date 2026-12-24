@@ -54,7 +54,7 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py","test_data_validation.py",
-            "test_ribbon_tools.py","test_ribbon_actions_060.py"
+            "test_ribbon_tools.py","test_ribbon_actions_060.py","test_autofilter_ui_061.py"
           )
           foreach ($name in $inputs) {
             $sourcePath = Join-Path $PWD ("overrides/" + $name)
@@ -102,7 +102,7 @@ jobs:
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
