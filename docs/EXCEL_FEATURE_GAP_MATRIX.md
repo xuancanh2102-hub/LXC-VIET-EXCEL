@@ -24,23 +24,23 @@ This is an engineering backlog, not a claim that the features below have already
 | Cell formatting, number formats, borders, merge, wrap, AutoFit | Một phần | Complete format painter, styles dialog, custom formats, row/column hide/unhide, outline/grouping, and richer alignment. |
 | Find / Replace | Một phần | Search all sheets, formulas/values, case/whole-cell options, replace-all preview, and next/previous navigation. |
 | Sort / Remove duplicates | Một phần | Stable multi-column sort, header detection, locale-aware comparison, and safe undo/redo. |
-| AutoFilter | Một phần | Current filter range setup is not a complete Excel-style interactive filter dropdown UI with value checklists, search, custom conditions, and visible-row semantics. |
-| Charts | Một phần | Basic chart insertion exists; chart rendering/editing, chart types, series formatting, labels, axes, combo charts, and round-trip fidelity are incomplete. |
+| AutoFilter | Một phần | 0.6.1 adds a column/value checklist dialog, multi-column criteria, visible-row hiding and clear/restore behavior; native filter criteria persist in XLSX. Search, custom conditions, header dropdown arrows and full Excel semantics remain. CI pending. |
+| Charts | Một phần | 0.6.3 adds column/bar/line/area/pie/doughnut creation, title/axis/legend/size/anchor controls, chart management and XLSX round-trip tests. In-grid rendering, full series/axis formatting, combo charts and chart fidelity remain. CI pending. |
 | Tables (structured references) | Chưa xác minh | Add create/resize/style table UI, totals row, structured-reference parser, and table round-trip tests. |
 | Named ranges / Name Manager | Một phần | Workbook- and sheet-scoped create/edit/delete and XLSX persistence exist; still add robust formula resolution, validation against invalid references, UI edge cases and compatibility fixtures. |
-| Data Validation | Một phần | Basic rule manager supports list/whole/decimal/date/textLength/custom and XLSX persistence; still add in-cell dropdown rendering, input/error enforcement during cell edit, broader formula rules and round-trip fixtures. |
-| Conditional Formatting | Một phần | Add rule manager, priority/stop-if-true, formula rules, color scales/data bars/icon sets, and rendering parity. |
+| Data Validation | Một phần | 0.5.7 rule manager plus 0.6.7 adds in-cell list Combobox and entry validation for list/whole/decimal/date/textLength/custom rules. Named ranges, formula edge cases, error-style override UX and broader round-trip fixtures remain. CI pending. |
+| Conditional Formatting | Một phần | 0.6.2 adds cell-value rule manager (equal/not equal/comparison/between), fill/font colors, XLSX rule persistence and temporary visible-cell preview. Formula rules, priority manager UI, color scales/data bars/icon sets remain. CI pending. |
 | PivotTables / PivotCharts | Thiếu | Implement data model + aggregation engine first; then field layout, filters, grouping, sorting, subtotals, refresh, and PivotCharts. |
 | Power Query / Get & Transform | Thiếu | Add repeatable import/transform steps, type inference, preview, error rows, source provenance, refresh, and cancellation. |
 | Data Model / Power Pivot | Thiếu | Separate analytical model, relationships, measures, and documented compatibility boundary. |
 | Dynamic arrays / spill formulas | Thiếu | Add array evaluation, spill-range ownership, #SPILL! errors, and formula compatibility tests. |
 | Advanced formula library | Thiếu | Expand lookup/reference, date/time, financial, statistical, engineering, text, information, and modern Excel functions. |
-| What-if analysis / Goal Seek / Scenario Manager | Thiếu | Add reproducible solver/scenario engine and result audit. |
-| Sheet/workbook protection | Chưa xác minh | Add protection UI and tests; document that file protection is not encryption. |
-| Comments / threaded notes | Một phần / chưa xác minh | Preserve legacy comments and define a separate notes model; threaded collaboration is not currently available. |
-| Hyperlinks / external links | Một phần / chưa xác minh | Add safe link editor, update/break links, link status, and no-network-by-default behavior. |
+| What-if analysis / Goal Seek / Scenario Manager | Một phần | 0.6.6 adds numerical Goal Seek for supported same-sheet formulas with bracket/secant solving and convergence/error handling. Scenario Manager, multi-sheet formula edge cases and full formula-engine conformance remain. CI pending. |
+| Sheet/workbook protection | Một phần | 0.6.5 adds sheet and workbook-structure protection/unprotection, password verification and XLSX persistence tests. Excel legacy protection hashes are not encryption. CI pending. |
+| Comments / threaded notes | Một phần | 0.6.5 adds cell comment add/remove and XLSX persistence. Threaded collaboration is not available. CI pending. |
+| Hyperlinks / external links | Một phần | 0.6.5 adds safe http/https/mailto hyperlink add/remove and persistence; external workbook link management remains. CI pending. |
 | Images and drawings | Một phần | Image insert/remove exists; add shape drawing, crop/resize/anchor controls and robust round-trip tests. |
-| Print layout / page breaks / headers / footers | Thiếu hoặc chưa xác minh | Add page setup, print area, scaling, margins, page breaks, headers/footers, and print preview. |
+| Print layout / page breaks / headers / footers | Một phần | 0.5.8 page setup plus 0.6.4 print-area pagination preview and manual row/column breaks. Headers/footers, repeat titles, print scaling fidelity and actual printer/PDF parity remain. CI pending. |
 | Keyboard shortcuts / accessibility | Một phần | Excel-style shortcut coverage, focus order, screen-reader labels, high contrast, and keyboard-only test pass. |
 | Co-authoring / cloud sync / version history | Thiếu | Separate optional collaboration architecture; never silently upload local workbook data. |
 | Add-ins / Office Scripts / VBA execution | Thiếu | Do not execute untrusted code. Any future extension system requires permissions, signing, sandboxing, and audit logs. |
@@ -92,3 +92,18 @@ This is an engineering backlog, not a claim that the features below have already
 Start with **Name Manager** and **interactive AutoFilter** after the canonical source baseline is established. These are high-frequency spreadsheet workflows, smaller and safer to validate than PivotTables or Power Query, and provide a foundation for later formula and data-model work.
 
 Do not claim full Microsoft Excel compatibility. LXC should publish an evidence-backed feature matrix and improve compatibility incrementally.
+
+## 5. Additional implementation slice on `overhaul/ai-native-foundation`
+
+The following patch sets have been added to the canonical build and Windows UI workflows. They are **implementation candidates pending the latest CI runs**, not release-certified features:
+
+- `patch_ribbon_actions_060.py`: merge/unmerge, clear contents/formats, number formats, format painter, table creation, hide/show and AutoFit commands.
+- `patch_autofilter_ui_061.py`: checklist filter dialog with multi-column criteria and hidden-row restoration.
+- `patch_conditional_formatting_062.py`: native XLSX cell-value rules and temporary preview overlay.
+- `patch_chart_editor_063.py`: chart creation and management for six chart families.
+- `patch_print_preview_064.py`: print pagination preview and manual page breaks.
+- `patch_workbook_tools_065.py`: comments, safe hyperlinks, sheet/workbook protection, text-to-columns and formula trace commands.
+- `patch_goal_seek_066.py`: Goal Seek for formulas supported by the current formula evaluator.
+- `patch_data_validation_input_067.py`: in-cell list dropdown and input validation enforcement.
+
+Do not promote any item above to **Có** until the targeted tests, XLSX round-trip tests, Windows UI proof, and installer workflow pass. Remaining major parity areas include PivotTables, Power Query, Data Model, dynamic arrays, advanced formula coverage, full chart rendering, and collaboration/extensions.
