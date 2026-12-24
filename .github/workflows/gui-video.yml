@@ -52,7 +52,8 @@ jobs:
             "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py",
             "patch_name_manager.py","test_name_manager.py",
             "patch_data_validation.py",
-            "patch_ribbon_tools.py","patch_ribbon_actions_060.py","test_data_validation.py",
+            "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
+            "patch_autofilter_ui_061.py","test_data_validation.py",
             "test_ribbon_tools.py","test_ribbon_actions_060.py"
           )
           foreach ($name in $inputs) {
@@ -85,7 +86,8 @@ jobs:
             "patch_formula_engine.py","patch_experience.py","patch_ribbon_plus.py","patch_autofit.py",
             "patch_toolbar_audit.py","patch_visual_refresh.py","patch_collapsible_workspace.py",
             "patch_grid_interaction.py","patch_name_manager.py","patch_data_validation.py",
-            "patch_ribbon_tools.py","patch_image_objects.py","patch_ribbon_actions_060.py","patch_calc_entrypoint.py",
+            "patch_ribbon_tools.py","patch_image_objects.py","patch_ribbon_actions_060.py",
+            "patch_autofilter_ui_061.py","patch_calc_entrypoint.py",
             "patch_formula_performance.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
