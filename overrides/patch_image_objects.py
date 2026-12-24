@@ -71,52 +71,12 @@ def _lxc_remove_image_v050(self):
     self.status.config(text=f"Đã xóa ảnh tại {self.current_sheet}!{target}")
     return True
 
-def _lxc_grid_draw_with_images_v050(self):
-    result=self._lxc_original_grid_draw_v050()
-    try:
-        from PIL import Image as PILImage, ImageTk
-        from io import BytesIO
-        canvas=self.grid_canvas
-        refs=[]
-        ws=self._sheet()
-        cw,rh,rowhead,colhead=80,24,44,28
-        left=canvas.canvasx(0); top=canvas.canvasy(0)
-        for image in getattr(ws,"_images",[]):
-            anchor=getattr(image,"anchor",None)
-            cell=getattr(anchor,"_from",None)
-            if isinstance(anchor,str):
-                from openpyxl.utils.cell import coordinate_to_tuple
-                row,col=coordinate_to_tuple(anchor)
-                anchor_row,anchor_col=row-1,col-1
-            elif cell is not None:
-                anchor_row,anchor_col=cell.row,cell.col
-            else: continue
-            x=rowhead+anchor_col*cw-left
-            y=colhead+anchor_row*rh-top
-            width=max(1,int(getattr(image,"width",120)))
-            height=max(1,int(getattr(image,"height",80)))
-            if x+width<0 or y+height<0 or x>canvas.winfo_width() or y>canvas.winfo_height():
-                continue
-            raw=image._data()
-            pil=PILImage.open(BytesIO(raw)).convert("RGBA")
-            pil.thumbnail((min(320,max(80,width)),min(200,max(40,height))))
-            photo=ImageTk.PhotoImage(pil)
-            canvas.create_image(x,y,image=photo,anchor="nw",tags=("lxc_excel_image",))
-            refs.append(photo)
-        self._lxc_image_preview_refs_v050=refs
-    except Exception as exc:
-        self._lxc_image_preview_error_v050=str(exc)
-    return result
+# Image rendering is owned by patch_image_editor.py; avoid a duplicate draw layer.
 
 SpreadsheetApp._lxc_add_image_v050=_lxc_add_image_v050
 SpreadsheetApp._lxc_remove_image_v050=_lxc_remove_image_v050
 SpreadsheetApp._lxc_insert_image_v050=_lxc_add_image_v050
-if hasattr(SpreadsheetApp,"_lxc_grid_draw_v048"):
-    SpreadsheetApp._lxc_original_grid_draw_v050=SpreadsheetApp._lxc_grid_draw_v048
-    SpreadsheetApp._lxc_grid_draw_v048=_lxc_grid_draw_with_images_v050
-elif hasattr(SpreadsheetApp,"_lxc_grid_draw_v045"):
-    SpreadsheetApp._lxc_original_grid_draw_v050=SpreadsheetApp._lxc_grid_draw_v045
-    SpreadsheetApp._lxc_grid_draw_v045=_lxc_grid_draw_with_images_v050
+# Image preview is rendered once by the image editor, with caching and viewport clipping.
 '''
 
 entry=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
