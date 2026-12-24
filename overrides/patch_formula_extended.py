@@ -126,7 +126,7 @@ block = r'''
                 number, multiple = numeric(args[0]), numeric(args[1])
                 if number * multiple < 0: raise ValueError("MROUND signs")
                 if multiple == 0: return 0
-                from decimal import Decimal, ROUND_HALF_UP
+                from decimal import ROUND_HALF_UP
                 quotient = Decimal(str(abs(number / multiple))).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
                 return float(quotient * Decimal(str(abs(multiple))) * (1 if number >= 0 else -1))
             if name in ("VAR", "STDEV", "VARP", "STDEVP"):
