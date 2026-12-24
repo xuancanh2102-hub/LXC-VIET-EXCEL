@@ -52,7 +52,7 @@ jobs:
             "patch_formula_performance.py","test_formula_performance.py","test_ai_privacy.py","test_ai_actions.py",
             "patch_name_manager.py","test_name_manager.py",
             "patch_data_validation.py",
-            "patch_ribbon_tools.py","patch_ribbon_actions_060.py","test_data_validation.py"
+            "patch_ribbon_tools.py","patch_ribbon_actions_060.py","test_data_validation.py",
             "test_ribbon_tools.py","test_ribbon_actions_060.py"
           )
           foreach ($name in $inputs) {
