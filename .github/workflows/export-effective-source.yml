@@ -86,7 +86,9 @@ jobs:
             "test_name_manager.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
-            "patch_image_editor.py",\n            "patch_ribbon_actions_060.py",\n            "test_ribbon_actions_060.py",
+            "patch_image_editor.py",
+            "patch_ribbon_actions_060.py",
+            "test_ribbon_actions_060.py",\n            "patch_ribbon_actions_060.py",\n            "test_ribbon_actions_060.py",
             "test_data_validation.py",
             "test_ribbon_tools.py",
             "test_image_editor.py"
@@ -130,6 +132,7 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
+            "patch_ribbon_actions_060.py",
             "patch_tests.py"
           )
           foreach ($patch in $patches) {
