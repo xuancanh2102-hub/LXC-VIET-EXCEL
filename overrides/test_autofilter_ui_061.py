@@ -29,6 +29,24 @@ class AutoFilterTests(unittest.TestCase):
   self.o._lxc_filter_clear_061()
   self.assertFalse(ws.row_dimensions[3].hidden); self.assertIsNone(ws.auto_filter.ref)
   self.assertEqual(len(ws.auto_filter.filterColumn),0)
+ def test_combines_filters_across_columns(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales"],["Hanoi",10],["HCMC",20],["Hanoi",30]]: ws.append(row)
+  self.o._lxc_filter_apply_061(1,4,1,2,1,["Hanoi"])
+  self.o._lxc_filter_apply_061(1,4,1,2,2,["10"])
+  self.assertFalse(ws.row_dimensions[2].hidden)
+  self.assertTrue(ws.row_dimensions[3].hidden)
+  self.assertTrue(ws.row_dimensions[4].hidden)
+  self.assertEqual({x.colId for x in ws.auto_filter.filterColumn},{0,1})
+ def test_clear_filter_restores_rows_hidden_before_filter(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales"],["Hanoi",10],["HCMC",20],["Hue",30]]: ws.append(row)
+  ws.row_dimensions[4].hidden=True
+  self.o._lxc_filter_apply_061(1,4,1,2,1,["Hanoi"])
+  self.assertTrue(ws.row_dimensions[3].hidden)
+  self.o._lxc_filter_clear_061()
+  self.assertFalse(ws.row_dimensions[3].hidden)
+  self.assertTrue(ws.row_dimensions[4].hidden)
  def test_filter_rejects_empty_selection(self):
   ws=self.o._sheet()
   with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
