@@ -38,6 +38,18 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=VARP(A1:A3)", {"A1": 1, "A2": 2, "A3": 3}), "0.6666666666666666")
         self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {"A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5, "B3": 6}), "32")
 
+    def test_sumproduct_rejects_mismatched_array_lengths(self):
+        result = self.calc("=SUMPRODUCT(A1:A3,B1:B2)", {
+            "A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5
+        })
+        self.assertEqual(result, "#VALUE!")
+
+    def test_sumproduct_ignores_text_and_blanks_in_ranges(self):
+        self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {
+            "A1": 2, "A2": "note", "A3": None,
+            "B1": 3, "B2": 100, "B3": 7
+        }), "6")
+
     def test_value_conversion(self):
         self.assertEqual(self.calc('=VALUE("123.5")'), "123.5")
         self.assertEqual(self.calc('=VALUE("123")'), "123")
