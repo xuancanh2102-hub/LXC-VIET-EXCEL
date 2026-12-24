@@ -54,5 +54,20 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc('=VALUE("123.5")'), "123.5")
         self.assertEqual(self.calc('=VALUE("123")'), "123")
 
+    def test_conditional_aggregate_functions(self):
+        cells = {"A1": 2, "A2": 6, "A3": 9, "A4": 4,
+                 "B1": 5, "B2": 20, "B3": 30, "B4": 10}
+        self.assertEqual(self.calc('=COUNTIF(A1:A4,">5")', cells), "2")
+        self.assertEqual(self.calc('=SUMIF(A1:A4,">5",B1:B4)', cells), "50")
+        self.assertEqual(self.calc('=AVERAGEIF(A1:A4,">5",B1:B4)', cells), "25")
+        self.assertEqual(self.calc('=COUNTIF(A1:A4,"<=4")', cells), "2")
+
+    def test_conditional_aggregate_text_wildcards_and_range_mismatch(self):
+        cells = {"A1": "Apple", "A2": "Apricot", "A3": "Banana",
+                 "B1": 2, "B2": 3, "B3": 5}
+        self.assertEqual(self.calc('=COUNTIF(A1:A3,"Ap*")', cells), "2")
+        self.assertEqual(self.calc('=SUMIF(A1:A3,"Ap*",B1:B3)', cells), "5")
+        self.assertEqual(self.calc('=SUMIF(A1:A3,"Ap*",B1:B2)', cells), "#VALUE!")
+
 if __name__ == "__main__":
     unittest.main()
