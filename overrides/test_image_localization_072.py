@@ -83,12 +83,12 @@ class FakeTreeview(FakeWidget):
 
 class TreeviewHeadingLocalizationTests(unittest.TestCase):
     def test_column_headings_switch_vi_en_zh_and_back(self):
-        tree=FakeTreeview(("name",),{"name":"Tên"})
+        tree=FakeTreeview(("name",),{"name":"Tệp"})
         app._lxc_translate_widget_tree_072(tree,"en")
-        self.assertEqual(tree.heading("name","text"),"Name")
+        self.assertEqual(tree.heading("name","text"),"File")
         app._lxc_translate_widget_tree_072(tree,"zh")
-        self.assertEqual(tree.heading("name","text"),"名称")
+        self.assertEqual(tree.heading("name","text"),"文件")
         app._lxc_translate_widget_tree_072(tree,"vi")
-        self.assertEqual(tree.heading("name","text"),"Tên")
+        self.assertEqual(tree.heading("name","text"),"Tệp")
 if __name__=="__main__":
     unittest.main(verbosity=2)
