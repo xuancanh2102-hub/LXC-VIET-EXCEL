@@ -1,7 +1,5 @@
 from pathlib import Path
 import re
-from io import BytesIO
-from PIL import Image, ImageOps
 
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
