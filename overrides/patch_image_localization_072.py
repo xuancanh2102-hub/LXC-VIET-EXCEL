@@ -85,11 +85,13 @@ def _lxc_translate_widget_tree_072(root, language):
                     widget.tab(tab,text=_lxc_text_triplet_072(widget.tab(tab,"text")))
             elif widget_type=="Canvas":
                 try:
-                    for item in widget.find_all():
-                        if widget.type(item)=="text":
-                            current=widget.itemcget(item,"text")
-                            if current:
-                                widget.itemconfigure(item,text=_lxc_text_triplet_072(current))
+                    # Only translate the compact brand banner; never alter worksheet cell text.
+                    if widget.winfo_height() <= 180 and widget.winfo_width() >= 600:
+                        for item in widget.find_all():
+                            if widget.type(item)=="text":
+                                current=widget.itemcget(item,"text")
+                                if current:
+                                    widget.itemconfigure(item,text=_lxc_text_triplet_072(current))
                 except Exception:
                     pass
             elif widget_type=="Menu":
@@ -115,6 +117,32 @@ def _lxc_translate_widget_tree_072(root, language):
                     pass
     try:
         root.title(_lxc_text_triplet_072("LXC VIET EXCEL - Bảng tính thông minh"))
+    except Exception:
+        pass
+
+def _lxc_status_text_072(text):
+    if text is None:
+        return text
+    raw=str(text)
+    parts=re.split(r"(\\s+[|•]\\s+)",raw)
+    return "".join(_lxc_text_triplet_072(part) for part in parts)
+
+def _lxc_install_status_localizer_072(self):
+    status=getattr(self,"status",None)
+    if status is None:
+        return
+    if not getattr(self,"_lxc_status_localizer_installed_072",False):
+        original=status.configure
+        def localized_config(*args,**kwargs):
+            if "text" in kwargs:
+                kwargs["text"]=_lxc_status_text_072(kwargs["text"])
+            return original(*args,**kwargs)
+        status.configure=localized_config
+        status.config=localized_config
+        self._lxc_status_localizer_installed_072=True
+    try:
+        current=status.cget("text")
+        status.configure(text=_lxc_status_text_072(current))
     except Exception:
         pass
 
@@ -162,6 +190,7 @@ def _lxc_set_language_072(self, code):
         original(code)
     self._lxc_language_code_072=code if code in ("vi","en","zh") else "vi"
     _lxc_translate_widget_tree_072(self.root,self._lxc_language_code_072)
+    _lxc_install_status_localizer_072(self)
     return self._lxc_language_code_072
 
 SpreadsheetApp._lxc_original_set_language_072=getattr(SpreadsheetApp,"set_language",None)
