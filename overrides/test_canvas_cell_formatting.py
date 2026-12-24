@@ -9,7 +9,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment
 
 HERE = pathlib.Path(__file__).resolve().parent
-PATCH = HERE / "patch_canvas_grid.py"
+PATCH = HERE / "patch_canvas_grid.py" if (HERE / "patch_canvas_grid.py").exists() else HERE.parent / "patch_canvas_grid.py"
 
 
 class FakeCanvas:
@@ -33,16 +33,18 @@ class CanvasCellFormattingTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         root = pathlib.Path(self.temp.name)
         (root / "app.py").write_text(
-            'APP_VERSION = "0.5.4"\\n'
-            'MAX_COLS = 20\\nMAX_ROWS = 100\\n'
-            'def col_name(n):\\n'
-            '    out = ""\\n'
-            '    while n:\\n'
-            '        n, rem = divmod(n - 1, 26)\\n'
-            '        out = chr(65 + rem) + out\\n'
-            '    return out\\n'
-            'class SpreadsheetApp: pass\\n'
-            'if __name__ == "__main__": pass\\n',
+            """APP_VERSION = "0.5.4"
+MAX_COLS = 20
+MAX_ROWS = 100
+def col_name(n):
+    out = ""
+    while n:
+        n, rem = divmod(n - 1, 26)
+        out = chr(65 + rem) + out
+    return out
+class SpreadsheetApp: pass
+if __name__ == "__main__": pass
+""",
             encoding="utf-8",
         )
         patch_copy = root / "patch_canvas_grid.py"
