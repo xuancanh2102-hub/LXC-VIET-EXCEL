@@ -15,12 +15,13 @@ anchor = "    def on_exit(self"
 if anchor not in source:
     raise SystemExit("Updater integration anchor missing: on_exit method.")
 methods = r'''
-    def check_for_updates(self):
+    def check_for_updates(self, silent=False):
         """Check stable releases without blocking the Tk event loop."""
         if getattr(self, "_lxc_update_check_running", False): return
         self._lxc_update_check_running = True
-        try: self.status.config(text="Đang kiểm tra bản cập nhật…")
-        except Exception: pass
+        if not silent:
+            try: self.status.config(text="Đang kiểm tra bản cập nhật…")
+            except Exception: pass
         def worker():
             try:
                 import lxc_updater
