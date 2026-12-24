@@ -151,6 +151,8 @@ def _lxc_translate_widget_tree_072(root, language):
                         widget.configure(values=tuple(_lxc_text_triplet_072(v) for v in values))
                 except Exception:
                     pass
+        except Exception:
+            pass
     try:
         root.title(_lxc_text_triplet_072("LXC VIET EXCEL - Bảng tính thông minh"))
     except Exception:
