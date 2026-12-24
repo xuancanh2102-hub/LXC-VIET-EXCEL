@@ -2,7 +2,11 @@ from pathlib import Path
 path = Path("app.py")
 source = path.read_text(encoding="utf-8")
 if "import lxc_updater" not in source:
-    source = "import lxc_updater\n" + source
+    future_anchor = "from __future__ import annotations\n"
+    if future_anchor in source:
+        source = source.replace(future_anchor, future_anchor + "import lxc_updater\n", 1)
+    else:
+        source = "import lxc_updater\n" + source
 if "def check_for_updates(self):" in source:
     print("In-app updater already integrated.")
     raise SystemExit(0)
