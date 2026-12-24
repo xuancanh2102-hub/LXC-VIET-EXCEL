@@ -8,10 +8,15 @@ if "LXC_FORMULA_FUNCTIONS_055" in s:
 anchor = """            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                 if len(args) < 2 or len(args) > 3: raise ValueError(name + " arguments")
                 criteria_values = list(flatten([args[0]]))
-                selected = [i for i, value in enumerate(criteria_values) if criteria_match(value, args[1])]
-                if name == "COUNTIF": return len(selected)
+                if name == "COUNTIF":
+                    return sum(1 for value in criteria_values if criteria_match(value, args[1]))
                 sum_values = list(flatten([args[2] if len(args) == 3 else args[0]]))
-                chosen = [sum_values[i] for i in selected if i < len(sum_values)]
+                # Reject mismatched ranges instead of silently truncating the
+                # result; this previously returned a plausible but wrong sum.
+                if len(sum_values) != len(criteria_values):
+                    raise ValueError(name + " range dimensions")
+                selected = [i for i, value in enumerate(criteria_values) if criteria_match(value, args[1])]
+                chosen = [sum_values[i] for i in selected]
                 chosen_nums = numeric_items(chosen)
                 if name == "SUMIF": return sum(chosen_nums)
                 return sum(chosen_nums) / len(chosen_nums) if chosen_nums else (_raise_zero())
@@ -25,10 +30,14 @@ anchor = """            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                     pairs = [(list(flatten([args[i]])), args[i+1]) for i in range(0, len(args), 2)]
                     sum_values = []
                 lengths = [len(values) for values, _ in pairs]
-                size = min(lengths) if lengths else 0
+                if lengths and len(set(lengths)) != 1:
+                    raise ValueError(name + " criteria range dimensions")
+                size = lengths[0] if lengths else 0
+                if name == "COUNTIFS": return sum(1 for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs))
+                if len(sum_values) != size:
+                    raise ValueError(name + " sum range dimensions")
                 matched = [idx for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs)]
-                if name == "COUNTIFS": return len(matched)
-                return sum(numeric(sum_values[idx]) for idx in matched if idx < len(sum_values))
+                return sum(numeric(sum_values[idx]) for idx in matched)
             if name == "PRODUCT":"""
 
 if anchor not in s:
