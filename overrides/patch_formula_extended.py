@@ -93,13 +93,23 @@ block = r'''
             if name == "SUMPRODUCT":
                 if not args: raise ValueError("SUMPRODUCT arguments")
                 arrays = [list(flatten([arg])) for arg in args]
-                size = min(len(array) for array in arrays)
+                # Excel requires every SUMPRODUCT array to have identical
+                # dimensions. Truncating to the shortest array silently
+                # returns a plausible but incorrect total.
+                lengths = {len(array) for array in arrays}
+                if len(lengths) != 1:
+                    raise ValueError("SUMPRODUCT array dimensions")
                 total = 0.0
-                for index in range(size):
+                for index in range(len(arrays[0])):
                     product = 1.0
                     for array in arrays:
                         value = array[index]
-                        product *= numeric(value) if value not in (None, "") else 0.0
+                        # Text and empty cells in referenced ranges contribute
+                        # zero; numeric and logical values remain usable.
+                        if value in (None, "") or isinstance(value, str):
+                            product *= 0.0
+                        else:
+                            product *= numeric(value)
                     total += product
                 return total
             if name in ("ROUNDUP", "ROUNDDOWN"):
