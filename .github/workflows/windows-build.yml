@@ -132,6 +132,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Professional UI and worksheet experience patch failed.' }
           python patch_ribbon_plus.py
           if ($LASTEXITCODE -ne 0) { throw 'Dynamic Ribbon and data tools patch failed.' }
+          python patch_autofit.py
+          if ($LASTEXITCODE -ne 0) { throw 'AutoFit and column-resize patch failed.' }
           python patch_toolbar_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Toolbar functionality audit patch failed.' }
           python patch_visual_refresh.py
@@ -139,7 +141,6 @@ jobs:
           python patch_collapsible_workspace.py
           if ($LASTEXITCODE -ne 0) { throw 'Collapsible workspace patch failed.' }
           python patch_grid_interaction.py
-          python patch_autofit.py
           if ($LASTEXITCODE -ne 0) { throw 'Grid interaction and formatting patch failed.' }
           python patch_ribbon_tools.py
           python patch_ribbon_actions_060.py
