@@ -19,6 +19,9 @@ def _lxc_install_ribbon_tools_058(self):
     def add_once(items,label,callback,icon):
         if callable(callback) and not any(item[1]==label for item in items):
             items.append((icon,label,callback))
+    def format_command(kind):
+        fn=getattr(self,"format_cell",None)
+        return (lambda k=kind:fn(k)) if callable(fn) else None
     home=groups.setdefault("Trang đầu",[])
     edit=groups.setdefault("Chỉnh sửa",[])
     insert=groups.setdefault("Chèn",[])
@@ -34,22 +37,23 @@ def _lxc_install_ribbon_tools_058(self):
         ("✂","Cắt",getattr(self,"cut_cell_v048",None)),
         ("↶","Hoàn tác",getattr(self,"undo",None)),
         ("↷","Làm lại",getattr(self,"redo",None)),
-        ("B","Đậm",lambda:self.format_cell("bold") if callable(getattr(self,"format_cell",None)) else None),
-        ("I","Nghiêng",lambda:self.format_cell("italic") if callable(getattr(self,"format_cell",None)) else None),
-        ("U","Gạch chân",lambda:self.format_cell("underline") if callable(getattr(self,"format_cell",None)) else None),
-        ("≡","Căn trái",lambda:self.format_cell("align_left") if callable(getattr(self,"format_cell",None)) else None),
-        ("☷","Căn giữa",lambda:self.format_cell("align_center") if callable(getattr(self,"format_cell",None)) else None),
-        ("≣","Căn phải",lambda:self.format_cell("align_right") if callable(getattr(self,"format_cell",None)) else None),
-        ("↵","Ngắt dòng",lambda:self.format_cell("wrap") if callable(getattr(self,"format_cell",None)) else None),
-        ("▦","Viền ô",lambda:self.format_cell("all_borders") if callable(getattr(self,"format_cell",None)) else None),
-        ("▰","Màu nền",lambda:self.format_cell("fill_color") if callable(getattr(self,"format_cell",None)) else None),
-        ("A","Màu chữ",lambda:self.format_cell("font_color") if callable(getattr(self,"format_cell",None)) else None),
+        ("B","Đậm",format_command("bold")),
+        ("I","Nghiêng",format_command("italic")),
+        ("U","Gạch chân",format_command("underline")),
+        ("≡","Căn trái",format_command("align_left")),
+        ("☷","Căn giữa",format_command("align_center")),
+        ("≣","Căn phải",format_command("align_right")),
+        ("↵","Ngắt dòng",format_command("wrap")),
+        ("▦","Viền ô",format_command("all_borders")),
+        ("▰","Màu nền",format_command("fill_color")),
+        ("A","Màu chữ",format_command("font_color")),
     ]:
         add_once(home,label,callback,icon)
 
     # Edit — find and replace are already implemented by the workbook UI.
     add_once(edit,"Tìm",getattr(self,"find_replace",None),"⌕")
-    add_once(edit,"Thay thế",lambda:self.find_replace(True) if callable(getattr(self,"find_replace",None)) else None,"⇄")
+    find_replace=getattr(self,"find_replace",None)
+    add_once(edit,"Thay thế",(lambda:find_replace(True)) if callable(find_replace) else None,"⇄")
 
     # Insert — connect only existing, implemented operations.
     for icon,label,callback in [
@@ -69,9 +73,7 @@ def _lxc_install_ribbon_tools_058(self):
         ("▦","Viền ô","all_borders"),("₫","Tiền tệ","number_currency"),
         ("%","Phần trăm","number_percent"),("📅","Ngày","number_date")
     ]:
-        add_once(layout,label,
-            (lambda k=kind:self.format_cell(k)) if callable(getattr(self,"format_cell",None)) else None,
-            icon)
+        add_once(layout,label,format_command(kind),icon)
 
     # Data — full-row sort and duplicate removal preserve row integrity.
     add_once(data,"Sắp xếp tăng",
