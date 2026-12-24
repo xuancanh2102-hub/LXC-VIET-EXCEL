@@ -27,8 +27,8 @@ This is an engineering backlog, not a claim that the features below have already
 | AutoFilter | Một phần | Current filter range setup is not a complete Excel-style interactive filter dropdown UI with value checklists, search, custom conditions, and visible-row semantics. |
 | Charts | Một phần | Basic chart insertion exists; chart rendering/editing, chart types, series formatting, labels, axes, combo charts, and round-trip fidelity are incomplete. |
 | Tables (structured references) | Chưa xác minh | Add create/resize/style table UI, totals row, structured-reference parser, and table round-trip tests. |
-| Named ranges / Name Manager | Thiếu hoặc chưa xác minh | Add workbook- and sheet-scoped names, create/edit/delete, validation, formula integration, and persistence tests. |
-| Data Validation | Một phần | Add UI rule manager, list dropdowns in cells, input/error messages, custom formula rules, and round-trip tests. |
+| Named ranges / Name Manager | Một phần | Workbook- and sheet-scoped create/edit/delete and XLSX persistence exist; still add robust formula resolution, validation against invalid references, UI edge cases and compatibility fixtures. |
+| Data Validation | Một phần | Basic rule manager supports list/whole/decimal/date/textLength/custom and XLSX persistence; still add in-cell dropdown rendering, input/error enforcement during cell edit, broader formula rules and round-trip fixtures. |
 | Conditional Formatting | Một phần | Add rule manager, priority/stop-if-true, formula rules, color scales/data bars/icon sets, and rendering parity. |
 | PivotTables / PivotCharts | Thiếu | Implement data model + aggregation engine first; then field layout, filters, grouping, sorting, subtotals, refresh, and PivotCharts. |
 | Power Query / Get & Transform | Thiếu | Add repeatable import/transform steps, type inference, preview, error rows, source provenance, refresh, and cancellation. |

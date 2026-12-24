@@ -60,7 +60,14 @@ class ImageEditorTests(unittest.TestCase):
         app._lxc_image_set_anchor_059(self.o._sheet()._images[0],5,4)
         path=Path(self.tmp.name)/"roundtrip.xlsx"; self.o.wb.save(path)
         loaded=load_workbook(path); im=loaded.active._images[0]
-        self.assertEqual((im.width,im.height),(240,120))
+        self.assertEqual(app._lxc_image_size_059(im),(240,120))
         self.assertEqual(app._lxc_image_anchor_059(im),(5,4))
+
+    def test_reopen_uses_displayed_size_not_embedded_bitmap_size(self):
+        self.insert(); app._lxc_image_resize_059(self.o,240,120,False)
+        path=Path(self.tmp.name)/"display_size.xlsx"; self.o.wb.save(path)
+        loaded=load_workbook(path); im=loaded.active._images[0]
+        self.assertEqual(app._lxc_image_size_059(im),(240,120))
+        self.assertEqual((im.width,im.height),(120,60))
 
 if __name__=="__main__":unittest.main()

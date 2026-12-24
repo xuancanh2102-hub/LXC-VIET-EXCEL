@@ -15,6 +15,21 @@ def _lxc_image_anchor_059(image):
     m=getattr(a,"_from",None)
     return (int(m.row),int(m.col)) if m is not None else (0,0)
 
+def _lxc_image_size_059(image):
+    # openpyxl reloads the embedded bitmap's native pixel size, while the
+    # displayed worksheet size is stored separately in the drawing anchor.
+    ext=getattr(getattr(image,"anchor",None),"ext",None)
+    if ext is not None:
+        return (max(1,round(ext.cx/9525)),max(1,round(ext.cy/9525)))
+    return (max(1,int(image.width)),max(1,int(image.height)))
+
+def _lxc_image_set_size_059(image,width,height):
+    width=max(1,int(width)); height=max(1,int(height))
+    image.width=width; image.height=height
+    ext=getattr(getattr(image,"anchor",None),"ext",None)
+    if ext is not None:
+        ext.cx=width*9525; ext.cy=height*9525
+
 def _lxc_image_set_anchor_059(image,row,col):
     from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
     from openpyxl.drawing.xdr import XDRPositiveSize2D
@@ -26,10 +41,8 @@ def _lxc_image_set_anchor_059(image,row,col):
         return
     # openpyxl accepts a cell-reference string before save, but assigning a
     # bare AnchorMarker is not a valid drawing anchor and breaks XLSX writing.
-    ext=getattr(anchor,"ext",None)
-    if ext is None:
-        ext=XDRPositiveSize2D(cx=max(1,int(image.width))*9525,
-                              cy=max(1,int(image.height))*9525)
+    width,height=_lxc_image_size_059(image)
+    ext=XDRPositiveSize2D(cx=width*9525,cy=height*9525)
     image.anchor=OneCellAnchor(_from=AnchorMarker(col=col,row=row,colOff=0,rowOff=0),
                                ext=ext)
 
@@ -38,7 +51,7 @@ def _lxc_image_resize_059(self,width=None,height=None,keep_ratio=None):
     imgs=self._sheet()._images; idx=getattr(self,"_lxc_selected_image_059",None)
     if idx is None or idx>=len(imgs):
         messagebox.showinfo("LXC VIET EXCEL","Hãy chọn ảnh trước.",parent=self.root); return False
-    im=imgs[idx]; ow=max(1,int(im.width)); oh=max(1,int(im.height))
+    im=imgs[idx]; ow,oh=_lxc_image_size_059(im)
     if width is None:
         width=simpledialog.askinteger("Kích thước ảnh","Chiều rộng (pixel):",initialvalue=ow,minvalue=1,maxvalue=10000,parent=self.root)
         if width is None:return False
@@ -49,7 +62,8 @@ def _lxc_image_resize_059(self,width=None,height=None,keep_ratio=None):
     ratio=bool(getattr(self,"_lxc_image_keep_ratio_059",True)) if keep_ratio is None else bool(keep_ratio)
     width=max(1,min(10000,int(width))); height=max(1,min(10000,int(height)))
     if ratio: height=max(1,round(width*oh/ow))
-    self._lxc_history_push(); im.width=width; im.height=height; self._dirty=True
+    self._lxc_history_push(); _lxc_image_set_size_059(im,width,height)
+    row,col=_lxc_image_anchor_059(im); _lxc_image_set_anchor_059(im,row,col); self._dirty=True
     self._lxc_grid_draw_v048(); self.status.config(text=f"Kích thước ảnh: {width} × {height} px")
     return True
 
@@ -90,7 +104,7 @@ def _lxc_image_press_059(self,event,index,mode,handle=None):
     im=imgs[index]; row,col=_lxc_image_anchor_059(im)
     self._lxc_image_drag_059_state={"index":index,"mode":mode,"handle":handle,
       "x":self.grid_canvas.canvasx(event.x),"y":self.grid_canvas.canvasy(event.y),
-      "w":int(im.width),"h":int(im.height),"row":row,"col":col,"changed":False,"history":False}
+      "w":_lxc_image_size_059(im)[0],"h":_lxc_image_size_059(im)[1],"row":row,"col":col,"changed":False,"history":False}
     return "break"
 
 def _lxc_image_drag_059(self,event):
@@ -109,7 +123,8 @@ def _lxc_image_drag_059(self,event):
             ratio=st["h"]/max(1,st["w"])
             if abs(dx)>=abs(dy):ht=max(12,int(w*ratio))
             else:w=max(12,int(ht/ratio))
-        im.width=min(10000,w); im.height=min(10000,ht)
+        _lxc_image_set_size_059(im,min(10000,w),min(10000,ht))
+        row,col=_lxc_image_anchor_059(im); _lxc_image_set_anchor_059(im,row,col)
     else:
         cw,rh,_,_=self._lxc_grid_metrics_v048()
         _lxc_image_set_anchor_059(im,st["row"]+round(dy/max(1,rh)),st["col"]+round(dx/max(1,cw)))
@@ -136,7 +151,8 @@ def _lxc_image_draw_059(self):
         imgs=list(self._sheet()._images); selected=getattr(self,"_lxc_selected_image_059",None)
         for i,im in enumerate(imgs):
             row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
-            w=max(1,round(im.width*zoom)); h=max(1,round(im.height*zoom))
+            native_w,native_h=_lxc_image_size_059(im)
+            w=max(1,round(native_w*zoom)); h=max(1,round(native_h*zoom))
             if x+w<0 or y+h<0 or x>cv.winfo_width() or y>cv.winfo_height():continue
             resampling=getattr(PI,"Resampling",PI)
             pil=PI.open(BytesIO(im._data())).convert("RGBA").resize((w,h),resampling.LANCZOS)
