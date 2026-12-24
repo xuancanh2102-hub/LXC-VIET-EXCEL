@@ -211,7 +211,12 @@ def _lxc_install_actions_060(self):
         ("⌫","Xóa nội dung",getattr(self,"_lxc_clear_contents_060",None)),
         ("Tx","Xóa định dạng",getattr(self,"_lxc_clear_formats_060",None)),
     ]: add("Trang đầu",icon,label,cb)
-    add("Chèn","▤","Tạo bảng",getattr(self,"_lxc_create_table_060",None))\n    add("Trang đầu","🖌","Sao chép định dạng",getattr(self,"_lxc_copy_format_060",None))\n    add("Trang đầu","🖌","Áp dụng định dạng",getattr(self,"_lxc_apply_format_060",None))\n    add("Bố trí trang","↔","Tự khớp cột",getattr(self,"_lxc_autofit_selected_column_060",None))\n    add("Bố trí trang","↕","Tự khớp hàng",getattr(self,"_lxc_autofit_selected_row_060",None))\n    add("Bố trí trang","⇔","Tự khớp tất cả",getattr(self,"_lxc_autofit_all_v050",None))
+    add("Chèn","▤","Tạo bảng",getattr(self,"_lxc_create_table_060",None))
+    add("Trang đầu","🖌","Sao chép định dạng",getattr(self,"_lxc_copy_format_060",None))
+    add("Trang đầu","🖌","Áp dụng định dạng",getattr(self,"_lxc_apply_format_060",None))
+    add("Bố trí trang","↔","Tự khớp cột",getattr(self,"_lxc_autofit_selected_column_060",None))
+    add("Bố trí trang","↕","Tự khớp hàng",getattr(self,"_lxc_autofit_selected_row_060",None))
+    add("Bố trí trang","⇔","Tự khớp tất cả",getattr(self,"_lxc_autofit_all_v050",None))
     for icon,label,kind in [
         ("123","Số nguyên","integer"),("0.00","Số thập phân","decimal"),
         ("₫","Tiền tệ","currency"),("%","Phần trăm","percent"),
