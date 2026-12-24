@@ -73,7 +73,7 @@ if __name__ == "__main__": pass
         cell.fill = PatternFill(fill_type="solid", fgColor="FFFFFF00")
         cell.alignment = Alignment(horizontal="center")
 
-        self.instance._lxc_grid_draw()
+        self.instance._lxc_grid_draw_v045()
 
         text_item = next(item for item in self.instance.grid_canvas.texts
                          if item[1].get("text") == "Styled")
@@ -88,7 +88,7 @@ if __name__ == "__main__": pass
     def test_redraw_does_not_create_blank_openpyxl_cells(self):
         self.instance.wb.active["A1"] = "Only one populated cell"
         before = len(self.instance.wb.active._cells)
-        self.instance._lxc_grid_draw()
+        self.instance._lxc_grid_draw_v045()
         self.assertEqual(len(self.instance.wb.active._cells), before)
 
 
