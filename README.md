@@ -1,4 +1,4 @@
-# LXC VIET EXCEL 0.5.7
+# LXC VIET EXCEL 0.5.8
 
 Ứng dụng bảng tính Windows 10/11 x64, ưu tiên tiếng Việt, có giao diện English và 中文.
 
@@ -87,8 +87,9 @@ GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịc
 
 
 ## Bản 0.5.7 — cập nhật trực tiếp trong ứng dụng
-- Thêm lệnh **Trợ giúp → Kiểm tra cập nhật…**; kiểm tra GitHub Releases chạy nền, không làm treo giao diện.
-- Chỉ nhận bản phát hành stable mới hơn; hiển thị ghi chú phát hành trước khi tải.
-- Tải bộ cài vào thư mục Updates trong hồ sơ người dùng, hiển thị tiến độ và xác minh SHA-256 theo digest của GitHub Release trước khi cho phép chạy.
-- Cập nhật bằng bộ cài Inno Setup hiện có; người dùng xác nhận trước khi mở trình cài đặt. Tệp workbook và dữ liệu người dùng không nằm trong thư mục ứng dụng nên không bị xóa bởi cập nhật.
-- Cần phát hành tag dạng v0.5.7 (hoặc mới hơn) qua workflow Windows Build để tạo GitHub Release có asset bộ cài; khi chưa có Release, lệnh cập nhật sẽ báo chưa có bản mới/không có bản phát hành.
+- Tự kiểm tra GitHub Releases sau khi mở ứng dụng (chạy nền, im lặng nếu không có bản mới hoặc mất mạng); vẫn có lệnh **Trợ giúp → Kiểm tra cập nhật…** để kiểm tra thủ công.
+- Chỉ nhận bản stable mới hơn; hiển thị ghi chú phát hành trước khi tải.
+- Tải bộ cài vào thư mục Updates trong hồ sơ người dùng, hiển thị tiến độ và xác minh SHA-256 từ GitHub Release.
+- Trước khi cài, sao lưu thư mục chương trình hiện tại vào `LXC VIET EXCEL/Updates/Backups`; giữ tối đa hai bản sao lưu gần nhất. Nếu có sự cố, có thể khôi phục thủ công từ bản sao lưu.
+- Cài đè bằng bộ cài Inno Setup cùng AppId; workbook ở các thư mục riêng không bị di chuyển hoặc ghi đè. Người dùng vẫn xác nhận trước khi chạy trình cài đặt.
+- GitHub Release stable được tạo từ tag `v*` sau khi Windows build, kiểm thử và cài thử thành công. Khi chưa có Release, updater không tự cài hoặc tải file không xác minh.
