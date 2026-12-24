@@ -5,7 +5,7 @@ name: Build LXC VIET EXCEL for Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main]\n    tags: ["v*"]
 
 concurrency:
   group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
@@ -100,7 +100,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_calc_entrypoint.py patch_formula_performance.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py lxc_updater.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_calc_entrypoint.py patch_formula_performance.py patch_auto_update_070.py lxc_updater.py patch_tests.py compatibility_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -468,7 +468,7 @@ jobs:
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.5.4-Source-Audit
+          name: LXC-VIET-EXCEL-0.5.5-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -478,7 +478,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.4
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.5
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
