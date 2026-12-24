@@ -92,4 +92,14 @@ if __name__ == '__main__': pass
         self.assertIn("Số thập phân",labels["Bố trí trang"])
         self.assertIn("Ẩn hàng",labels["Xem"])
 
+    def test_startup_guard_allows_spacing_variants(self):
+        root=pathlib.Path(self.tmp.name)/"spacing"
+        root.mkdir()
+        app=root/"app.py"
+        app.write_text('class SpreadsheetApp:\\n    def __init__(self): pass\\nif __name__ == "__main__" :\\n    pass\\n',encoding="utf-8")
+        subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
+        source=app.read_text(encoding="utf-8")
+        self.assertIn("# LXC_RIBBON_ACTIONS_060",source)
+        compile(source,str(app),"exec")
+
 if __name__=="__main__": unittest.main()
