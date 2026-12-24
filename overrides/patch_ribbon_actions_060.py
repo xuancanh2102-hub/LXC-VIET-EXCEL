@@ -6,10 +6,9 @@ s=p.read_text(encoding="utf-8")
 marker="# LXC_RIBBON_ACTIONS_060"
 if marker in s:
     raise SystemExit("Ribbon actions patch already applied")
-anchor_match=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
-if not anchor_match:
+anchor=s.find("if __name__")
+if anchor < 0:
     raise SystemExit("Cannot locate application startup guard")
-anchor=anchor_match.start()
 
 runtime=r'''
 # LXC_RIBBON_ACTIONS_060
@@ -241,7 +240,11 @@ SpreadsheetApp._lxc_clear_formats_060=_lxc_clear_formats_060
 SpreadsheetApp._lxc_set_row_hidden_060=_lxc_set_row_hidden_060
 SpreadsheetApp._lxc_set_column_hidden_060=_lxc_set_column_hidden_060
 SpreadsheetApp._lxc_create_table_060=_lxc_create_table_060
-SpreadsheetApp._lxc_apply_number_format_060=_lxc_apply_number_format_060\nSpreadsheetApp._lxc_copy_format_060=_lxc_copy_format_060\nSpreadsheetApp._lxc_apply_format_060=_lxc_apply_format_060\nSpreadsheetApp._lxc_autofit_selected_column_060=_lxc_autofit_selected_column_060\nSpreadsheetApp._lxc_autofit_selected_row_060=_lxc_autofit_selected_row_060
+SpreadsheetApp._lxc_apply_number_format_060=_lxc_apply_number_format_060
+SpreadsheetApp._lxc_copy_format_060=_lxc_copy_format_060
+SpreadsheetApp._lxc_apply_format_060=_lxc_apply_format_060
+SpreadsheetApp._lxc_autofit_selected_column_060=_lxc_autofit_selected_column_060
+SpreadsheetApp._lxc_autofit_selected_row_060=_lxc_autofit_selected_row_060
 SpreadsheetApp._lxc_original_init_actions_060=SpreadsheetApp.__init__
 def _lxc_init_actions_060(self,*args,**kwargs):
     SpreadsheetApp._lxc_original_init_actions_060(self,*args,**kwargs)
