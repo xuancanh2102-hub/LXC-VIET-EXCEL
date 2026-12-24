@@ -38,6 +38,18 @@ def _lxc_merge_cells_060(self):
     area=f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
     if any(not (r2<rng.min_row or r1>rng.max_row or c2<rng.min_col or c1>rng.max_col) for rng in ws.merged_cells.ranges):
         messagebox.showwarning("Gộp ô","Vùng chọn giao với ô đã gộp. Hãy bỏ gộp trước.",parent=self.root); return False
+    # openpyxl discards non-anchor cell contents, comments and hyperlinks on merge.
+    # Refuse destructive merges instead of silently losing workbook data.
+    conflicts=[]
+    for row in range(r1,r2+1):
+        for col in range(c1,c2+1):
+            if row==r1 and col==c1: continue
+            cell=ws.cell(row,col)
+            if cell.value is not None or cell.comment is not None or cell.hyperlink is not None:
+                conflicts.append(cell.coordinate)
+    if conflicts:
+        messagebox.showwarning("Gộp ô","Không thể gộp vì các ô sau còn dữ liệu, chú thích hoặc liên kết: "+", ".join(conflicts[:12]),parent=self.root)
+        return False
     if hasattr(self,"_lxc_history_push"): self._lxc_history_push()
     ws.merge_cells(area)
     _lxc_action_refresh_060(self,f"Đã gộp vùng {area}.")
