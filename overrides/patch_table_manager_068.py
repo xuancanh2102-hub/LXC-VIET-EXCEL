@@ -34,6 +34,7 @@ def _lxc_table_set_style_068(self,name,style="TableStyleMedium2",row_stripes=Tru
     return table
 
 def _lxc_table_rename_068(self,name,new_name):
+    import re
     ws=self._sheet(); table=ws.tables.get(str(name))
     if table is None:raise KeyError("Không tìm thấy bảng: "+str(name))
     new_name=str(new_name).strip()
