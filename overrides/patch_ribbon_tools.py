@@ -23,7 +23,6 @@ def _lxc_install_ribbon_tools_058(self):
         fn=getattr(self,"format_cell",None)
         return (lambda k=kind:fn(k)) if callable(fn) else None
     home=groups.setdefault("Trang đầu",[])
-    edit=groups.setdefault("Chỉnh sửa",[])
     insert=groups.setdefault("Chèn",[])
     layout=groups.setdefault("Bố trí trang",[])
     formulas=groups.setdefault("Công thức",[])
@@ -50,10 +49,10 @@ def _lxc_install_ribbon_tools_058(self):
     ]:
         add_once(home,label,callback,icon)
 
-    # Edit — find and replace are already implemented by the workbook UI.
-    add_once(edit,"Tìm",getattr(self,"find_replace",None),"⌕")
+    # Find and Replace are grouped on Home, like Excel's Editing tools.
     find_replace=getattr(self,"find_replace",None)
-    add_once(edit,"Thay thế",(lambda:find_replace(True)) if callable(find_replace) else None,"⇄")
+    add_once(home,"Tìm",find_replace,"⌕")
+    add_once(home,"Thay thế",(lambda:find_replace(True)) if callable(find_replace) else None,"⇄")
 
     # Insert — connect only existing, implemented operations.
     for icon,label,callback in [
@@ -76,10 +75,10 @@ def _lxc_install_ribbon_tools_058(self):
         add_once(layout,label,format_command(kind),icon)
 
     # Data — full-row sort and duplicate removal preserve row integrity.
-    add_once(data,"Sắp xếp tăng",
+    add_once(data,"Tăng dần",
         (lambda:self._lxc_sort_selection_v049(False)) if callable(getattr(self,"_lxc_sort_selection_v049",None)) else None,
         "A→Z")
-    add_once(data,"Sắp xếp giảm",
+    add_once(data,"Giảm dần",
         (lambda:self._lxc_sort_selection_v049(True)) if callable(getattr(self,"_lxc_sort_selection_v049",None)) else None,
         "Z→A")
     add_once(data,"Xóa trùng",getattr(self,"_lxc_remove_duplicates_v049",None),"⊕")
