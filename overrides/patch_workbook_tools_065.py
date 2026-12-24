@@ -109,6 +109,10 @@ def _lxc_text_to_columns_065(self,delimiter=",",start_row=None,end_row=None,star
         output.append(parts)
     width=max((len(x) for x in output),default=0)
     if left+width-1>16384:raise ValueError("Kết quả vượt quá giới hạn cột Excel.")
+    for ri,parts in enumerate(output):
+        for ci in range(1,len(parts)):
+            if ws.cell(top+ri,left+ci).value is not None:
+                raise ValueError(f"Tách văn bản sẽ ghi đè dữ liệu tại {ws.cell(top+ri,left+ci).coordinate}. Hãy chuyển dữ liệu hiện có trước.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
     for ri,parts in enumerate(output):
         source=ws.cell(top+ri,left)
