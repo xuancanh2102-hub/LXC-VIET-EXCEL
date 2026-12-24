@@ -26,7 +26,7 @@ def _lxc_dv_add_057(self, cell_range, validation_type, formula1, formula2=None,
     if not formula1: raise ValueError("Điều kiện chính không được để trống.")
     if validation_type=="list":
         if not (formula1.startswith("=") or (formula1.startswith('"') and formula1.endswith('"'))):
-            raise ValueError("Danh sách phải là chuỗi dạng \\"Có,Không\\" hoặc tham chiếu bắt đầu bằng =.")
+            raise ValueError("Danh sách phải là chuỗi dạng \"Có,Không\" hoặc tham chiếu bắt đầu bằng =.")
         if formula1.startswith('"') and len(formula1)>255:
             raise ValueError("Danh sách nhập trực tiếp không được vượt quá 255 ký tự; hãy dùng vùng ô làm nguồn.")
     if validation_type=="custom" and not formula1.startswith("="):
@@ -97,7 +97,7 @@ def _lxc_dv_manager_057(self):
     ttk.Entry(outer,textvariable=f2_var).grid(row=9,column=0,columnspan=2,sticky="ew",pady=(3,8))
     blank_var=tk.BooleanVar(value=True)
     ttk.Checkbutton(outer,text="Cho phép để trống",variable=blank_var).grid(row=10,column=0,sticky="w",pady=4)
-    ttk.Label(outer,text="Danh sách: nhập \\"Có,Không\\" hoặc =Sheet1!$A$1:$A$5. Công thức tùy chỉnh bắt đầu bằng =.").grid(row=11,column=0,columnspan=2,sticky="w",pady=6)
+    ttk.Label(outer,text="Danh sách: nhập \"Có,Không\" hoặc =Sheet1!$A$1:$A$5. Công thức tùy chỉnh bắt đầu bằng =.").grid(row=11,column=0,columnspan=2,sticky="w",pady=6)
     outer.columnconfigure(0,weight=1)
     def apply_rule():
         try:
