@@ -62,7 +62,7 @@ def _lxc_unprotect_sheet_065(self,password):
     from openpyxl.utils.protection import hash_password
     if ws.protection.password != hash_password(str(password)):raise ValueError("Mật khẩu bảo vệ trang tính không đúng.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
-    ws.protection.sheet=False; ws.protection.password=None
+    ws.protection.sheet=False; ws.protection._password=None
     self._dirty=True
     return True
 
@@ -82,7 +82,7 @@ def _lxc_unprotect_workbook_065(self,password):
     from openpyxl.utils.protection import hash_password
     if wb.security.workbookPassword != hash_password(str(password)):raise ValueError("Mật khẩu bảo vệ cấu trúc sổ làm việc không đúng.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
-    wb.security.lockStructure=False; wb.security.workbookPassword=None
+    wb.security.lockStructure=False; wb.security._workbook_password=None
     self._dirty=True
     return True
 
