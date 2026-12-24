@@ -12,7 +12,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   test-matrix:
@@ -64,6 +64,9 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_auto_update_070.py') (Join-Path $project 'patch_auto_update_070.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_auto_update_070.py') (Join-Path $project 'tests/test_auto_update_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
           Push-Location $project
           python patch_ui.py
@@ -98,6 +101,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Calc engine entrypoint patch failed.' }
           python patch_formula_performance.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
+          python patch_auto_update_070.py
+          if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
           python -m py_compile app.py lxc_updater.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_calc_entrypoint.py patch_formula_performance.py patch_auto_update_070.py lxc_updater.py patch_tests.py compatibility_audit.py
@@ -184,6 +189,9 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_auto_update_070.py') (Join-Path $project 'patch_auto_update_070.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_auto_update_070.py') (Join-Path $project 'tests/test_auto_update_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
           Push-Location $project
           python patch_ui.py
@@ -218,6 +226,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Calc engine entrypoint patch failed.' }
           python patch_formula_performance.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance patch failed.' }
+          python patch_auto_update_070.py
+          if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
           python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_tests.py compatibility_audit.py
@@ -464,6 +474,15 @@ jobs:
           $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
           if (Test-Path $installedExe) { throw 'Uninstall smoke test left the application executable behind.' }
+
+      - name: Publish stable GitHub Release for in-app updater
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LXC VIET EXCEL ${{ github.ref_name }}
+          generate_release_notes: true
+          files: ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
+          fail_on_unmatched_files: true
 
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
