@@ -36,10 +36,33 @@ def _lxc_grid_draw(self):
         c.create_text(left+rowhead/2,y+rh/2,text=str(row),fill="#60788d",font=("Segoe UI",9))
         for col in range(first_col,last_col+1):
             x=rowhead+(col-1)*cw
-            c.create_rectangle(x,y,x+cw,y+rh,fill="#ffffff" if (row+col)%2 else "#fcfdff",outline="#dce3ea")
-            value=ws.cell(row,col).value
+            cell=ws._cells.get((row,col))
+            value=cell.value if cell is not None else None
+            base_fill="#ffffff" if (row+col)%2 else "#fcfdff"
+            fill_color=base_fill
+            if cell is not None and cell.fill.fill_type=="solid":
+                color=cell.fill.fgColor
+                if color.type=="rgb" and color.rgb:
+                    fill_color="#"+str(color.rgb)[-6:]
+            c.create_rectangle(x,y,x+cw,y+rh,fill=fill_color,outline="#dce3ea")
             if value is not None and str(value)!="":
-                c.create_text(x+7,y+rh/2,text=self._lxc_grid_cell_text(value),anchor="w",fill="#263746",font=("Segoe UI",9),width=cw-14)
+                font_obj=cell.font if cell is not None else None
+                font_family=(font_obj.name or "Segoe UI") if font_obj is not None else "Segoe UI"
+                font_size=max(6,min(72,int(round(font_obj.sz or 10)))) if font_obj is not None else 10
+                font_spec=[font_family,font_size]
+                if font_obj is not None and font_obj.bold: font_spec.append("bold")
+                if font_obj is not None and font_obj.italic: font_spec.append("italic")
+                if font_obj is not None and font_obj.underline: font_spec.append("underline")
+                text_color="#263746"
+                if font_obj is not None and font_obj.color is not None:
+                    color=font_obj.color
+                    if color.type=="rgb" and color.rgb: text_color="#"+str(color.rgb)[-6:]
+                horizontal=cell.alignment.horizontal if cell is not None else None
+                if horizontal=="center": anchor="center"; text_x=x+cw/2
+                elif horizontal=="right": anchor="e"; text_x=x+cw-7
+                else: anchor="w"; text_x=x+7
+                c.create_text(text_x,y+rh/2,text=self._lxc_grid_cell_text(value),
+                              anchor=anchor,fill=text_color,font=tuple(font_spec),width=cw-14)
     try:
         cell=ws[self.selected_cell]; x=rowhead+(cell.column-1)*cw; y=colhead+(cell.row-1)*rh
         c.create_rectangle(x+1,y+1,x+cw-1,y+rh-1,outline="#1683d8",width=2)
@@ -75,7 +98,7 @@ def _lxc_grid_render_sheet(self):
     tk.Button(self.tabs,text="＋",width=3,command=self.add_sheet,bg="#e7f0f8",fg="#174a78",relief="flat",bd=0,cursor="hand2").pack(side="left",padx=4)
     self.cell_var.set(self.selected_cell); self.formula_var.set(str(self._sheet()[self.selected_cell].value or ""))
     self.status.config(text=f"Sẵn sàng  |  {self.current_sheet}  |  {self.selected_cell}  |  Lưới nội bộ")
-    self._lxc_grid_draw()
+    # _lxc_grid_refresh already drew the visible viewport; avoid a second full redraw.
 
 def _lxc_grid_click(self,event):
     c=self.grid_canvas; x=c.canvasx(event.x); y=c.canvasy(event.y)
