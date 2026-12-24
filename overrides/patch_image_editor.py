@@ -9,40 +9,34 @@ runtime=r'''
 # LXC_IMAGE_EDITOR_059 — native XLSX image selection, move and resize.
 def _lxc_image_anchor_059(image):
     from openpyxl.utils.cell import coordinate_to_tuple
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker
     a=getattr(image,"anchor",None)
     if isinstance(a,str):
         r,c=coordinate_to_tuple(a); return r-1,c-1
+    if isinstance(a,AnchorMarker):
+        return int(a.row),int(a.col)
     m=getattr(a,"_from",None)
-    return (int(m.row),int(m.col)) if m is not None else (0,0)
-
-def _lxc_image_size_059(image):
-    # openpyxl reloads the embedded bitmap's native pixel size, while the
-    # displayed worksheet size is stored separately in the drawing anchor.
-    ext=getattr(getattr(image,"anchor",None),"ext",None)
-    if ext is not None:
-        return (max(1,round(ext.cx/9525)),max(1,round(ext.cy/9525)))
-    return (max(1,int(image.width)),max(1,int(image.height)))
-
-def _lxc_image_set_size_059(image,width,height):
-    width=max(1,int(width)); height=max(1,int(height))
-    image.width=width; image.height=height
-    ext=getattr(getattr(image,"anchor",None),"ext",None)
-    if ext is not None:
-        ext.cx=width*9525; ext.cy=height*9525
+    if isinstance(m,AnchorMarker):
+        return int(m.row),int(m.col)
+    return (0,0)
 
 def _lxc_image_set_anchor_059(image,row,col):
     from openpyxl.drawing.spreadsheet_drawing import AnchorMarker, OneCellAnchor
     from openpyxl.drawing.xdr import XDRPositiveSize2D
     row=max(0,int(row)); col=max(0,int(col))
     anchor=getattr(image,"anchor",None)
-    marker=getattr(anchor,"_from",None)
+    marker=anchor if isinstance(anchor,AnchorMarker) else getattr(anchor,"_from",None)
     if marker is not None:
         marker.row=row; marker.col=col
+        if isinstance(anchor,AnchorMarker):
+            ext=XDRPositiveSize2D(cx=max(1,int(image.width))*9525,
+                                  cy=max(1,int(image.height))*9525)
+            image.anchor=OneCellAnchor(_from=marker,ext=ext)
         return
-    # openpyxl accepts a cell-reference string before save, but assigning a
-    # bare AnchorMarker is not a valid drawing anchor and breaks XLSX writing.
-    width,height=_lxc_image_size_059(image)
-    ext=XDRPositiveSize2D(cx=width*9525,cy=height*9525)
+    ext=getattr(anchor,"ext",None)
+    if ext is None:
+        ext=XDRPositiveSize2D(cx=max(1,int(image.width))*9525,
+                              cy=max(1,int(image.height))*9525)
     image.anchor=OneCellAnchor(_from=AnchorMarker(col=col,row=row,colOff=0,rowOff=0),
                                ext=ext)
 
