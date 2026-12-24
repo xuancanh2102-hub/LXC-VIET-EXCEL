@@ -6,8 +6,8 @@ s=p.read_text(encoding="utf-8")
 marker="# LXC_RIBBON_ACTIONS_060"
 if marker in s:
     raise SystemExit("Ribbon actions patch already applied")
-anchor=s.find("if __name__")
-if anchor < 0:
+anchor_match=re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]\\s*:",s)
+if not anchor_match:
     raise SystemExit("Cannot locate application startup guard")
 anchor=anchor_match.start()
 
