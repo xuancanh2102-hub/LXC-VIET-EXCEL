@@ -137,6 +137,13 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Verify image editing and three-language UI regressions
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
+          if ($LASTEXITCODE -ne 0) { throw 'Image editing/localization tests failed.' }
+        working-directory: ${{ env.PROJECT_DIR }}
+
       # Calc interoperability is validated once in the build job using the pinned official MSI.
       - name: Run assigned regression shard on this independent Windows runner
         shell: pwsh
@@ -253,7 +260,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_tests.py compatibility_audit.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_tests.py compatibility_audit.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -273,6 +280,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements.txt
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify image editing and three-language UI regressions
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
+          if ($LASTEXITCODE -ne 0) { throw 'Image editing/localization tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Cache LibreOffice installation
