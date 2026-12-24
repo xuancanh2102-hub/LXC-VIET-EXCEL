@@ -31,6 +31,28 @@ class DataValidationInputTests(unittest.TestCase):
   self.assertTrue(self.o._lxc_validate_cell_input_067("A1","1234")[0])
   self.assertFalse(self.o._lxc_validate_cell_input_067("A1","12345")[0])
   self.assertTrue(self.o._lxc_validate_cell_input_067("A1","")[0])
+ def test_named_range_list_validation(self):
+  ws=self.o._sheet();ws["F1"]="North";ws["F2"]="South"
+  from openpyxl.workbook.defined_name import DefinedName
+  self.o.wb.defined_names.add(DefinedName("Regions",attr_text="'Sheet'!$F$1:$F$2"))
+  dv=DataValidation(type="list",formula1="=Regions",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("C3")
+  self.assertEqual(self.o._lxc_validation_list_values_067(dv),["North","South"])
+  self.assertTrue(self.o._lxc_validate_cell_input_067("C3","South")[0])
+ def test_decimal_greater_than_and_error_alert_disabled(self):
+  ws=self.o._sheet()
+  dv=DataValidation(type="decimal",operator="greaterThan",formula1="1.5",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("A2")
+  self.assertTrue(self.o._lxc_validate_cell_input_067("A2","1.6")[0])
+  self.assertFalse(self.o._lxc_validate_cell_input_067("A2","1.5")[0])
+  dv.showErrorMessage=False
+  self.assertTrue(self.o._lxc_validate_cell_input_067("A2","1.5")[0])
+ def test_date_validation_accepts_iso_date_and_rejects_outside_range(self):
+  ws=self.o._sheet()
+  dv=DataValidation(type="date",operator="between",formula1="2026-01-01",formula2="2026-12-31",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("D4")
+  self.assertTrue(self.o._lxc_validate_cell_input_067("D4","2026-06-15")[0])
+  self.assertFalse(self.o._lxc_validate_cell_input_067("D4","2027-01-01")[0])
  def test_range_based_list_validation(self):
   ws=self.o._sheet();ws["D1"]="One";ws["D2"]="Two"
   dv=DataValidation(type="list",formula1="=$D$1:$D$2",showErrorMessage=True);ws.add_data_validation(dv);dv.add("B1")
