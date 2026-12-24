@@ -5,7 +5,8 @@ name: Build LXC VIET EXCEL for Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [main]\n    tags: ["v*"]
+    branches: [main]
+    tags: ["v*"]
 
 concurrency:
   group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
