@@ -43,7 +43,7 @@ class RibbonToolsPatchTests(unittest.TestCase):
             ("Trang đầu", "Tìm"), ("Trang đầu", "Thay thế"),
             ("Chèn", "Biểu đồ"), ("Bố trí trang", "Tiền tệ"),
             ("Dữ liệu", "Tăng dần"), ("Dữ liệu", "Giảm dần"),
-            ("Dữ liệu", "Xóa trùng"), ("Dữ liệu", "Kiểm soát dữ liệu"),
+            ("Dữ liệu", "Bỏ trùng"), ("Dữ liệu", "Kiểm soát dữ liệu"),
             ("Công thức", "Chèn hàm"), ("Công thức", "Quản lý vùng tên"),
             ("Xem", "Phóng to"), ("Xem", "Thu nhỏ")
         ]:
