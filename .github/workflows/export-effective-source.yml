@@ -146,8 +146,8 @@ jobs:
           # service methods. Install its runtime workbook dependency before
           # executing that patch; regression/package jobs still install the full
           # requirements set independently.
-          python -m pip install --disable-pip-version-check openpyxl
-          if ($LASTEXITCODE -ne 0) { throw "Could not install OpenPyXL required by machine-import integration." }
+          python -m pip install --disable-pip-version-check openpyxl pillow xlrd
+          if ($LASTEXITCODE -ne 0) { throw "Could not install OpenPyXL/Pillow/xlrd required by source integration." }
           $patches = @(
             "patch_ui.py",
             "patch_gridlines.py",
