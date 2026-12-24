@@ -46,6 +46,10 @@ class WorkbookToolsTests(unittest.TestCase):
   self.assertEqual(result,{"rows":2,"columns":3})
   self.assertEqual([ws.cell(1,c).value for c in range(1,4)],["Name","Age","City"])
   self.assertTrue(ws["C1"].font.bold)
+ def test_text_to_columns_refuses_to_overwrite_adjacent_data(self):
+  ws=self.o._sheet(); ws["A1"]="Name,Age"; ws["B1"]="Existing"
+  with self.assertRaises(ValueError):self.o._lxc_text_to_columns_065(",")
+  self.assertEqual(ws["B1"].value,"Existing")
  def test_formula_trace_references(self):
   ws=self.o._sheet(); ws["A1"]=1; ws["B1"]="=SUM(A1:A3)"
   self.o.selected_cell="B1"
