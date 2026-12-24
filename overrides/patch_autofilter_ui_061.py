@@ -13,6 +13,7 @@ runtime=r'''
 # LXC_INTERACTIVE_AUTOFILTER_061
 def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_col, selected_values):
     from openpyxl.worksheet.filters import FilterColumn, Filters, Filter
+    from openpyxl.utils import get_column_letter
     ws=self._sheet()
     start_row,end_row=sorted((int(start_row),int(end_row)))
     start_col,end_col=sorted((int(start_col),int(end_col)))
@@ -21,39 +22,51 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
         raise ValueError("Vùng lọc phải có hàng tiêu đề và ít nhất một hàng dữ liệu.")
     if not selected_values:
         raise ValueError("Hãy chọn ít nhất một giá trị để lọc.")
-    if not hasattr(self,"_lxc_filter_hidden_rows_061"):
-        self._lxc_filter_hidden_rows_061=set()
-    for row in self._lxc_filter_hidden_rows_061:
-        ws.row_dimensions[row].hidden=False
-    self._lxc_filter_hidden_rows_061.clear()
-    wanted={str(v) for v in selected_values}
+    region=(start_row,end_row,start_col,end_col)
+    if getattr(self,"_lxc_filter_region_061",None)!=region:
+        self._lxc_filter_restore_061()
+        self._lxc_filter_region_061=region
+        self._lxc_filter_original_hidden_061={
+            row:bool(ws.row_dimensions[row].hidden) for row in range(start_row+1,end_row+1)
+        }
+        self._lxc_filter_criteria_061={}
+    criteria=getattr(self,"_lxc_filter_criteria_061",{})
+    criteria[filter_col]={str(v) for v in selected_values}
+    self._lxc_filter_criteria_061=criteria
+    hidden_by_filter=0
     for row in range(start_row+1,end_row+1):
-        value=ws.cell(row,filter_col).value
-        if str(value if value is not None else "") not in wanted:
-            ws.row_dimensions[row].hidden=True
-            self._lxc_filter_hidden_rows_061.add(row)
-        else:
-            ws.row_dimensions[row].hidden=False
-    from openpyxl.utils import get_column_letter
+        matches=all(str(ws.cell(row,col).value if ws.cell(row,col).value is not None else "") in wanted
+                    for col,wanted in criteria.items())
+        original_hidden=self._lxc_filter_original_hidden_061.get(row,False)
+        ws.row_dimensions[row].hidden=bool(original_hidden or not matches)
+        if not original_hidden and not matches:
+            hidden_by_filter+=1
     ws.auto_filter.ref=f"{get_column_letter(start_col)}{start_row}:{get_column_letter(end_col)}{end_row}"
-    offset=filter_col-start_col
-    existing=[x for x in ws.auto_filter.filterColumn if x.colId!=offset]
-    existing.append(FilterColumn(colId=offset,filters=Filters(filter=[Filter(val=str(v)) for v in sorted(wanted)])))
-    ws.auto_filter.filterColumn=existing
+    ws.auto_filter.filterColumn=[
+        FilterColumn(colId=col-start_col,filters=Filters(filter=[Filter(val=v) for v in sorted(wanted)]))
+        for col,wanted in sorted(criteria.items())
+    ]
     self._dirty=True
     try:
         if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
         elif hasattr(self,"_lxc_grid_draw_v048"): self._lxc_grid_draw_v048()
     except Exception: pass
-    try: self.status.config(text=f"Đã lọc {len(wanted)} giá trị; các hàng không khớp đã được ẩn.")
+    try: self.status.config(text=f"Đã áp dụng {len(criteria)} điều kiện lọc; {hidden_by_filter} hàng bị ẩn.")
     except Exception: pass
-    return len(self._lxc_filter_hidden_rows_061)
+    return hidden_by_filter
+
+def _lxc_filter_restore_061(self):
+    ws=self._sheet()
+    for row,was_hidden in getattr(self,"_lxc_filter_original_hidden_061",{}).items():
+        ws.row_dimensions[row].hidden=was_hidden
+    self._lxc_filter_original_hidden_061={}
+    self._lxc_filter_criteria_061={}
+    self._lxc_filter_region_061=None
+    return True
 
 def _lxc_filter_clear_061(self):
     ws=self._sheet()
-    for row in getattr(self,"_lxc_filter_hidden_rows_061",set()):
-        ws.row_dimensions[row].hidden=False
-    self._lxc_filter_hidden_rows_061=set()
+    self._lxc_filter_restore_061()
     ws.auto_filter.ref=None
     ws.auto_filter.filterColumn=[]
     self._dirty=True
