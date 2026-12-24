@@ -564,12 +564,50 @@ jobs:
           $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
           $video = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_GUI_Test.mp4'
           if (!(Test-Path $exe)) { throw 'Application executable not found.' }
+          # PyInstaller one-file launchers may create the Tk window in a child
+          # process. Process.MainWindowHandle then remains zero even while the
+          # real application window is visible. Enumerate desktop windows by
+          # their actual caption, as the screenshot step does.
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public class LxcVideoWindow {
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr extra);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extra);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            public static IntPtr FindMainWindow() {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                if (IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (title.ToString().IndexOf("LXC VIET EXCEL", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
+          }
+          '@
           $proc = Start-Process -FilePath $exe -PassThru
           $recorder = $null
           try {
-            $deadline = (Get-Date).AddSeconds(40)
-            do { Start-Sleep -Milliseconds 500; $proc.Refresh() } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
-            if ($proc.HasExited -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'LXC main window did not appear; GUI recording cannot proceed.' }
+            $deadline = (Get-Date).AddSeconds(60)
+            $hwnd = [IntPtr]::Zero
+            while ((Get-Date) -lt $deadline) {
+              $hwnd = [LxcVideoWindow]::FindMainWindow()
+              if ($hwnd -ne [IntPtr]::Zero) { break }
+              Start-Sleep -Milliseconds 500
+            }
+            if ($hwnd -eq [IntPtr]::Zero) {
+              $proc.Refresh()
+              throw "No visible LXC VIET EXCEL window appeared within 60 seconds (launcher PID $($proc.Id), exited=$($proc.HasExited))."
+            }
             $ffmpeg = (python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())').Trim()
             $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',$video) -PassThru -NoNewWindow
             Start-Sleep -Seconds 2
