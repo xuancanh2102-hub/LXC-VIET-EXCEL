@@ -38,6 +38,21 @@ class UpdaterTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError,"SHA-256"):
                 lxc_updater.download_release(release,folder,opener=lambda *a,**k:Response(b"wrong"))
             self.assertFalse(list(Path(folder).glob("*.part")))
+
+    def test_effective_app_exposes_update_command(self):
+        app_source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
+        self.assertIn("def check_for_updates(self):", app_source)
+        self.assertIn('label="Kiểm tra cập nhật…"', app_source)
+
+    def test_release_without_digest_is_rejected(self):
+        body = json.dumps({"tag_name":"v0.6.0","draft":False,"prerelease":False,"assets":[{
+            "name":lxc_updater.INSTALLER_ASSET,
+            "browser_download_url":"https://github.com/example/release/setup.exe",
+            "size":100
+        }]}).encode()
+        with self.assertRaisesRegex(RuntimeError, "SHA-256"):
+            lxc_updater.get_latest_release("0.5.7", opener=lambda *a,**k: Response(body))
+
     def test_rejects_non_github_download_url(self):
         release={"version":"0.6.0","url":"http://evil.invalid/setup.exe","sha256":"a"*64}
         with tempfile.TemporaryDirectory() as folder:
