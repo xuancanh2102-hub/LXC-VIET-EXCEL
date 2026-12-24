@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
   push:
     branches: [main, overhaul/ai-native-foundation]
-    tags: ["v*"]
 
 concurrency:
   group: lxc-windows-build-${{ github.ref }}-${{ github.sha }}
@@ -475,15 +474,6 @@ jobs:
           $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
           if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
           if (Test-Path $installedExe) { throw 'Uninstall smoke test left the application executable behind.' }
-
-      - name: Publish stable GitHub Release for in-app updater
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          name: LXC VIET EXCEL ${{ github.ref_name }}
-          generate_release_notes: true
-          files: ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
-          fail_on_unmatched_files: true
 
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
