@@ -8,11 +8,22 @@ if "LXC_IMAGE_OBJECTS_050" not in s: raise SystemExit("Base image patch missing"
 runtime=r'''
 # LXC_IMAGE_EDITOR_059 — native XLSX image selection, move and resize.
 def _lxc_image_size_059(image):
+    # XLSX drawings store displayed size in anchor.ext (EMU); image.width/height
+    # describe the embedded bitmap and can be different after resize + reopen.
+    anchor=getattr(image,"anchor",None)
+    ext=getattr(anchor,"ext",None)
+    if ext is not None and getattr(ext,"cx",0)>0 and getattr(ext,"cy",0)>0:
+        return max(1,round(ext.cx/9525)),max(1,round(ext.cy/9525))
     return max(1,int(getattr(image,"width",1))),max(1,int(getattr(image,"height",1)))
 
 def _lxc_image_set_size_059(image,width,height):
-    image.width=max(1,int(width)); image.height=max(1,int(height))
-    return image.width,image.height
+    width=max(1,int(width)); height=max(1,int(height))
+    image.width=width; image.height=height
+    anchor=getattr(image,"anchor",None)
+    ext=getattr(anchor,"ext",None)
+    if ext is not None:
+        ext.cx=width*9525; ext.cy=height*9525
+    return width,height
 
 def _lxc_image_anchor_059(image):
     from openpyxl.utils.cell import coordinate_to_tuple
@@ -36,8 +47,8 @@ def _lxc_image_set_anchor_059(image,row,col):
     if marker is not None:
         marker.row=row; marker.col=col
         if isinstance(anchor,AnchorMarker):
-            ext=XDRPositiveSize2D(cx=max(1,int(image.width))*9525,
-                                  cy=max(1,int(image.height))*9525)
+            width,height=_lxc_image_size_059(image)
+            ext=XDRPositiveSize2D(cx=width*9525,cy=height*9525)
             image.anchor=OneCellAnchor(_from=marker,ext=ext)
         return
     ext=getattr(anchor,"ext",None)
