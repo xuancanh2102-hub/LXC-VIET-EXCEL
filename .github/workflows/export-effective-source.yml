@@ -89,6 +89,9 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
+            "patch_image_localization_072.py",
+            "patch_image_localization_072.py",
+            "test_image_localization_072.py",
             "patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py",
             "patch_conditional_formatting_062.py",
@@ -192,8 +195,10 @@ jobs:
           }
           Write-Host "Version metadata verified: $appVersion"
 
-          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_image_editor.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_image_editor.py tests/test_image_localization_072.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
+          python -m unittest tests.test_image_editor tests.test_image_localization_072 -v
+          if ($LASTEXITCODE -ne 0) { throw "Image/localization regression tests failed." }
           Pop-Location
 
           $manifest = [ordered]@{
