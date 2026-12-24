@@ -44,7 +44,7 @@ def _lxc_table_rename_068(self,name,new_name):
         if new_name in sheet.tables and not (sheet is ws and new_name==name):
             raise ValueError("Tên bảng đã tồn tại trong sổ làm việc.")
     if hasattr(self,"_lxc_history_push"):self._lxc_history_push()
-    del ws.tables[name];table.displayName=new_name;ws.add_table(table)
+    del ws.tables[name];table.name=new_name;table.displayName=new_name;ws.add_table(table)
     self._dirty=True
     return new_name
 
