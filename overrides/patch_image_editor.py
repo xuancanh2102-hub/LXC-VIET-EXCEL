@@ -1,0 +1,173 @@
+from pathlib import Path
+import re, ast
+
+p=Path("app.py")
+s=p.read_text(encoding="utf-8")
+if "LXC_IMAGE_EDITOR_059" in s: raise SystemExit("Image editor already applied")
+if "LXC_IMAGE_OBJECTS_050" not in s: raise SystemExit("Base image patch missing")
+runtime=r'''
+# LXC_IMAGE_EDITOR_059 — native XLSX image selection, move and resize.
+def _lxc_image_anchor_059(image):
+    from openpyxl.utils.cell import coordinate_to_tuple
+    a=getattr(image,"anchor",None)
+    if isinstance(a,str):
+        r,c=coordinate_to_tuple(a); return r-1,c-1
+    m=getattr(a,"_from",None)
+    return (int(m.row),int(m.col)) if m is not None else (0,0)
+
+def _lxc_image_set_anchor_059(image,row,col):
+    from openpyxl.drawing.spreadsheet_drawing import AnchorMarker
+    image.anchor=AnchorMarker(col=max(0,int(col)),row=max(0,int(row)),colOff=0,rowOff=0)
+
+def _lxc_image_resize_059(self,width=None,height=None,keep_ratio=None):
+    from tkinter import simpledialog,messagebox
+    imgs=self._sheet()._images; idx=getattr(self,"_lxc_selected_image_059",None)
+    if idx is None or idx>=len(imgs):
+        messagebox.showinfo("LXC VIET EXCEL","Hãy chọn ảnh trước.",parent=self.root); return False
+    im=imgs[idx]; ow=max(1,int(im.width)); oh=max(1,int(im.height))
+    if width is None:
+        width=simpledialog.askinteger("Kích thước ảnh","Chiều rộng (pixel):",initialvalue=ow,minvalue=1,maxvalue=10000,parent=self.root)
+        if width is None:return False
+    if height is None:
+        default=round(int(width)*oh/ow) if (keep_ratio if keep_ratio is not None else getattr(self,"_lxc_image_keep_ratio_059",True)) else oh
+        height=simpledialog.askinteger("Kích thước ảnh","Chiều cao (pixel):",initialvalue=default,minvalue=1,maxvalue=10000,parent=self.root)
+        if height is None:return False
+    ratio=bool(getattr(self,"_lxc_image_keep_ratio_059",True)) if keep_ratio is None else bool(keep_ratio)
+    width=max(1,min(10000,int(width))); height=max(1,min(10000,int(height)))
+    if ratio: height=max(1,round(width*oh/ow))
+    self._lxc_history_push(); im.width=width; im.height=height; self._dirty=True
+    self._lxc_grid_draw_v048(); self.status.config(text=f"Kích thước ảnh: {width} × {height} px")
+    return True
+
+def _lxc_image_move_059(self):
+    from tkinter import simpledialog,messagebox
+    from openpyxl.utils.cell import coordinate_to_tuple
+    from openpyxl.utils import get_column_letter
+    imgs=self._sheet()._images; idx=getattr(self,"_lxc_selected_image_059",None)
+    if idx is None or idx>=len(imgs):
+        messagebox.showinfo("LXC VIET EXCEL","Hãy chọn ảnh trước.",parent=self.root); return False
+    r,c=_lxc_image_anchor_059(imgs[idx])
+    target=simpledialog.askstring("Di chuyển ảnh","Ô đích (ví dụ D5):",initialvalue=f"{get_column_letter(c+1)}{r+1}",parent=self.root)
+    if not target:return False
+    try: rr,cc=coordinate_to_tuple(target)
+    except Exception:
+        messagebox.showerror("LXC VIET EXCEL","Địa chỉ ô không hợp lệ.",parent=self.root);return False
+    self._lxc_history_push(); _lxc_image_set_anchor_059(imgs[idx],rr-1,cc-1)
+    self._dirty=True; self._lxc_grid_draw_v048(); self.status.config(text=f"Đã di chuyển ảnh tới {target.upper()}")
+    return True
+
+def _lxc_image_delete_059(self):
+    from tkinter import messagebox
+    imgs=self._sheet()._images; idx=getattr(self,"_lxc_selected_image_059",None)
+    if idx is None or idx>=len(imgs): return self._lxc_remove_image_v050()
+    self._lxc_history_push(); imgs.pop(idx); self._lxc_selected_image_059=None; self._dirty=True
+    self._lxc_grid_draw_v048(); self.status.config(text="Đã xóa ảnh được chọn."); return True
+
+def _lxc_image_ratio_059(self):
+    self._lxc_image_keep_ratio_059=not bool(getattr(self,"_lxc_image_keep_ratio_059",True))
+    self.status.config(text="Giữ tỷ lệ ảnh: "+("Bật" if self._lxc_image_keep_ratio_059 else "Tắt"))
+    return self._lxc_image_keep_ratio_059
+
+def _lxc_image_press_059(self,event,index,mode,handle=None):
+    imgs=self._sheet()._images
+    if index is None or index>=len(imgs):return "break"
+    if getattr(self,"_lxc_selected_image_059",None)!=index:
+        self._lxc_selected_image_059=index; self._lxc_grid_draw_v048()
+    im=imgs[index]; row,col=_lxc_image_anchor_059(im)
+    self._lxc_image_drag_059_state={"index":index,"mode":mode,"handle":handle,
+      "x":self.grid_canvas.canvasx(event.x),"y":self.grid_canvas.canvasy(event.y),
+      "w":int(im.width),"h":int(im.height),"row":row,"col":col,"changed":False}
+    self._lxc_history_push()
+    return "break"
+
+def _lxc_image_drag_059(self,event):
+    st=getattr(self,"_lxc_image_drag_059_state",None)
+    if not st:return "break"
+    imgs=self._sheet()._images
+    if st["index"]>=len(imgs):return "break"
+    im=imgs[st["index"]]; x=self.grid_canvas.canvasx(event.x); y=self.grid_canvas.canvasy(event.y)
+    dx=x-st["x"]; dy=y-st["y"]; zoom=max(.1,getattr(self,"_zoom_percent",100)/100)
+    if st["mode"]=="resize":
+        h=st["handle"] or "se"; sx=-1 if "w" in h else (1 if "e" in h else 0); sy=-1 if "n" in h else (1 if "s" in h else 0)
+        w=max(12,int(st["w"]+dx*sx/zoom)); ht=max(12,int(st["h"]+dy*sy/zoom))
+        if getattr(self,"_lxc_image_keep_ratio_059",True):
+            ratio=st["h"]/max(1,st["w"])
+            if abs(dx)>=abs(dy):ht=max(12,int(w*ratio))
+            else:w=max(12,int(ht/ratio))
+        im.width=min(10000,w); im.height=min(10000,ht)
+    else:
+        cw,rh,_,_=self._lxc_grid_metrics_v048()
+        _lxc_image_set_anchor_059(im,st["row"]+round(dy/max(1,rh)),st["col"]+round(dx/max(1,cw)))
+    st["changed"]=st["changed"] or abs(dx)+abs(dy)>2
+    self._lxc_grid_draw_v048(); return "break"
+
+def _lxc_image_release_059(self,event):
+    st=getattr(self,"_lxc_image_drag_059_state",None)
+    if st and st["changed"]:
+        self._dirty=True; im=self._sheet()._images[st["index"]]
+        self.status.config(text=f"Ảnh: {im.width} × {im.height} px")
+    self._lxc_image_drag_059_state=None
+    return "break"
+
+def _lxc_image_draw_059(self):
+    result=self._lxc_original_image_draw_059()
+    try:
+        from PIL import Image as PI,ImageTk
+        from io import BytesIO
+        cv=self.grid_canvas; cv.delete("lxc_excel_image"); cv.delete("lxc_excel_image_selection")
+        cw,rh,rh0,ch0=self._lxc_grid_metrics_v048()
+        zoom=max(.7,min(1.6,getattr(self,"_zoom_percent",100)/100))
+        left=cv.canvasx(0); top=cv.canvasy(0); refs=[]
+        imgs=list(self._sheet()._images); selected=getattr(self,"_lxc_selected_image_059",None)
+        for i,im in enumerate(imgs):
+            row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
+            w=max(1,round(im.width*zoom)); h=max(1,round(im.height*zoom))
+            if x+w<0 or y+h<0 or x>cv.winfo_width() or y>cv.winfo_height():continue
+            pil=PI.open(BytesIO(im._data())).convert("RGBA").resize((w,h),PI.Resampling.LANCZOS)
+            photo=ImageTk.PhotoImage(pil); tag=f"lxc_img_{i}"
+            cv.create_image(x,y,image=photo,anchor="nw",tags=("lxc_excel_image",tag)); refs.append(photo)
+            if i==selected:
+                cv.create_rectangle(x,y,x+w,y+h,outline="#1677d2",width=2,tags=("lxc_excel_image_selection",))
+                for name,hx,hy in (("nw",x,y),("n",x+w/2,y),("ne",x+w,y),("e",x+w,y+h/2),("se",x+w,y+h),("s",x+w/2,y+h),("sw",x,y+h),("w",x,y+h/2)):
+                    cv.create_rectangle(hx-6,hy-6,hx+6,hy+6,fill="white",outline="#1677d2",tags=("lxc_excel_image_selection",f"lxc_img_handle_{name}"))
+            cv.tag_bind(tag,"<ButtonPress-1>",lambda e,n=i:_lxc_image_press_059(self,e,n,"move"))
+            cv.tag_bind(tag,"<B1-Motion>",lambda e:_lxc_image_drag_059(self,e))
+            cv.tag_bind(tag,"<ButtonRelease-1>",lambda e:_lxc_image_release_059(self,e))
+        for name in ("nw","n","ne","e","se","s","sw","w"):
+            cv.tag_bind(f"lxc_img_handle_{name}","<ButtonPress-1>",lambda e,n=name:_lxc_image_press_059(self,e,selected,"resize",n))
+            cv.tag_bind(f"lxc_img_handle_{name}","<B1-Motion>",lambda e:_lxc_image_drag_059(self,e))
+            cv.tag_bind(f"lxc_img_handle_{name}","<ButtonRelease-1>",lambda e:_lxc_image_release_059(self,e))
+        self._lxc_image_preview_refs_059=refs
+    except Exception as exc:self._lxc_image_editor_error_059=str(exc)
+    return result
+
+SpreadsheetApp._lxc_image_resize_059=_lxc_image_resize_059
+SpreadsheetApp._lxc_image_move_059=_lxc_image_move_059
+SpreadsheetApp._lxc_image_delete_059=_lxc_image_delete_059
+SpreadsheetApp._lxc_image_ratio_059=_lxc_image_ratio_059
+SpreadsheetApp._lxc_image_press_059=_lxc_image_press_059
+SpreadsheetApp._lxc_image_drag_059=_lxc_image_drag_059
+SpreadsheetApp._lxc_image_release_059=_lxc_image_release_059
+SpreadsheetApp._lxc_original_image_draw_059=SpreadsheetApp._lxc_grid_draw_v048
+SpreadsheetApp._lxc_grid_draw_v048=_lxc_image_draw_059
+
+_original_install_ribbon_059=SpreadsheetApp._lxc_install_ribbon_tools_058
+def _lxc_install_ribbon_tools_059(self):
+    _original_install_ribbon_059(self)
+    items=getattr(self,"_lxc_ribbon_commands_v049",{}).setdefault("Chèn",[])
+    for icon,label,fn in [
+      ("▧","Đổi kích thước ảnh",self._lxc_image_resize_059),
+      ("↔","Di chuyển ảnh",self._lxc_image_move_059),
+      ("▣","Giữ tỷ lệ ảnh",self._lxc_image_ratio_059),
+      ("×","Xóa ảnh đã chọn",self._lxc_image_delete_059)]:
+        if not any(x[1]==label for x in items):items.append((icon,label,fn))
+    refresh=getattr(self,"_lxc_refresh_ribbon_bar_v049",None)
+    if callable(refresh):refresh()
+SpreadsheetApp._lxc_install_ribbon_tools_058=_lxc_install_ribbon_tools_059
+'''
+anchor=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
+if not anchor:raise SystemExit("Startup guard missing")
+candidate=s[:anchor.start()]+runtime+"\n\n"+s[anchor.start():]
+ast.parse(candidate)
+p.write_text(candidate,encoding="utf-8")
+print("Image editor patch installed")
