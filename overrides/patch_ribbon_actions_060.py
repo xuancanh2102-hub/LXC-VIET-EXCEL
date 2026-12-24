@@ -140,6 +140,47 @@ def _lxc_create_table_060(self):
     _lxc_action_refresh_060(self,f"Đã tạo bảng {name} ({area}) với bộ lọc tiêu đề XLSX.")
     return table
 
+def _lxc_copy_format_060(self):
+    from copy import copy
+    cell=self._sheet()[self.selected_cell]
+    self._lxc_format_painter_style_060=copy(cell._style)
+    try: self.status.config(text=f"Đã sao chép định dạng từ {self.current_sheet}!{self.selected_cell}. Hãy chọn vùng đích.")
+    except Exception: pass
+    return True
+
+def _lxc_apply_format_060(self):
+    from copy import copy
+    style=getattr(self,"_lxc_format_painter_style_060",None)
+    if style is None:
+        try:
+            from tkinter import messagebox
+            messagebox.showinfo("Sao chép định dạng","Hãy chọn ô nguồn và bấm Sao chép định dạng trước.",parent=self.root)
+        except Exception: pass
+        return False
+    ws=self._sheet()
+    r1,c1,r2,c2=_lxc_action_bounds_060(self)
+    if hasattr(self,"_lxc_history_push"): self._lxc_history_push()
+    for row in ws.iter_rows(min_row=r1,max_row=r2,min_col=c1,max_col=c2):
+        for cell in row: cell._style=copy(style)
+    _lxc_action_refresh_060(self,f"Đã áp dụng định dạng cho vùng {ws.cell(r1,c1).coordinate}:{ws.cell(r2,c2).coordinate}.")
+    return True
+
+def _lxc_autofit_selected_column_060(self):
+    fn=getattr(self,"_lxc_autofit_column_v050",None)
+    if not callable(fn): return False
+    col=self._sheet()[self.selected_cell].column
+    result=fn(col)
+    self._lxc_grid_draw_v048()
+    return result
+
+def _lxc_autofit_selected_row_060(self):
+    fn=getattr(self,"_lxc_autofit_row_v050",None)
+    if not callable(fn): return False
+    row=self._sheet()[self.selected_cell].row
+    result=fn(row)
+    self._lxc_grid_draw_v048()
+    return result
+
 def _lxc_apply_number_format_060(self,kind):
     formats={"general":"General","integer":"#,##0","decimal":"#,##0.00",
         "currency":'#,##0.00 "₫"',"accounting":'_(* #,##0.00_);_(* (#,##0.00);_(* "-"??_);_(@_)',
@@ -170,7 +211,7 @@ def _lxc_install_actions_060(self):
         ("⌫","Xóa nội dung",getattr(self,"_lxc_clear_contents_060",None)),
         ("Tx","Xóa định dạng",getattr(self,"_lxc_clear_formats_060",None)),
     ]: add("Trang đầu",icon,label,cb)
-    add("Chèn","▤","Tạo bảng",getattr(self,"_lxc_create_table_060",None))
+    add("Chèn","▤","Tạo bảng",getattr(self,"_lxc_create_table_060",None))\n    add("Trang đầu","🖌","Sao chép định dạng",getattr(self,"_lxc_copy_format_060",None))\n    add("Trang đầu","🖌","Áp dụng định dạng",getattr(self,"_lxc_apply_format_060",None))\n    add("Bố trí trang","↔","Tự khớp cột",getattr(self,"_lxc_autofit_selected_column_060",None))\n    add("Bố trí trang","↕","Tự khớp hàng",getattr(self,"_lxc_autofit_selected_row_060",None))\n    add("Bố trí trang","⇔","Tự khớp tất cả",getattr(self,"_lxc_autofit_all_v050",None))
     for icon,label,kind in [
         ("123","Số nguyên","integer"),("0.00","Số thập phân","decimal"),
         ("₫","Tiền tệ","currency"),("%","Phần trăm","percent"),
@@ -195,7 +236,7 @@ SpreadsheetApp._lxc_clear_formats_060=_lxc_clear_formats_060
 SpreadsheetApp._lxc_set_row_hidden_060=_lxc_set_row_hidden_060
 SpreadsheetApp._lxc_set_column_hidden_060=_lxc_set_column_hidden_060
 SpreadsheetApp._lxc_create_table_060=_lxc_create_table_060
-SpreadsheetApp._lxc_apply_number_format_060=_lxc_apply_number_format_060
+SpreadsheetApp._lxc_apply_number_format_060=_lxc_apply_number_format_060\nSpreadsheetApp._lxc_copy_format_060=_lxc_copy_format_060\nSpreadsheetApp._lxc_apply_format_060=_lxc_apply_format_060\nSpreadsheetApp._lxc_autofit_selected_column_060=_lxc_autofit_selected_column_060\nSpreadsheetApp._lxc_autofit_selected_row_060=_lxc_autofit_selected_row_060
 SpreadsheetApp._lxc_original_init_actions_060=SpreadsheetApp.__init__
 def _lxc_init_actions_060(self,*args,**kwargs):
     SpreadsheetApp._lxc_original_init_actions_060(self,*args,**kwargs)
