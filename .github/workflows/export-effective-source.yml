@@ -6,13 +6,15 @@ on:
   push:
     branches:
       - "overhaul/**"
+    tags:
+      - "v*"
     paths:
       - "LXC_VIET_EXCEL_Calc_Integrated_0.3.1_Source.zip"
       - "overrides/**"
       - ".github/workflows/export-effective-source.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   assemble:
@@ -421,6 +423,15 @@ jobs:
           python run_required_calc_tests.py
           if ($LASTEXITCODE -ne 0) { throw "Required Calc interoperability suite failed or skipped: $LASTEXITCODE" }
         working-directory: source
+      - name: Publish stable GitHub Release for in-app updater
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: LXC VIET EXCEL ${{ github.ref_name }}
+          generate_release_notes: true
+          files: source/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
+          fail_on_unmatched_files: true
+
       - name: Upload offline Windows installer
         uses: actions/upload-artifact@v4
         with:
