@@ -19,7 +19,7 @@
 - AI có chế độ đề xuất sửa workbook: chỉ thao tác trên sheet hiện tại, tối đa 50 thao tác/2.000 ô/lần; hỗ trợ ghi giá trị, đặt công thức, xóa nội dung và điền vùng với công thức tự dịch tham chiếu tương đối. Bản xem trước có thể cuộn, hiển thị giá trị cũ/mới; chỉ áp dụng sau xác nhận lần hai và được gom thành một giao dịch Undo.
 - Chèn, chọn, di chuyển, đổi kích thước (giữ hoặc bỏ giữ tỷ lệ) và xóa ảnh trong worksheet XLSX; cần kiểm tra lại thao tác kéo thả trên Windows thật.
 - Name Manager: tạo, sửa, xóa vùng tên ở phạm vi workbook hoặc worksheet; lưu trong XLSX.
-- Data Validation: tạo quy tắc danh sách, số nguyên, số thập phân, ngày, độ dài văn bản và công thức tùy chỉnh; lưu quy tắc trong XLSX. Giao diện quản lý quy tắc hiện ở mức cơ bản, chưa có dropdown cell renderer tương đương Excel.
+- Data Validation: tạo quy tắc danh sách, số nguyên, số thập phân, ngày, độ dài văn bản và công thức tùy chỉnh; lưu quy tắc trong XLSX. Ô có quy tắc danh sách dùng bộ chọn khi sửa ô; các kiểu dữ liệu được kiểm tra trước khi ghi giá trị.
 
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
