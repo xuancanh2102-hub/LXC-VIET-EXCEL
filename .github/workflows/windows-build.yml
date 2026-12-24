@@ -217,7 +217,8 @@ jobs:
         timeout-minutes: 330
         run: |
           $log = Join-Path $env:RUNNER_TEMP "lxc-test-shard-${{ matrix.shard }}.log"
-          python parallel_unittest.py --shard-index ${{ matrix.shard }} --shard-count 8 --repeat-count 300 --expected-scenarios 50100 *> $log
+          # Mainline builds run one complete regression pass; 300-round endurance runs belong in a separate scheduled/manual stress workflow.
+          python parallel_unittest.py --shard-index ${{ matrix.shard }} --shard-count 8 --repeat-count 1 --expected-scenarios 50100 *> $log
           $exitCode = $LASTEXITCODE
           Get-Content $log
           if ($exitCode -ne 0) { throw "Regression shard ${{ matrix.shard }} failed with exit code $exitCode." }
