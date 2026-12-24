@@ -11,7 +11,12 @@ class RibbonActionsTests(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory()
         root=pathlib.Path(self.tmp.name)
         app=root/"app.py"
-        app.write_text("class SpreadsheetApp:\\n    def __init__(self):\\n        self._lxc_ribbon_commands_v049={'Trang đầu':[],'Chèn':[],'Bố trí trang':[],'Xem':[]}\\n    def _lxc_refresh_ribbon_bar_v049(self): pass\\nif __name__ == '__main__': pass\\n",encoding="utf-8")
+        app.write_text("""class SpreadsheetApp:
+    def __init__(self):
+        self._lxc_ribbon_commands_v049={'Trang đầu':[],'Chèn':[],'Bố trí trang':[],'Xem':[]}
+    def _lxc_refresh_ribbon_bar_v049(self): pass
+if __name__ == '__main__': pass
+""",encoding="utf-8")
         subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
         ns={"__name__":"test_app"}
         exec(compile(app.read_text(encoding="utf-8"),str(app),"exec"),ns)
