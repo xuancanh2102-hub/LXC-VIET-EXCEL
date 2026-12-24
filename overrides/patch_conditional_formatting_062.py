@@ -204,6 +204,7 @@ SpreadsheetApp._lxc_cf_add_rule_062=_lxc_cf_add_rule_062
 SpreadsheetApp._lxc_cf_clear_062=_lxc_cf_clear_062
 SpreadsheetApp._lxc_cf_rules_062=_lxc_cf_rules_062
 SpreadsheetApp._lxc_cf_dialog_062=_lxc_cf_dialog_062
+SpreadsheetApp._lxc_cf_grid_draw_062=_lxc_cf_grid_draw_062
 if not hasattr(SpreadsheetApp,"_lxc_grid_draw_v048"):
     SpreadsheetApp._lxc_grid_draw_v048=lambda self:None
 SpreadsheetApp._lxc_cf_original_grid_draw_062=SpreadsheetApp._lxc_grid_draw_v048
