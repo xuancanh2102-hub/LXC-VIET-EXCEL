@@ -1,0 +1,46 @@
+import unittest
+import app
+
+class ExtendedFormulaTests(unittest.TestCase):
+    def calc(self, formula, cells=None):
+        return app.safe_eval_formula(formula, cells or {})
+
+    def test_information_and_blank_functions(self):
+        cells = {"A1": None, "A2": "", "A3": 12, "A4": "text", "A5": True}
+        self.assertEqual(self.calc("=COUNTBLANK(A1:A5)", cells), "2")
+        self.assertEqual(self.calc("=ISBLANK(A1)", cells), "TRUE")
+        self.assertEqual(self.calc("=ISNUMBER(A3)", cells), "TRUE")
+        self.assertEqual(self.calc("=ISTEXT(A4)", cells), "TRUE")
+        self.assertEqual(self.calc("=ISLOGICAL(A5)", cells), "TRUE")
+
+    def test_text_functions(self):
+        self.assertEqual(self.calc('=PROPER("hello WORLD")'), "Hello World")
+        self.assertEqual(self.calc('=MID("abcdef",2,3)'), "bcd")
+        self.assertEqual(self.calc('=FIND("cd","abcdef")'), "3")
+        self.assertEqual(self.calc('=SEARCH("C?","abcdef")'), "3")
+        self.assertEqual(self.calc('=SUBSTITUTE("a-b-a","a","x",2)'), "a-b-x")
+        self.assertEqual(self.calc('=REPLACE("abcdef",2,3,"XY")'), "aXYef")
+        self.assertEqual(self.calc('=REPT("ab",3)'), "ababab")
+        self.assertEqual(self.calc('=EXACT("Abc","Abc")'), "TRUE")
+        self.assertEqual(self.calc('=EXACT("Abc","abc")'), "FALSE")
+
+    def test_numeric_rounding_and_rank_functions(self):
+        self.assertEqual(self.calc("=ROUNDUP(1.231,2)"), "1.24")
+        self.assertEqual(self.calc("=ROUNDDOWN(-1.239,2)"), "-1.23")
+        self.assertEqual(self.calc("=CEILING(12,5)"), "15")
+        self.assertEqual(self.calc("=FLOOR(12,5)"), "10")
+        self.assertEqual(self.calc("=QUOTIENT(-7,3)"), "-2")
+        self.assertEqual(self.calc("=MROUND(10,3)"), "9")
+        self.assertEqual(self.calc("=LARGE(A1:A4,2)", {"A1": 2, "A2": 9, "A3": 5, "A4": 1}), "5")
+        self.assertEqual(self.calc("=SMALL(A1:A4,2)", {"A1": 2, "A2": 9, "A3": 5, "A4": 1}), "2")
+
+    def test_statistics_and_sumproduct(self):
+        self.assertEqual(self.calc("=VARP(A1:A3)", {"A1": 1, "A2": 2, "A3": 3}), "0.6666666666666666")
+        self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {"A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5, "B3": 6}), "32")
+
+    def test_value_conversion(self):
+        self.assertEqual(self.calc('=VALUE("123.5")'), "123.5")
+        self.assertEqual(self.calc('=VALUE("123")'), "123")
+
+if __name__ == "__main__":
+    unittest.main()
