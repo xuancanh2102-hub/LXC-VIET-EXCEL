@@ -35,7 +35,8 @@ class RibbonToolsPatchTests(unittest.TestCase):
             "_lxc_sort_selection_v049", "_lxc_remove_duplicates_v049",
             "data_validation_manager", "name_manager", "_zoom"
         ]
-        instance = self._load_app(tempfile.TemporaryDirectory(), methods)
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, methods)
         groups = instance._lxc_ribbon_commands_v049
         for group, label in [
             ("Trang đầu", "Sao chép"), ("Trang đầu", "Dán"),
@@ -51,14 +52,16 @@ class RibbonToolsPatchTests(unittest.TestCase):
 
     def test_descending_sort_calls_reverse_true(self):
         methods = ["_lxc_sort_selection_v049"]
-        instance = self._load_app(tempfile.TemporaryDirectory(), methods)
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, methods)
         item = next(item for item in instance._lxc_ribbon_commands_v049["Dữ liệu"]
                     if item[1] == "Sắp xếp giảm")
         item[2]()
         self.assertEqual(instance.last_action, ("_lxc_sort_selection_v049", (True,)))
 
     def test_missing_operations_are_not_advertised(self):
-        instance = self._load_app(tempfile.TemporaryDirectory(), [])
+        with tempfile.TemporaryDirectory() as temp:
+            instance = self._load_app(temp, [])
         groups = instance._lxc_ribbon_commands_v049
         self.assertNotIn("Biểu đồ", [item[1] for item in groups["Chèn"]])
         self.assertNotIn("Kiểm soát dữ liệu", [item[1] for item in groups["Dữ liệu"]])
