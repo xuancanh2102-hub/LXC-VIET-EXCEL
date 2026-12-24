@@ -63,6 +63,13 @@ _LXC_UI_TEXT_072 = {
     "Xem trước khi in": ("Print Preview", "打印预览"), "Tìm mục tiêu": ("Goal Seek", "单变量求解"),
     "Nhập dữ liệu máy": ("Import Machine Data", "导入设备数据"), "Xem trước dữ liệu": ("Preview Data", "预览数据"),
     "Thiết lập trang in": ("Page Setup", "页面设置"), "Chèn ảnh": ("Insert Picture", "插入图片"),
+    "Sẵn sàng": ("Ready", "就绪"), "Đã lưu": ("Saved", "已保存"),
+    "Đã chèn ảnh tại": ("Inserted picture at", "已插入图片于"),
+    "Đã xóa ảnh tại": ("Deleted picture at", "已删除图片于"),
+    "Đã di chuyển ảnh tới": ("Moved picture to", "已移动图片到"),
+    "Đã cập nhật": ("Updated", "已更新"), "Đã định dạng vùng": ("Formatted range", "已设置区域格式"),
+    "Kích thước ảnh": ("Picture size", "图片尺寸"), "Đã xóa ảnh được chọn.": ("Selected picture deleted.", "已删除所选图片。"),
+    "Đã cập nhật thiết lập trang in; lưu XLSX để giữ thay đổi.": ("Page setup updated; save the XLSX to keep changes.", "页面设置已更新；请保存 XLSX 以保留更改。"),
 }
 
 _LXC_UI_LANGUAGE_072 = "vi"
