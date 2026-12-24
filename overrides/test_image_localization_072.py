@@ -35,5 +35,38 @@ class ImageLocalizationPerformance072Tests(unittest.TestCase):
         self.assertEqual(app.SpreadsheetApp._lxc_grid_draw_v048.__name__,"_lxc_image_draw_059")
         self.assertFalse(hasattr(app.SpreadsheetApp,"_lxc_grid_draw_with_images_v050"))
 
+
+class FakeWidget:
+    def __init__(self, text="", children=None, kind="Button"):
+        self.text=text
+        self.children=children or []
+        self.kind=kind
+        self._title=""
+    def winfo_children(self):
+        return self.children
+    def winfo_class(self):
+        return self.kind
+    def cget(self,key):
+        if key=="text":
+            return self.text
+        raise KeyError(key)
+    def configure(self,**kwargs):
+        if "text" in kwargs:
+            self.text=kwargs["text"]
+    def title(self,value):
+        self._title=value
+
+class WidgetTreeLocalizationTests(unittest.TestCase):
+    def test_nested_controls_switch_vi_en_zh_and_back(self):
+        button=FakeWidget("Mở tệp")
+        ribbon=FakeWidget("Tệp",children=[button],kind="Frame")
+        root=FakeWidget(children=[ribbon],kind="Tk")
+        app._lxc_translate_widget_tree_072(root,"en")
+        self.assertEqual(button.text,"Open File")
+        app._lxc_translate_widget_tree_072(root,"zh")
+        self.assertEqual(button.text,"打开文件")
+        app._lxc_translate_widget_tree_072(root,"vi")
+        self.assertEqual(button.text,"Mở tệp")
+
 if __name__=="__main__":
     unittest.main(verbosity=2)
