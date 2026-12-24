@@ -67,8 +67,8 @@ def _lxc_install_ribbon_tools_058(self):
 
     # Page layout — formatting operations supported by the cell formatter.
     for icon,label,kind in [
-        ("↤","Căn trái","align_left"),("↔","Căn giữa","align_center"),
-        ("↦","Căn phải","align_right"),("↵","Ngắt dòng","wrap"),
+        ("↤","Trái","align_left"),("↔","Giữa","align_center"),
+        ("↦","Phải","align_right"),("↵","Ngắt dòng","wrap"),
         ("▦","Viền ô","all_borders"),("₫","Tiền tệ","number_currency"),
         ("%","Phần trăm","number_percent"),("📅","Ngày","number_date")
     ]:
@@ -81,7 +81,7 @@ def _lxc_install_ribbon_tools_058(self):
     add_once(data,"Giảm dần",
         (lambda:self._lxc_sort_selection_v049(True)) if callable(getattr(self,"_lxc_sort_selection_v049",None)) else None,
         "Z→A")
-    add_once(data,"Xóa trùng",getattr(self,"_lxc_remove_duplicates_v049",None),"⊕")
+    add_once(data,"Bỏ trùng",getattr(self,"_lxc_remove_duplicates_v049",None),"⊕")
     add_once(data,"Kiểm soát dữ liệu",getattr(self,"data_validation_manager",None),"✓")
 
     # Formula tools — function picker and workbook/sheet defined names.
@@ -111,7 +111,7 @@ def _lxc_ribbon_translate_tools_058(self):
         "Thêm trang":"New Sheet","Tự tính tổng":"AutoSum","Chèn hàm":"Insert Function",
         "Biểu đồ":"Chart","Ảnh":"Picture","Xóa ảnh":"Delete Picture","Tiền tệ":"Currency",
         "Phần trăm":"Percent","Ngày":"Date","Sắp xếp tăng":"Sort A to Z",
-        "Sắp xếp giảm":"Sort Z to A","Xóa trùng":"Remove Duplicates",
+        "Sắp xếp giảm":"Sort Z to A","Xóa trùng":"Remove Duplicates","Bỏ trùng":"Remove Duplicates",
         "Kiểm soát dữ liệu":"Data Validation","Quản lý vùng tên":"Name Manager",
         "Phóng to":"Zoom In","Thu nhỏ":"Zoom Out","Đặt lại Zoom":"Reset Zoom"
       },
@@ -123,7 +123,7 @@ def _lxc_ribbon_translate_tools_058(self):
         "Thêm trang":"新建工作表","Tự tính tổng":"自动求和","Chèn hàm":"插入函数",
         "Biểu đồ":"图表","Ảnh":"图片","Xóa ảnh":"删除图片","Tiền tệ":"货币",
         "Phần trăm":"百分比","Ngày":"日期","Sắp xếp tăng":"升序","Sắp xếp giảm":"降序",
-        "Xóa trùng":"删除重复项","Kiểm soát dữ liệu":"数据验证",
+        "Xóa trùng":"删除重复项","Bỏ trùng":"删除重复项","Kiểm soát dữ liệu":"数据验证",
         "Quản lý vùng tên":"名称管理器","Phóng to":"放大","Thu nhỏ":"缩小","Đặt lại Zoom":"重置缩放"
       }
     }
