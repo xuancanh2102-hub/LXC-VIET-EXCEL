@@ -29,7 +29,9 @@ class WorkbookToolsTests(unittest.TestCase):
   self.assertTrue(self.o._sheet().protection.sheet)
   with self.assertRaises(ValueError):self.o._lxc_unprotect_sheet_065("wrong")
   path=pathlib.Path(self.tmp.name)/"protected.xlsx"; self.o.wb.save(path)
-  ws=load_workbook(path).active; self.assertTrue(ws.protection.sheet); self.assertTrue(ws.protection.check_password("test123"))
+  ws=load_workbook(path).active; self.assertTrue(ws.protection.sheet)
+  from openpyxl.utils.protection import hash_password
+  self.assertEqual(ws.protection.password,hash_password("test123"))
   self.o._lxc_unprotect_sheet_065("test123"); self.assertFalse(self.o._sheet().protection.sheet)
  def test_workbook_structure_protection(self):
   self.o._lxc_protect_workbook_065("secret")
