@@ -33,11 +33,11 @@ def _lxc_merge_cells_060(self):
     ws=self._sheet()
     r1,c1,r2,c2=_lxc_action_bounds_060(self)
     if r1==r2 and c1==c2:
-        messagebox.showinfo("Gộp ô","Hãy chọn vùng gồm ít nhất hai ô.",parent=self.root); return False
+        messagebox.showinfo("Gộp ô","Hãy chọn vùng gồm ít nhất hai ô.",parent=getattr(self,"root",None)); return False
     from openpyxl.utils import get_column_letter
     area=f"{get_column_letter(c1)}{r1}:{get_column_letter(c2)}{r2}"
     if any(not (r2<rng.min_row or r1>rng.max_row or c2<rng.min_col or c1>rng.max_col) for rng in ws.merged_cells.ranges):
-        messagebox.showwarning("Gộp ô","Vùng chọn giao với ô đã gộp. Hãy bỏ gộp trước.",parent=self.root); return False
+        messagebox.showwarning("Gộp ô","Vùng chọn giao với ô đã gộp. Hãy bỏ gộp trước.",parent=getattr(self,"root",None)); return False
     # openpyxl discards non-anchor cell contents, comments and hyperlinks on merge.
     # Refuse destructive merges instead of silently losing workbook data.
     conflicts=[]
@@ -48,7 +48,7 @@ def _lxc_merge_cells_060(self):
             if cell.value is not None or cell.comment is not None or cell.hyperlink is not None:
                 conflicts.append(cell.coordinate)
     if conflicts:
-        messagebox.showwarning("Gộp ô","Không thể gộp vì các ô sau còn dữ liệu, chú thích hoặc liên kết: "+", ".join(conflicts[:12]),parent=self.root)
+        messagebox.showwarning("Gộp ô","Không thể gộp vì các ô sau còn dữ liệu, chú thích hoặc liên kết: "+", ".join(conflicts[:12]),parent=getattr(self,"root",None))
         return False
     if hasattr(self,"_lxc_history_push"): self._lxc_history_push()
     ws.merge_cells(area)
@@ -65,7 +65,7 @@ def _lxc_unmerge_cells_060(self):
     if not targets:
         try:
             from tkinter import messagebox
-            messagebox.showinfo("Bỏ gộp ô","Không có vùng gộp nào trong vùng chọn.",parent=self.root)
+            messagebox.showinfo("Bỏ gộp ô","Không có vùng gộp nào trong vùng chọn.",parent=getattr(self,"root",None))
         except Exception: pass
         return False
     if hasattr(self,"_lxc_history_push"): self._lxc_history_push()
@@ -124,10 +124,10 @@ def _lxc_create_table_060(self):
     ws=self._sheet()
     r1,c1,r2,c2=_lxc_action_bounds_060(self)
     if r2<=r1 or c2<c1:
-        messagebox.showinfo("Tạo bảng","Chọn vùng có hàng tiêu đề và ít nhất một hàng dữ liệu.",parent=self.root); return False
+        messagebox.showinfo("Tạo bảng","Chọn vùng có hàng tiêu đề và ít nhất một hàng dữ liệu.",parent=getattr(self,"root",None)); return False
     headers=[ws.cell(r1,col).value for col in range(c1,c2+1)]
     if any(v is None or not str(v).strip() for v in headers):
-        messagebox.showwarning("Tạo bảng","Mọi cột phải có tiêu đề. Hãy điền tiêu đề trước.",parent=self.root); return False
+        messagebox.showwarning("Tạo bảng","Mọi cột phải có tiêu đề. Hãy điền tiêu đề trước.",parent=getattr(self,"root",None)); return False
     normalized=[]
     for i,value in enumerate(headers,1):
         name=re.sub(r"[^A-Za-z0-9_]", "_", str(value).strip())
@@ -165,7 +165,7 @@ def _lxc_apply_format_060(self):
     if style is None:
         try:
             from tkinter import messagebox
-            messagebox.showinfo("Sao chép định dạng","Hãy chọn ô nguồn và bấm Sao chép định dạng trước.",parent=self.root)
+            messagebox.showinfo("Sao chép định dạng","Hãy chọn ô nguồn và bấm Sao chép định dạng trước.",parent=getattr(self,"root",None))
         except Exception: pass
         return False
     ws=self._sheet()
