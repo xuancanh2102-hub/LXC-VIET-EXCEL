@@ -39,6 +39,7 @@ _LXC_UI_TEXT_072 = {
     "Tìm kiếm": ("Search", "搜索"), "Chèn hàm": ("Insert Function", "插入函数"),
     "Mở DWG/DXF": ("Open DWG/DXF", "打开 DWG/DXF"),
     "Kiểm tra cập nhật…": ("Check for Updates…", "检查更新…"),
+    "LXC VIET EXCEL - Bảng tính thông minh": ("LXC VIET EXCEL - Smart Spreadsheet", "LXC VIET EXCEL - 智能电子表格"),
     "Phông": ("Font", "字体"), "Cỡ chữ": ("Font Size", "字号"),
 }
 
@@ -82,6 +83,15 @@ def _lxc_translate_widget_tree_072(root, language):
             if widget_type=="TNotebook":
                 for tab in widget.tabs():
                     widget.tab(tab,text=_lxc_text_triplet_072(widget.tab(tab,"text")))
+            elif widget_type=="Canvas":
+                try:
+                    for item in widget.find_all():
+                        if widget.type(item)=="text":
+                            current=widget.itemcget(item,"text")
+                            if current:
+                                widget.itemconfigure(item,text=_lxc_text_triplet_072(current))
+                except Exception:
+                    pass
             elif widget_type=="Menu":
                 last=widget.index("end")
                 for index in range((last+1) if isinstance(last,int) else 0):
