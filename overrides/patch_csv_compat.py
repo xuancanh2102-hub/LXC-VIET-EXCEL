@@ -9,9 +9,12 @@ compact_marker = "if __name__=='__main__':"
 patch = r'''
 # LXC CSV compatibility: normalize UTF encodings and common separators.
 def _lxc_csv_decode(raw):
-    if raw.startswith((b"\\xff\\xfe", b"\\xfe\\xff")):
+    """Decode common Excel CSV encodings, checking longer BOMs first."""
+    if raw.startswith((b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00")):
+        return raw.decode("utf-32")
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
-    if raw.startswith(b"\\xef\\xbb\\xbf"):
+    if raw.startswith(b"\xef\xbb\xbf"):
         return raw.decode("utf-8-sig")
     for encoding in ("utf-8", "cp1258", "cp1252"):
         try:
@@ -19,6 +22,18 @@ def _lxc_csv_decode(raw):
         except UnicodeDecodeError:
             continue
     return raw.decode("latin-1")
+
+
+def _lxc_csv_parse(raw):
+    """Return (rows, detected_encoding, detected_delimiter) without losing quoted newlines."""
+    import csv
+    import io
+    text = _lxc_csv_decode(raw)
+    delimiter = _lxc_csv_delimiter(text)
+    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+    return rows, ("utf-32" if raw.startswith((b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00")) else
+                  "utf-16" if raw.startswith((b"\xff\xfe", b"\xfe\xff")) else
+                  "utf-8-sig" if raw.startswith(b"\xef\xbb\xbf") else "auto"), delimiter
 
 
 def _lxc_csv_delimiter(text):
@@ -54,9 +69,7 @@ def _lxc_open_file_csv_compatible(self, *args, **kwargs):
     source_path = Path(supplied)
     if source_path.suffix.lower() != ".csv" or not source_path.is_file():
         return _lxc_original_open_file(self, *args, **kwargs)
-    text = _lxc_csv_decode(source_path.read_bytes())
-    delimiter = _lxc_csv_delimiter(text)
-    rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
+    rows, _encoding, _delimiter = _lxc_csv_parse(source_path.read_bytes())
     fd, normalized_path = tempfile.mkstemp(prefix="lxc_csv_", suffix=".csv")
     try:
         with os.fdopen(fd, "w", encoding="utf-8-sig", newline="") as stream:
