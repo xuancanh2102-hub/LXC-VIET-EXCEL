@@ -63,6 +63,10 @@ class ImageEditorTests(unittest.TestCase):
         self.assertEqual(app._lxc_image_size_059(im),(240,120))
         self.assertEqual(app._lxc_image_anchor_059(im),(5,4))
 
+    def test_canvas_image_position_uses_absolute_scroll_region_coordinates(self):
+        # The image's Canvas position must not be shifted by the viewport scroll.
+        self.assertEqual(app._lxc_image_canvas_position_077(2,3,80,24,44,28),(284,76))
+
     def test_reopen_uses_displayed_size_not_embedded_bitmap_size(self):
         self.insert(); app._lxc_image_resize_059(self.o,240,120,False)
         path=Path(self.tmp.name)/"display_size.xlsx"; self.o.wb.save(path)
