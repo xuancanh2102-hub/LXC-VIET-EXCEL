@@ -28,7 +28,8 @@ def _lxc_csv_parse(raw):
     """Return (rows, detected_encoding, detected_delimiter) without losing quoted newlines."""
     import csv
     import io
-    text = _lxc_csv_decode(raw)
+    import unicodedata
+    text = unicodedata.normalize("NFC", _lxc_csv_decode(raw))
     delimiter = _lxc_csv_delimiter(text)
     rows = list(csv.reader(io.StringIO(text, newline=""), delimiter=delimiter))
     return rows, ("utf-32" if raw.startswith((b"\x00\x00\xfe\xff", b"\xff\xfe\x00\x00")) else
@@ -59,7 +60,6 @@ _lxc_original_open_file = SpreadsheetApp.open_file
 
 def _lxc_open_file_csv_compatible(self, *args, **kwargs):
     import csv
-    import io
     import os
     import tempfile
     from pathlib import Path
