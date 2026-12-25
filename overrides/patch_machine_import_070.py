@@ -320,9 +320,15 @@ def _lxc_machine_import_dialog_070(self):
     scroll.pack(side="left", fill="y", pady=8)
     for record in preview["records"][:200]:
         tree.insert("", "end", values=[record.get(column, "") for column in columns])
-    if preview["errors"]:
-        details = "; ".join(f"row {e['row']} {e['field']}: {e['error']}" for e in preview["errors"][:8])
-        ttk.Label(win, text=details, foreground="#b42318", wraplength=940).pack(anchor="w", padx=10)
+    error_label = ttk.Label(win, text="", foreground="#b42318", wraplength=940)
+    def refresh_error_label():
+        if preview["errors"]:
+            details = "; ".join(f"row {e['row']} {e['field']}: {e['error']}" for e in preview["errors"][:8])
+            error_label.configure(text=details)
+            error_label.pack(anchor="w", padx=10)
+        else:
+            error_label.pack_forget()
+    refresh_error_label()
     buttons = ttk.Frame(win, padding=10)
     buttons.pack(side="bottom", fill="x")
     def remap():
@@ -338,6 +344,8 @@ def _lxc_machine_import_dialog_070(self):
                 tree.delete(item)
             for record in preview["records"][:200]:
                 tree.insert("", "end", values=[record.get(column, "") for column in columns])
+            refresh_error_label()
+            import_button.configure(state="disabled" if preview["errors"] else "normal")
         except Exception as exc:
             messagebox.showerror(text["error"], str(exc), parent=win)
     def commit():
@@ -364,7 +372,8 @@ def _lxc_machine_import_dialog_070(self):
             messagebox.showerror(text["error"], str(exc), parent=win)
     ttk.Button(buttons, text=text["close"], command=win.destroy).pack(side="right", padx=4)
     ttk.Button(buttons, text=text["map"], command=remap).pack(side="right", padx=4)
-    ttk.Button(buttons, text=text["import"], command=commit, state="disabled" if preview["errors"] else "normal").pack(side="right", padx=4)
+    import_button = ttk.Button(buttons, text=text["import"], command=commit, state="disabled" if preview["errors"] else "normal")
+    import_button.pack(side="right", padx=4)
 
 
 SpreadsheetApp._lxc_machine_mapping_dialog_070 = _lxc_machine_mapping_dialog_070
@@ -372,11 +381,10 @@ SpreadsheetApp._lxc_machine_import_dialog_070 = _lxc_machine_import_dialog_070
 _lxc_machine_original_refresh_menus_070 = SpreadsheetApp._refresh_menus
 def _lxc_machine_refresh_menus_070(self, *args, **kwargs):
     result = _lxc_machine_original_refresh_menus_070(self, *args, **kwargs)
-    if hasattr(self, "file_menu") and not getattr(self, "_lxc_machine_menu_added_070", False):
+    if hasattr(self, "file_menu"):
         label = {"vi":"Nhập dữ liệu máy…","en":"Import machine data…","zh":"导入设备数据…"}.get(getattr(self, "lang", "vi"), "Import machine data…")
         self.file_menu.add_separator()
         self.file_menu.add_command(label=label, command=self._lxc_machine_import_dialog_070)
-        self._lxc_machine_menu_added_070 = True
     return result
 SpreadsheetApp._refresh_menus = _lxc_machine_refresh_menus_070
 _lxc_machine_original_init_070 = SpreadsheetApp.__init__
@@ -401,7 +409,7 @@ def apply_to_app_source():
     source = source.replace('"Calc tích hợp trong LXC":"Embed Calc in LXC",',
         '"Calc tích hợp trong LXC":"Embed Calc in LXC","Nhập dữ liệu máy":"Import machine data",', 1)
     source = source.replace('"Calc tích hợp trong LXC":"在 LXC 中嵌入 Calc",',
-        '"Calc tích合 trong LXC":"在 LXC 中嵌入 Calc","Nhập dữ liệu máy":"导入设备数据",', 1)
+        '"Calc tích hợp trong LXC":"在 LXC 中嵌入 Calc","Nhập dữ liệu máy":"导入设备数据",', 1)
     marker = '\nif __name__=="__main__":\n    main()'
     if marker not in source:
         raise SystemExit("Cannot locate final app entry point for machine-import integration.")
