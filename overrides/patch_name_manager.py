@@ -5,7 +5,8 @@ p=Path("app.py")
 source=p.read_text(encoding="utf-8")
 marker="# LXC_NAME_MANAGER_056"
 if marker in source:
-    raise SystemExit("Name Manager patch already applied")
+    print("Name Manager patch already applied; skipping safely.")
+    raise SystemExit(0)
 anchor=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",source)
 if not anchor:
     raise SystemExit("Cannot locate app startup guard")
