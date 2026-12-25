@@ -17,8 +17,8 @@ class ModernLookupFormulaTests(unittest.TestCase):
 
     def test_xlookup_next_smaller_and_next_larger(self):
         cells = {"A1":10, "A2":20, "A3":30, "B1":"low", "B2":"mid", "B3":"high"}
-        self.assertEqual(self.calc("=XLOOKUP(25,A1:A3,B1:B3,, -1)", cells), "mid")
-        self.assertEqual(self.calc("=XLOOKUP(25,A1:A3,B1:B3,, 1)", cells), "high")
+        self.assertEqual(self.calc("=XLOOKUP(25,A1:A3,B1:B3,"#N/A",-1)", cells), "mid")
+        self.assertEqual(self.calc("=XLOOKUP(25,A1:A3,B1:B3,"#N/A",1)", cells), "high")
 
     def test_xlookup_wildcard(self):
         cells = {"A1":"Alpha", "A2":"Beta", "B1":1, "B2":2}
