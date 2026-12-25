@@ -10,6 +10,7 @@ import csv
 import json
 import re
 import io
+import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -82,6 +83,20 @@ def _read_rows(path: Path, sheet_name: str | None = None):
     return rows
 
 
+def suggest_machine_mapping(path, sheet_name=None):
+    rows = _read_rows(Path(path), sheet_name)
+    if not rows:
+        raise ValueError("The selected file is empty.")
+    headers = [_key(v) for v in rows[0]]
+    mapping = {}
+    for field, aliases in ALIASES.items():
+        candidates = {_key(x) for x in aliases}
+        hit = next((i for i, name in enumerate(headers) if name in candidates), None)
+        if hit is not None:
+            mapping[field] = hit
+    return [str(v or "") for v in rows[0]], mapping
+
+
 def preview_machine_import(path, sheet_name=None, column_mapping=None):
     path = Path(path)
     rows = _read_rows(path, sheet_name)
@@ -128,7 +143,7 @@ def preview_machine_import(path, sheet_name=None, column_mapping=None):
             if field in NUMERIC and value not in (None, ""):
                 try:
                     value = float(str(value).replace(",", "."))
-                    if value < 0:
+                    if not math.isfinite(value) or value < 0:
                         raise ValueError
                 except (TypeError, ValueError):
                     errors.append({"row": line_no, "field": field, "error": "Expected a non-negative number"})
@@ -161,46 +176,238 @@ def preview_machine_import(path, sheet_name=None, column_mapping=None):
 def append_machine_import(workbook, preview, sheet_name="MachineData", deduplicate=True):
     if preview.get("errors"):
         raise ValueError("Import contains validation errors; fix them before appending.")
+    fields = ["machine", "process", "job_id", "piece_id", "timestamp",
+              "width_mm", "height_mm", "thickness_mm", "quantity", "status",
+              "source_file", "source_row"]
     if sheet_name in workbook.sheetnames:
         ws = workbook[sheet_name]
     else:
         ws = workbook.create_sheet(sheet_name)
-    fields = ["machine", "process", "job_id", "piece_id", "timestamp",
-              "width_mm", "height_mm", "thickness_mm", "quantity", "status",
-              "source_file", "source_row"]
     if ws.max_row == 1 and all(cell.value is None for cell in ws[1]):
         for col, field in enumerate(fields, start=1):
             ws.cell(row=1, column=col, value=field)
+    header = [cell.value for cell in ws[1]]
+    missing = [field for field in fields if field not in header]
+    if missing:
+        raise ValueError(
+            f"Worksheet '{sheet_name}' already contains data but is missing required "
+            "machine-import columns: " + ", ".join(missing) +
+            ". Choose another worksheet or rename its headers first."
+        )
+    positions = {field: header.index(field) for field in fields}
     existing = set()
     if deduplicate:
-        header = [cell.value for cell in ws[1]]
-        if "piece_id" in header:
-            pcol = header.index("piece_id")
-            jcol = header.index("job_id") if "job_id" in header else None
-            for row in ws.iter_rows(min_row=2, values_only=True):
-                job = row[jcol] if jcol is not None and jcol < len(row) else ""
-                piece = row[pcol] if pcol < len(row) else ""
-                if piece not in (None, ""):
-                    existing.add((str(job or "").strip(), str(piece).strip()))
+        for row in ws.iter_rows(min_row=2, values_only=True):
+            job = row[positions["job_id"]] if positions["job_id"] < len(row) else ""
+            piece = row[positions["piece_id"]] if positions["piece_id"] < len(row) else ""
+            if piece not in (None, ""):
+                existing.add((str(job or "").strip(), str(piece).strip()))
     added = 0
     for record in preview["records"]:
         key = (str(record.get("job_id", "")).strip(), str(record["piece_id"]).strip())
         if deduplicate and key in existing:
             continue
-        ws.append([record.get(field) for field in fields])
+        output = [None] * len(header)
+        for field in fields:
+            output[positions[field]] = record.get(field)
+        ws.append(output)
         existing.add(key)
         added += 1
     return added
 
 
-def install():
-    import app
-    app.preview_machine_import = preview_machine_import
-    app.append_machine_import = append_machine_import
-    app.SpreadsheetApp.preview_machine_import = lambda self, path, **kw: preview_machine_import(path, **kw)
-    app.SpreadsheetApp.append_machine_import = lambda self, preview, **kw: append_machine_import(self.wb, preview, **kw)
-    print("Machine import service installed")
+APP_INTEGRATION = r'''
+from patch_machine_import_070 import preview_machine_import, append_machine_import, suggest_machine_mapping
 
+def _lxc_machine_mapping_dialog_070(self, path):
+    from tkinter import ttk, messagebox
+    try:
+        headers, suggested = suggest_machine_mapping(path)
+    except Exception as exc:
+        messagebox.showerror("Machine data import", str(exc), parent=self.root)
+        return None
+    fields = ["piece_id", "job_id", "machine", "process", "timestamp",
+              "width_mm", "height_mm", "thickness_mm", "quantity", "status"]
+    labels = {
+        "vi": {"piece_id":"Mã tấm kính (bắt buộc)","job_id":"Mã đơn hàng","machine":"Tên máy","process":"Công đoạn","timestamp":"Thời gian","width_mm":"Chiều rộng (mm)","height_mm":"Chiều cao (mm)","thickness_mm":"Độ dày (mm)","quantity":"Số lượng","status":"Kết quả"},
+        "en": {"piece_id":"Glass piece ID (required)","job_id":"Job ID","machine":"Machine","process":"Process","timestamp":"Timestamp","width_mm":"Width (mm)","height_mm":"Height (mm)","thickness_mm":"Thickness (mm)","quantity":"Quantity","status":"Result"},
+        "zh": {"piece_id":"玻璃编号（必填）","job_id":"订单号","machine":"设备","process":"工序","timestamp":"时间","width_mm":"宽度 (mm)","height_mm":"高度 (mm)","thickness_mm":"厚度 (mm)","quantity":"数量","status":"结果"}
+    }
+    lang = getattr(self, "lang", "vi")
+    text = labels.get(lang, labels["vi"])
+    win = tk.Toplevel(self.root)
+    win.title({"vi":"Ánh xạ cột dữ liệu máy","en":"Map machine data columns","zh":"映射设备数据列"}.get(lang, "Map machine data columns"))
+    win.transient(self.root)
+    win.grab_set()
+    win.geometry("560x470")
+    ttk.Label(win, text={"vi":"Chọn cột nguồn tương ứng với từng trường LXC.","en":"Choose the source column for each LXC field.","zh":"为每个 LXC 字段选择对应的源列。"}.get(lang, "Choose source columns."), wraplength=520).pack(anchor="w", padx=12, pady=10)
+    body = ttk.Frame(win, padding=10)
+    body.pack(fill="both", expand=True)
+    variables = {}
+    choices = ["—"] + [f"{i}: {name}" for i, name in enumerate(headers)]
+    for row, field in enumerate(fields):
+        ttk.Label(body, text=text[field], width=25).grid(row=row, column=0, sticky="w", padx=4, pady=4)
+        variable = tk.StringVar()
+        index = suggested.get(field)
+        variable.set(choices[index + 1] if index is not None else "—")
+        ttk.Combobox(body, textvariable=variable, values=choices, state="readonly", width=34).grid(row=row, column=1, sticky="ew", padx=4, pady=4)
+        variables[field] = variable
+    body.columnconfigure(1, weight=1)
+    result = {"mapping": None}
+    def accept():
+        mapping = {}
+        for field, variable in variables.items():
+            value = variable.get()
+            if value != "—":
+                mapping[field] = int(value.split(":", 1)[0])
+        if "piece_id" not in mapping:
+            messagebox.showerror("LXC", text["piece_id"], parent=win)
+            return
+        result["mapping"] = mapping
+        win.destroy()
+    buttons = ttk.Frame(win, padding=10)
+    buttons.pack(fill="x")
+    ttk.Button(buttons, text={"vi":"Xác nhận","en":"Apply mapping","zh":"确认映射"}.get(lang, "Apply mapping"), command=accept).pack(side="right")
+    ttk.Button(buttons, text={"vi":"Hủy","en":"Cancel","zh":"取消"}.get(lang, "Cancel"), command=win.destroy).pack(side="right", padx=6)
+    win.wait_window()
+    return result["mapping"]
+
+
+def _lxc_machine_import_dialog_070(self):
+    from tkinter import ttk, filedialog, messagebox
+    from pathlib import Path
+    lang = getattr(self, "lang", "vi")
+    text = {
+      "vi": {"file":"Chọn tệp xuất từ máy cắt/mài","error":"Không thể đọc dữ liệu máy","preview":"Xem trước dữ liệu máy","summary":"Tệp: {file} | Hợp lệ: {valid} | Lỗi: {errors} | Trùng: {duplicates}","import":"Nhập vào trang MachineData","map":"Ánh xạ cột","close":"Đóng","done":"Đã nhập {count} dòng vào MachineData.","empty":"Không có dòng dữ liệu hợp lệ để nhập."},
+      "en": {"file":"Select cutting/grinding machine export","error":"Cannot read machine data","preview":"Machine data preview","summary":"File: {file} | Valid: {valid} | Errors: {errors} | Duplicates: {duplicates}","import":"Import into MachineData","map":"Map columns","close":"Close","done":"Imported {count} rows into MachineData.","empty":"No valid rows to import."},
+      "zh": {"file":"选择切割/磨边设备导出文件","error":"无法读取设备数据","preview":"设备数据预览","summary":"文件：{file} | 有效：{valid} | 错误：{errors} | 重复：{duplicates}","import":"导入到 MachineData","map":"映射列","close":"关闭","done":"已向 MachineData 导入 {count} 行。","empty":"没有可导入的有效数据。"}
+    }.get(lang, {"file":"Select machine export","error":"Import error","preview":"Preview","summary":"Valid: {valid}","import":"Import","map":"Map columns","close":"Close","done":"Imported {count} rows.","empty":"No valid rows."})
+    path = filedialog.askopenfilename(parent=self.root, title=text["file"], filetypes=[("Machine data","*.csv *.xlsx *.xlsm *.xls"),("All files","*.*")])
+    if not path:
+        return
+    try:
+        preview = preview_machine_import(path)
+    except ValueError as exc:
+        if "Missing required column" not in str(exc):
+            messagebox.showerror(text["error"], str(exc), parent=self.root)
+            return
+        mapping = self._lxc_machine_mapping_dialog_070(path)
+        if mapping is None:
+            return
+        try:
+            preview = preview_machine_import(path, column_mapping=mapping)
+        except Exception as mapping_error:
+            messagebox.showerror(text["error"], str(mapping_error), parent=self.root)
+            return
+    except Exception as exc:
+        messagebox.showerror(text["error"], str(exc), parent=self.root)
+        return
+    win = tk.Toplevel(self.root)
+    win.title(text["preview"])
+    win.transient(self.root)
+    win.geometry("980x560")
+    summary = ttk.Label(win, text=text["summary"].format(file=Path(path).name, valid=preview["valid_count"], errors=len(preview["errors"]), duplicates=len(preview["duplicates_in_file"])))
+    summary.pack(anchor="w", padx=10, pady=8)
+    columns = ("job_id","piece_id","machine","process","width_mm","height_mm","thickness_mm","quantity","status")
+    tree = ttk.Treeview(win, columns=columns, show="headings", height=18)
+    headings = {"job_id":"Job ID","piece_id":"Piece ID","machine":"Machine","process":"Process","width_mm":"Width mm","height_mm":"Height mm","thickness_mm":"Thickness mm","quantity":"Qty","status":"Status"}
+    for column in columns:
+        tree.heading(column, text=headings[column])
+        tree.column(column, width=105, stretch=True)
+    scroll = ttk.Scrollbar(win, orient="vertical", command=tree.yview)
+    tree.configure(yscrollcommand=scroll.set)
+    tree.pack(side="left", fill="both", expand=True, padx=(10,0), pady=8)
+    scroll.pack(side="left", fill="y", pady=8)
+    for record in preview["records"][:200]:
+        tree.insert("", "end", values=[record.get(column, "") for column in columns])
+    if preview["errors"]:
+        details = "; ".join(f"row {e['row']} {e['field']}: {e['error']}" for e in preview["errors"][:8])
+        ttk.Label(win, text=details, foreground="#b42318", wraplength=940).pack(anchor="w", padx=10)
+    buttons = ttk.Frame(win, padding=10)
+    buttons.pack(side="bottom", fill="x")
+    def remap():
+        mapping = self._lxc_machine_mapping_dialog_070(path)
+        if mapping is None:
+            return
+        try:
+            updated = preview_machine_import(path, column_mapping=mapping)
+            preview.clear()
+            preview.update(updated)
+            summary.configure(text=text["summary"].format(file=Path(path).name, valid=preview["valid_count"], errors=len(preview["errors"]), duplicates=len(preview["duplicates_in_file"])))
+            for item in tree.get_children():
+                tree.delete(item)
+            for record in preview["records"][:200]:
+                tree.insert("", "end", values=[record.get(column, "") for column in columns])
+        except Exception as exc:
+            messagebox.showerror(text["error"], str(exc), parent=win)
+    def commit():
+        if preview["errors"]:
+            messagebox.showerror(text["error"], "; ".join(f"row {e['row']} {e['field']}: {e['error']}" for e in preview["errors"][:10]), parent=win)
+            return
+        if not preview["records"]:
+            messagebox.showinfo("LXC", text["empty"], parent=win)
+            return
+        try:
+            if hasattr(self, "_lxc_history_push"):
+                self._lxc_history_push()
+            added = append_machine_import(self.wb, preview)
+            self.current_sheet = "MachineData"
+            self.selected_cell = "A1"
+            self._dirty = True
+            self.render_sheet()
+            if hasattr(self, "_lxc_refresh_sheet_tabs_v048"):
+                self._lxc_refresh_sheet_tabs_v048()
+            self.status.config(text=text["done"].format(count=added))
+            win.destroy()
+            messagebox.showinfo("LXC", text["done"].format(count=added), parent=self.root)
+        except Exception as exc:
+            messagebox.showerror(text["error"], str(exc), parent=win)
+    ttk.Button(buttons, text=text["close"], command=win.destroy).pack(side="right", padx=4)
+    ttk.Button(buttons, text=text["map"], command=remap).pack(side="right", padx=4)
+    ttk.Button(buttons, text=text["import"], command=commit, state="disabled" if preview["errors"] else "normal").pack(side="right", padx=4)
+
+
+SpreadsheetApp._lxc_machine_mapping_dialog_070 = _lxc_machine_mapping_dialog_070
+SpreadsheetApp._lxc_machine_import_dialog_070 = _lxc_machine_import_dialog_070
+_lxc_machine_original_refresh_menus_070 = SpreadsheetApp._refresh_menus
+def _lxc_machine_refresh_menus_070(self, *args, **kwargs):
+    result = _lxc_machine_original_refresh_menus_070(self, *args, **kwargs)
+    if hasattr(self, "file_menu") and not getattr(self, "_lxc_machine_menu_added_070", False):
+        label = {"vi":"Nhập dữ liệu máy…","en":"Import machine data…","zh":"导入设备数据…"}.get(getattr(self, "lang", "vi"), "Import machine data…")
+        self.file_menu.add_separator()
+        self.file_menu.add_command(label=label, command=self._lxc_machine_import_dialog_070)
+        self._lxc_machine_menu_added_070 = True
+    return result
+SpreadsheetApp._refresh_menus = _lxc_machine_refresh_menus_070
+_lxc_machine_original_init_070 = SpreadsheetApp.__init__
+def _lxc_machine_init_070(self, *args, **kwargs):
+    _lxc_machine_original_init_070(self, *args, **kwargs)
+    groups = getattr(self, "_lxc_ribbon_commands_v049", None)
+    if isinstance(groups, dict):
+        data = groups.setdefault("Dữ liệu", [])
+        if not any(item[1] == "Nhập dữ liệu máy" for item in data):
+            data.append(("⇧", "Nhập dữ liệu máy", self._lxc_machine_import_dialog_070))
+        refresh = getattr(self, "_lxc_refresh_ribbon_bar_v049", None)
+        if callable(refresh):
+            refresh()
+SpreadsheetApp.__init__ = _lxc_machine_init_070
+'''
+
+def apply_to_app_source():
+    path = Path("app.py")
+    source = path.read_text(encoding="utf-8")
+    if "# LXC_MACHINE_IMPORT_070" in source:
+        return
+    source = source.replace('"Calc tích hợp trong LXC":"Embed Calc in LXC",',
+        '"Calc tích hợp trong LXC":"Embed Calc in LXC","Nhập dữ liệu máy":"Import machine data",', 1)
+    source = source.replace('"Calc tích hợp trong LXC":"在 LXC 中嵌入 Calc",',
+        '"Calc tích合 trong LXC":"在 LXC 中嵌入 Calc","Nhập dữ liệu máy":"导入设备数据",', 1)
+    marker = '\nif __name__=="__main__":\n    main()'
+    if marker not in source:
+        raise SystemExit("Cannot locate final app entry point for machine-import integration.")
+    source = source.replace(marker, "\n# LXC_MACHINE_IMPORT_070\n" + APP_INTEGRATION + marker, 1)
+    path.write_text(source, encoding="utf-8")
+    print("Machine import UI and service integrated into app.py")
 
 if __name__ == "__main__":
-    install()
+    apply_to_app_source()
