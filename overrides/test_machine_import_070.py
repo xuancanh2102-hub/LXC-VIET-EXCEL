@@ -109,7 +109,7 @@ class MachineImportTests(unittest.TestCase):
     def test_non_finite_measurements_are_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "bad.csv"
-            path.write_text("piece_id,width_mm\\nG-1,nan\\n", encoding="utf-8")
+            path.write_text("piece_id,width_mm\nG-1,nan\n", encoding="utf-8")
             result = preview_machine_import(path)
             self.assertTrue(result["errors"])
 
