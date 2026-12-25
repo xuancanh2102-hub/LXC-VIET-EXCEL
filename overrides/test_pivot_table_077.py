@@ -15,6 +15,7 @@ class PivotTableTests(unittest.TestCase):
         subprocess.run([sys.executable, str(PATCH)], cwd=root, check=True)
         ns = {"__name__": "test_app"}
         exec(compile(app.read_text(encoding="utf-8"), str(app), "exec"), ns)
+        self.ns = ns
         self.cls = ns["SpreadsheetApp"]
         self.o = self.cls()
         self.o.wb = Workbook()
@@ -55,12 +56,12 @@ class PivotTableTests(unittest.TestCase):
             {"Team": "A", "Score": "skip"},
             {"Team": "B", "Score": 5},
         ]
-        aggregate = self.o._lxc_pivot_build_077
-        from app import _lxc_pivot_aggregate_077
-        self.assertEqual(_lxc_pivot_aggregate_077(records, "Team", "Score", "count")[1][0], ["A", 2])
-        self.assertEqual(_lxc_pivot_aggregate_077(records, "Team", "Score", "average")[1][0], ["A", 15.0])
-        self.assertEqual(_lxc_pivot_aggregate_077(records, "Team", "Score", "min")[1][0], ["A", 10.0])
-        self.assertEqual(_lxc_pivot_aggregate_077(records, "Team", "Score", "max")[1][0], ["A", 20.0])
+        aggregate = self.ns["_lxc_pivot_aggregate_077"]
+        # Excel PivotTable Count counts every non-empty value, including text.
+        self.assertEqual(aggregate(records, "Team", "Score", "count")[1][0], ["A", 3])
+        self.assertEqual(aggregate(records, "Team", "Score", "average")[1][0], ["A", 15.0])
+        self.assertEqual(aggregate(records, "Team", "Score", "min")[1][0], ["A", 10.0])
+        self.assertEqual(aggregate(records, "Team", "Score", "max")[1][0], ["A", 20.0])
 
     def test_output_sheet_roundtrip(self):
         result = self.o._lxc_pivot_build_077("A1:C6", "Region", "Revenue", "sum")
