@@ -441,7 +441,7 @@ jobs:
           key: windows-libreoffice-fresh-v1
 
       - name: Download, verify and install pinned LibreOffice MSI
-        if: ${{ vars.LXC_RUN_CALC_INTEROP == 'true' }}
+        if: ${{ vars.LXC_RUN_CALC_INTEROP != 'false' }}
         shell: pwsh
         timeout-minutes: 35
         run: |
@@ -480,7 +480,7 @@ jobs:
           Write-Host "BUNDLED MSI: $msi"
 
       - name: Run Calc interoperability suite against the pinned LibreOffice runtime
-        if: ${{ vars.LXC_RUN_CALC_INTEROP == 'true' }}
+        if: ${{ vars.LXC_RUN_CALC_INTEROP != 'false' }}
         shell: pwsh
         run: |
           python -m unittest tests.test_calc_integration -v
