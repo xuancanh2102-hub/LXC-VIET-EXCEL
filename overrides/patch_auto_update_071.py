@@ -99,7 +99,7 @@ menu_anchor = '        self.help_menu.delete(0,"end")'
 if menu_anchor not in source: menu_anchor = '        self.help_menu.delete(0, "end")'
 if menu_anchor not in source: raise SystemExit("Updater menu anchor missing: help_menu.delete.")
 source = source.replace(menu_anchor, menu_anchor + '\n        self.help_menu.add_command(label="Kiểm tra cập nhật…", command=self.check_for_updates)', 1)
-source, version_count = re.subn(r'(?m)^APP_VERSION\s*=.*$', 'APP_VERSION = "0.5.8"', source, count=1)
+source, version_count = re.subn(r'(?m)^APP_VERSION\s*=.*$', 'APP_VERSION = "0.7.7"', source, count=1)
 if version_count != 1:
     raise SystemExit("Could not set APP_VERSION to 0.5.8.")
 
