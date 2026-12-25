@@ -154,6 +154,11 @@ def _lxc_image_release_059(self,event):
     self._lxc_image_drag_059_state=None
     return "break"
 
+def _lxc_image_canvas_position_077(row,col,cw,rh,x0,y0):
+    # Canvas items use absolute scroll-region coordinates. Never subtract the
+    # viewport scroll offset before create_image; that makes images drift.
+    return x0+int(col)*cw, y0+int(row)*rh
+
 def _lxc_image_draw_059(self):
     result=self._lxc_original_image_draw_059()
     try:
@@ -163,13 +168,15 @@ def _lxc_image_draw_059(self):
         cw,rh,rh0,ch0=self._lxc_grid_metrics_v048()
         zoom=max(.7,min(1.6,getattr(self,"_zoom_percent",100)/100))
         left=cv.canvasx(0); top=cv.canvasy(0); refs=[]
+        right=left+max(1,cv.winfo_width()); bottom=top+max(1,cv.winfo_height())
         imgs=list(self._sheet()._images); selected=getattr(self,"_lxc_selected_image_059",None)
         for i,im in enumerate(imgs):
-            row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
+            row,col=_lxc_image_anchor_059(im)
+            x,y=_lxc_image_canvas_position_077(row,col,cw,rh,rh0,ch0)
             native_w,native_h=_lxc_image_size_059(im)
             render_scale=min(1.0,1600/max(1,native_w),1200/max(1,native_h))
             w=max(1,round(native_w*render_scale*zoom)); h=max(1,round(native_h*render_scale*zoom))
-            if x+w<0 or y+h<0 or x>cv.winfo_width() or y>cv.winfo_height():continue
+            if x+w<left or y+h<top or x>right or y>bottom:continue
             cache=getattr(self,"_lxc_image_photo_cache_072",None)
             if cache is None:
                 cache={}; self._lxc_image_photo_cache_072=cache
