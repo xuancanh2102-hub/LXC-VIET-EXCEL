@@ -486,6 +486,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Compatibility audit inventory failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
+      - name: Package effective consolidated source snapshot
+        shell: pwsh
+        run: |
+          $snapshot = Join-Path $env:RUNNER_TEMP 'LXC-VIET-EXCEL-effective-source'
+          New-Item -ItemType Directory -Force $snapshot | Out-Null
+          $exclude = @('.venv', '__pycache__', 'dist', 'runtime', 'audit', 'build', 'installer')
+          Get-ChildItem -LiteralPath $env:PROJECT_DIR -Force |
+            Where-Object { $_.Name -notin $exclude } |
+            Copy-Item -Destination $snapshot -Recurse -Force
+          $zip = Join-Path $env:RUNNER_TEMP 'LXC-VIET-EXCEL-effective-source.zip'
+          Compress-Archive -Path (Join-Path $snapshot '*') -DestinationPath $zip -CompressionLevel Optimal -Force
+          $hash = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Write-Host "LXC effective source SHA-256: $hash"
+
+      - name: Upload effective consolidated source snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-Effective-Source
+          path: ${{ runner.temp }}/LXC-VIET-EXCEL-effective-source.zip
+          if-no-files-found: error
+          retention-days: 30
+
       - name: Build Windows application
         shell: cmd
         run: build_windows.bat
