@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
+import app
 from patch_machine_import_070 import preview_machine_import, append_machine_import
 
 
@@ -111,6 +112,10 @@ class MachineImportTests(unittest.TestCase):
             path.write_text("piece_id,width_mm\\nG-1,nan\\n", encoding="utf-8")
             result = preview_machine_import(path)
             self.assertTrue(result["errors"])
+
+    def test_application_exposes_machine_import_command(self):
+        self.assertTrue(callable(app.SpreadsheetApp._lxc_machine_import_dialog_070))
+        self.assertTrue(callable(app.SpreadsheetApp._lxc_machine_mapping_dialog_070))
 
 if __name__ == "__main__":
     unittest.main()
