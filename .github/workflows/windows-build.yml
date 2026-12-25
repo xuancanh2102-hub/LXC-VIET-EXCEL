@@ -102,6 +102,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_goal_seek_066.py') (Join-Path $project 'patch_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_pivot_table_077.py') (Join-Path $project 'patch_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_machine_import_070.py') (Join-Path $project 'patch_machine_import_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_conditional_formatting_062.py') (Join-Path $project 'tests/test_conditional_formatting_062.py') -Force
@@ -112,6 +113,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_goal_seek_066.py') (Join-Path $project 'tests/test_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_pivot_table_077.py') (Join-Path $project 'tests/test_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_machine_import_070.py') (Join-Path $project 'tests/test_machine_import_070.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -174,7 +176,9 @@ jobs:
           python patch_workbook_tools_065.py
           python patch_goal_seek_066.py
           python patch_date_time_069.py
-          python patch_pivot_table_077.py
+          python patch_pivot_table_077.py patch_machine_import_070.py
+          python patch_machine_import_070.py
+          if ($LASTEXITCODE -ne 0) { throw 'Machine data import integration failed.' }
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
@@ -210,7 +214,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
           python -m unittest tests.test_formula_extended tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
           if ($LASTEXITCODE -ne 0) { throw 'Formula/Ribbon/AutoFilter tests failed.' }
-          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 -v
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 tests.test_machine_import_070 -v
           if ($LASTEXITCODE -ne 0) { throw 'Data, chart, print and workbook tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
@@ -316,6 +320,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_goal_seek_066.py') (Join-Path $project 'patch_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_pivot_table_077.py') (Join-Path $project 'patch_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_machine_import_070.py') (Join-Path $project 'patch_machine_import_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_conditional_formatting_062.py') (Join-Path $project 'tests/test_conditional_formatting_062.py') -Force
@@ -326,6 +331,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_goal_seek_066.py') (Join-Path $project 'tests/test_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_pivot_table_077.py') (Join-Path $project 'tests/test_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_machine_import_070.py') (Join-Path $project 'tests/test_machine_import_070.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -387,7 +393,9 @@ jobs:
           python patch_workbook_tools_065.py
           python patch_goal_seek_066.py
           python patch_date_time_069.py
-          python patch_pivot_table_077.py
+          python patch_pivot_table_077.py patch_machine_import_070.py
+          python patch_machine_import_070.py
+          if ($LASTEXITCODE -ne 0) { throw 'Machine data import integration failed.' }
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
@@ -422,7 +430,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance regression tests failed.' }
           python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
           python -m unittest tests.test_formula_extended tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
-          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 -v
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 tests.test_machine_import_070 -v
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
