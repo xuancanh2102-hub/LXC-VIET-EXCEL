@@ -96,5 +96,21 @@ class MachineImportTests(unittest.TestCase):
                 preview_machine_import(path, sheet_name="Missing")
 
 
+    def test_existing_machine_sheet_with_incompatible_headers_is_rejected(self):
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "MachineData"
+        ws.append(["Date", "Operator", "Comment"])
+        preview = {"errors": [], "records": [{"piece_id": "G-1", "job_id": "PO-1"}]}
+        with self.assertRaisesRegex(ValueError, "missing required machine-import columns"):
+            append_machine_import(wb, preview)
+
+    def test_non_finite_measurements_are_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "bad.csv"
+            path.write_text("piece_id,width_mm\\nG-1,nan\\n", encoding="utf-8")
+            result = preview_machine_import(path)
+            self.assertTrue(result["errors"])
+
 if __name__ == "__main__":
     unittest.main()
