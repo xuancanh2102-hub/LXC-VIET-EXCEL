@@ -1,6 +1,6 @@
 # LXC VIET EXCEL — Excel Feature Gap Matrix
 
-Audit basis: repository README 0.5.4, current effective patch inventory, UI tests, and the AI-native overhaul plan.
+Audit basis: effective source on `overhaul/ai-native-foundation` at commit `4ffe86d` (build #371), current patch inventory, regression logs, Windows installer smoke test, GUI proof, and the AI-native overhaul plan. Build #371 passed 8/8 regression shards (three rounds each) and Windows packaging/launch/install checks; LibreOffice Calc interoperability was skipped in that run. Build #372 changes the workflow to run Calc interoperability by default and is pending.
 Status vocabulary:
 - **Có**: implemented and represented by current source/tests; does not imply full Excel parity.
 - **Một phần**: limited implementation or incomplete interaction/round-trip guarantees.
@@ -30,7 +30,7 @@ This is an engineering backlog, not a claim that the features below have already
 | Named ranges / Name Manager | Một phần | Workbook- and sheet-scoped create/edit/delete and XLSX persistence exist; still add robust formula resolution, validation against invalid references, UI edge cases and compatibility fixtures. |
 | Data Validation | Một phần | 0.5.7 rule manager plus 0.6.7 adds in-cell list Combobox and entry validation for list/whole/decimal/date/textLength/custom rules. Named ranges, formula edge cases, error-style override UX and broader round-trip fixtures remain. CI pending. |
 | Conditional Formatting | Một phần | 0.6.2 adds cell-value rule manager (equal/not equal/comparison/between), fill/font colors, XLSX rule persistence and temporary visible-cell preview. Formula rules, priority manager UI, color scales/data bars/icon sets remain. CI pending. |
-| PivotTables / PivotCharts | Thiếu | Implement data model + aggregation engine first; then field layout, filters, grouping, sorting, subtotals, refresh, and PivotCharts. |
+| PivotTables / PivotCharts | Một phần | 0.7.7 adds a local aggregation-based PivotTable builder: row grouping, optional column grouping, SUM/COUNT/AVERAGE/MIN/MAX, grand totals, a separate formatted output sheet, freeze panes and AutoFilter; unit and XLSX output-sheet round-trip tests pass in build #371. It is not a native refreshable Excel PivotTable: field drag/drop, grouping/date buckets, interactive filters/sort/subtotals, cache refresh and PivotCharts remain absent. |
 | Power Query / Get & Transform | Thiếu | Add repeatable import/transform steps, type inference, preview, error rows, source provenance, refresh, and cancellation. |
 | Data Model / Power Pivot | Thiếu | Separate analytical model, relationships, measures, and documented compatibility boundary. |
 | Dynamic arrays / spill formulas | Thiếu | Add array evaluation, spill-range ownership, #SPILL! errors, and formula compatibility tests. |
@@ -39,12 +39,12 @@ This is an engineering backlog, not a claim that the features below have already
 | Sheet/workbook protection | Một phần | 0.6.5 adds sheet and workbook-structure protection/unprotection, password verification and XLSX persistence tests. Excel legacy protection hashes are not encryption. CI pending. |
 | Comments / threaded notes | Một phần | 0.6.5 adds cell comment add/remove and XLSX persistence. Threaded collaboration is not available. CI pending. |
 | Hyperlinks / external links | Một phần | 0.6.5 adds safe http/https/mailto hyperlink add/remove and persistence; external workbook link management remains. CI pending. |
-| Images and drawings | Một phần | Image insert/remove exists; add shape drawing, crop/resize/anchor controls and robust round-trip tests. |
+| Images and drawings | Một phần | Image insertion/removal and image drag/cache/throttle patches are present; build #371 image-editing and three-language preflight passed. Still require broader actual UI interaction coverage, crop/resize/anchor fidelity, shapes, and save-close-reopen round-trip fixtures. |
 | Print layout / page breaks / headers / footers | Một phần | 0.5.8 page setup plus 0.6.4 print-area pagination preview and manual row/column breaks. Headers/footers, repeat titles, print scaling fidelity and actual printer/PDF parity remain. CI pending. |
 | Keyboard shortcuts / accessibility | Một phần | Excel-style shortcut coverage, focus order, screen-reader labels, high contrast, and keyboard-only test pass. |
 | Co-authoring / cloud sync / version history | Thiếu | Separate optional collaboration architecture; never silently upload local workbook data. |
 | Add-ins / Office Scripts / VBA execution | Thiếu | Do not execute untrusted code. Any future extension system requires permissions, signing, sandboxing, and audit logs. |
-| AI Ask / Plan / Edit with preview and undo | Một phần | Expand typed operations to formatting, charts, sheets, tables, pivots and data cleaning; preserve explicit user approval, audit, privacy scopes, and rollback. |
+| Machine output import / EditWay integration | Một phần | 0.7.0 adds CSV/XLSX/XLSM/XLS import, Vietnamese/English/Chinese header aliases, explicit mapping, preview, validation, duplicate-safe append and source-row/file traceability; the File menu and Data ribbon expose the import flow. Build #371 regression tests pass. Vendor-specific EditWay export schemas, machine-specific protocol adapters, order-to-cut-layout export, and machine-result reconciliation are not implemented yet. |\n| AI Ask / Plan / Edit with preview and undo | Một phần | Expand typed operations to formatting, charts, sheets, tables, pivots and data cleaning; preserve explicit user approval, audit, privacy scopes, and rollback. |
 
 ## 2. Implementation order
 
@@ -107,4 +107,4 @@ The following patch sets have been added to the canonical build and Windows UI w
 - `patch_data_validation_input_067.py`: in-cell list dropdown and input validation enforcement.
 - `patch_table_manager_068.py`: table style manager, table rename and non-destructive definition deletion.
 
-Do not promote any item above to **Có** until the targeted tests, XLSX round-trip tests, Windows UI proof, and installer workflow pass. Remaining major parity areas include PivotTables, Power Query, Data Model, dynamic arrays, advanced formula coverage, full chart rendering, and collaboration/extensions.
+Do not promote any item above to **Có** until the targeted tests, XLSX round-trip tests, Windows UI proof, and installer workflow pass. Build #371 passed the 8 regression shards and Windows build/launch/install checks, but its optional LibreOffice interoperability tests were skipped. Build #372 is intended to close that gap. Remaining major parity areas include native refreshable PivotTables/PivotCharts, Power Query, Data Model, dynamic arrays, advanced formula coverage, full chart rendering, and collaboration/extensions.
