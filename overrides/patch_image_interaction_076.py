@@ -63,12 +63,10 @@ SpreadsheetApp._lxc_image_canvas_release_076=_lxc_image_canvas_release_076
 SpreadsheetApp._lxc_install_image_canvas_interaction_076=_lxc_install_image_canvas_interaction_076
 SpreadsheetApp._lxc_grid_draw_v048=_lxc_image_draw_076
 '''
-anchor=s.find("if __name__ == '__main__':")
-if anchor < 0:
-    anchor=s.find('if __name__ == "__main__":')
-if anchor < 0:
-    raise SystemExit("Application startup guard missing")
-s=s[:anchor]+runtime+"\n\n"+s[anchor:]
+anchor=re.search(r'''(?m)^if\s+__name__\s*==\s*['"]__main__['"]\s*:''',s)
+if not anchor:
+    raise SystemExit("Application startup guard missing (whitespace-safe search)")
+s=s[:anchor.start()]+runtime+"\n\n"+s[anchor.start():]
 ast.parse(s)
 p.write_text(s,encoding="utf-8")
 print("Image canvas hit-testing and drag fallback installed.")
