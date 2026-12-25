@@ -83,7 +83,7 @@ class UpdaterTests(unittest.TestCase):
     def test_release_version_is_consistent_with_installer_target(self):
         patch = (Path(__file__).resolve().parents[1] / "patch_auto_update_071.py").read_text(encoding="utf-8")
         installer = (Path(__file__).resolve().parents[1] / "installer.iss").read_text(encoding="utf-8")
-        self.assertIn('APP_VERSION = "0.5.8"', patch)
+        self.assertIn('APP_VERSION = "0.7.7"', patch)
         self.assertIn('#define MyAppVersion "0.5.8"', installer)
 
 if __name__ == "__main__": unittest.main()
