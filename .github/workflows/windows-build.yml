@@ -56,6 +56,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_gridline_clarity_076.py') (Join-Path $project 'tests/test_gridline_clarity_076.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_ai_chat_reliability_076.py') (Join-Path $project 'tests/test_ai_chat_reliability_076.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_image_interaction_076.py') (Join-Path $project 'tests/test_image_interaction_076.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_image_editor.py') (Join-Path $project 'tests/test_image_editor.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_canvas_grid.py') (Join-Path $project 'patch_canvas_grid.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
@@ -301,6 +302,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_gridline_clarity_076.py') (Join-Path $project 'tests/test_gridline_clarity_076.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_ai_chat_reliability_076.py') (Join-Path $project 'tests/test_ai_chat_reliability_076.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_image_interaction_076.py') (Join-Path $project 'tests/test_image_interaction_076.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_image_editor.py') (Join-Path $project 'tests/test_image_editor.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_canvas_grid.py') (Join-Path $project 'patch_canvas_grid.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/compatibility_audit.py') (Join-Path $project 'compatibility_audit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_engine.py') (Join-Path $project 'patch_formula_engine.py') -Force
