@@ -101,7 +101,7 @@ if menu_anchor not in source: raise SystemExit("Updater menu anchor missing: hel
 source = source.replace(menu_anchor, menu_anchor + '\n        self.help_menu.add_command(label="Kiểm tra cập nhật…", command=self.check_for_updates)', 1)
 source, version_count = re.subn(r'(?m)^APP_VERSION\s*=.*$', 'APP_VERSION = "0.7.7"', source, count=1)
 if version_count != 1:
-    raise SystemExit("Could not set APP_VERSION to 0.5.8.")
+    raise SystemExit("Could not set APP_VERSION to 0.7.7.")
 
 startup_runtime = r"""
 # LXC updater: check stable releases quietly after the main window settles.
@@ -119,4 +119,4 @@ if main_guard and "LXC updater: check stable releases quietly" not in source:
     source = source[:main_guard.start()] + startup_runtime + "\n" + source[main_guard.start():]
 
 path.write_text(source, encoding="utf-8")
-print("LXC in-app updater integrated: Help menu, background check/download, SHA-256 verification; APP_VERSION 0.5.8.")
+print("LXC in-app updater integrated: Help menu, background check/download, SHA-256 verification; APP_VERSION 0.7.7.")
