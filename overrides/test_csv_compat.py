@@ -1,4 +1,5 @@
 import unittest
+import unicodedata
 import app
 
 
@@ -31,7 +32,8 @@ class CsvCompatibilityTests(unittest.TestCase):
         self.assertEqual(rows[1], ["Glass", "first line; second line\ncontinued"])
 
     def test_cp1258_vietnamese_legacy_export(self):
-        raw = "Tên;Ghi chú\nKính;Hàng mẫu\n".encode("cp1258")
+        text = unicodedata.normalize("NFD", "Tên;Ghi chú\nKính;Hàng mẫu\n")
+        raw = text.encode("cp1258")
         rows, _, delimiter = app._lxc_csv_parse(raw)
         self.assertEqual(delimiter, ";")
         self.assertEqual(rows[1][0], "Kính")
