@@ -29,8 +29,8 @@ old = '''                payload = {
                                          if x.get("type") == "text")
                     answer = "\\n".join(parts) or "AI không trả về nội dung văn bản."
 '''
-new = '''                # Stable Gemini generateContent REST contract for ordinary API keys.
-                model = os.environ.get("LXC_GEMINI_MODEL", "gemini-2.5-flash").strip()
+new = '''                # Stable Gemini generateContent REST contract; default to the current Flash-Lite model for new projects.
+                model = os.environ.get("LXC_GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
                 endpoint = ("https://generativelanguage.googleapis.com/v1beta/models/"
                             + model + ":generateContent")
                 payload = {
