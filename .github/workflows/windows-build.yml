@@ -1,5 +1,5 @@
 name: Build LXC VIET EXCEL for Windows x64
-# LXC 0.4.5: activate the standalone canvas grid before app startup; offline Windows x64 build.
+# LXC 0.7.7 release-candidate build: feature patches through PivotTable; offline Windows x64 build.
 # Rebuild after toolbar patch correction; require tests before packaging.
 
 on:
@@ -722,7 +722,7 @@ jobs:
       - name: Upload source and compatibility audit
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-0.5.5-Source-Audit
+          name: LXC-VIET-EXCEL-0.7.7-Source-Audit
           path: |
             ${{ env.PROJECT_DIR }}/audit/**
             ${{ env.PROJECT_DIR }}/compatibility_audit.py
@@ -742,7 +742,7 @@ jobs:
       - name: Upload Windows installer artifact
         uses: actions/upload-artifact@v4
         with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.5
+          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.7.7
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
