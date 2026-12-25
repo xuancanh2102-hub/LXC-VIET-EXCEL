@@ -6,10 +6,6 @@ p=Path("app.py")
 s=p.read_text(encoding="utf-8")
 if "LXC_IMAGE_INTERACTION_076" in s:
     raise SystemExit("Image interaction patch already applied")
-
-# Canvas-level hit testing provides a second, deterministic selection path.
-# It covers cases where another canvas binding consumes the click before the
-# image-item tag binding receives it.
 runtime = r'''
 # LXC_IMAGE_INTERACTION_076
 def _lxc_image_canvas_press_076(self, event):
@@ -30,7 +26,6 @@ def _lxc_image_canvas_press_076(self, event):
             if left <= x <= right and top <= y <= bottom:
                 self._lxc_selected_image_059=index
                 self._lxc_image_press_059(self,event,index,"move")
-                # Repaint after setting selection; preserve the crisp grid layer.
                 self._lxc_grid_draw_v048()
                 return "break"
     except Exception as exc:
@@ -68,10 +63,12 @@ SpreadsheetApp._lxc_image_canvas_release_076=_lxc_image_canvas_release_076
 SpreadsheetApp._lxc_install_image_canvas_interaction_076=_lxc_install_image_canvas_interaction_076
 SpreadsheetApp._lxc_grid_draw_v048=_lxc_image_draw_076
 '''
-anchor=re.search(r"(?m)^if\\s+__name__\\s*==\\s*['\\\"]__main__['\\\"]\\s*:",s)
-if not anchor:
+anchor=s.find("if __name__ == '__main__':")
+if anchor < 0:
+    anchor=s.find('if __name__ == "__main__":')
+if anchor < 0:
     raise SystemExit("Application startup guard missing")
-s=s[:anchor.start()]+runtime+"\\n\\n"+s[anchor.start():]
+s=s[:anchor]+runtime+"\n\n"+s[anchor:]
 ast.parse(s)
 p.write_text(s,encoding="utf-8")
-print("Image hit-testing and canvas drag fallback installed.")
+print("Image canvas hit-testing and drag fallback installed.")
