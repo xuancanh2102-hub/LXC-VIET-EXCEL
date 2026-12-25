@@ -21,8 +21,8 @@ block = r'''
                 return_values = list(flatten([args[2]])) if name == "XLOOKUP" else None
                 if return_values is not None and len(return_values) != len(lookup_values):
                     raise ValueError("XLOOKUP array dimensions")
-                match_mode = int(numeric(args[3])) if name == "XLOOKUP" and len(args) >= 4 else (int(numeric(args[2])) if name == "XMATCH" and len(args) >= 3 else 0)
-                search_mode = int(numeric(args[4])) if name == "XLOOKUP" and len(args) >= 5 else (int(numeric(args[3])) if name == "XMATCH" and len(args) >= 4 else 1)
+                match_mode = int(numeric(args[4])) if name == "XLOOKUP" and len(args) >= 5 else (int(numeric(args[2])) if name == "XMATCH" and len(args) >= 3 else 0)
+                search_mode = int(numeric(args[5])) if name == "XLOOKUP" and len(args) >= 6 else (int(numeric(args[3])) if name == "XMATCH" and len(args) >= 4 else 1)
                 if match_mode not in (-1, 0, 1, 2) or search_mode not in (-2, -1, 1, 2):
                     raise ValueError(name + " mode")
                 if search_mode in (2, -2):
