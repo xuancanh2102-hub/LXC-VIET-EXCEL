@@ -168,32 +168,35 @@ methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=Fals
                     + json.dumps(context, ensure_ascii=False, default=str)
                     + "\n\nUser request:\n" + prompt
                 )
+                model = os.environ.get("LXC_GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+                endpoint = ("https://generativelanguage.googleapis.com/v1beta/models/"
+                            + model + ":generateContent")
                 payload = {
-                    "model": "gemini-3.5-flash-lite",
-                    "input": system + "\n\n" + user_text,
-                    "store": False,
+                    "contents": [{"role": "user", "parts": [
+                        {"text": system + "\\n\\n" + user_text}
+                    ]}],
+                    "generationConfig": {"temperature": 0.2},
                 }
                 data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
                 req = urllib.request.Request(
-                    "https://generativelanguage.googleapis.com/v1beta/interactions",
+                    endpoint,
                     data=data,
                     headers={"x-goog-api-key": request_api_key,
                              "Content-Type": "application/json"},
                     method="POST"
                 )
-                with urllib.request.urlopen(req, timeout=60) as response:
+                with urllib.request.urlopen(req, timeout=90) as response:
                     result = json.loads(response.read().decode("utf-8"))
-                answer = result.get("output_text")
+                parts = []
+                for candidate in result.get("candidates", []):
+                    for part in candidate.get("content", {}).get("parts", []):
+                        if isinstance(part.get("text"), str):
+                            parts.append(part["text"])
+                answer = "\\n".join(parts).strip()
                 if not answer:
-                    parts = []
-                    for step in result.get("steps", []):
-                        if step.get("type") == "model_output":
-                            parts.extend(
-                                item.get("text", "")
-                                for item in step.get("content", [])
-                                if item.get("type") == "text"
-                            )
-                    answer = "\n".join(parts)
+                    reason = result.get("promptFeedback", {}).get("blockReason")
+                    answer = ("Yêu cầu bị bộ lọc AI chặn: " + str(reason)
+                              if reason else "AI không trả về nội dung văn bản.")
                 self.root.after(
                     0,
                     lambda a=answer: self._ai_plan_result(
@@ -326,30 +329,21 @@ once(
     "disable plan button during normal AI request",
 )
 
-once(
-    "    def _ai_result(self, answer, error):\n"
-    "        if not self.root.winfo_exists():\n"
-    "            return\n"
-    "        if error:\n"
-    "            self._ai_append(\"LXC AI\", error)\n"
-    "        else:\n"
-    "            self._ai_append(\"LXC AI\", answer)\n"
-    "        if self._ai_send_button:\n"
-    "            self._ai_send_button.configure(state=\"normal\")",
-    "    def _ai_result(self, answer, error):\n"
-    "        if not self.root.winfo_exists():\n"
-    "            return\n"
-    "        if error:\n"
-    "            self._ai_append(\"LXC AI\", error)\n"
-    "        else:\n"
-    "            self._ai_append(\"LXC AI\", answer)\n"
-    "        if self._ai_send_button:\n"
-    "            self._ai_send_button.configure(state=\"normal\")\n"
-    "        plan_button = getattr(self, \"_ai_plan_button\", None)\n"
-    "        if plan_button is not None:\n"
-    "            plan_button.configure(state=\"disabled\" if getattr(self, \"_ai_mode\", \"spreadsheet\") == \"cad\" else \"normal\")",
-    "restore plan button after normal AI response",
+result_start = s.find("    def _ai_result(")
+if result_start < 0:
+    raise SystemExit("AI result method anchor missing")
+result_tail = s[result_start:]
+result_anchor = '        if self._ai_send_button:\\n            self._ai_send_button.configure(state="normal")'
+if result_anchor not in result_tail:
+    raise SystemExit("AI result button reset anchor missing")
+result_tail = result_tail.replace(
+    result_anchor,
+    result_anchor + '\\n        plan_button = getattr(self, "_ai_plan_button", None)\\n'
+    '        if plan_button is not None:\\n'
+    '            plan_button.configure(state="disabled" if getattr(self, "_ai_mode", "spreadsheet") == "cad" else "normal")',
+    1
 )
+s = s[:result_start] + result_tail
 
 p.write_text(s, encoding="utf-8")
 print("LXC AI action-plan patch applied")
