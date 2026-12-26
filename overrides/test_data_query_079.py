@@ -1,0 +1,113 @@
+import pathlib, subprocess, sys, tempfile, unittest
+from types import SimpleNamespace
+from unittest.mock import Mock
+from openpyxl import Workbook, load_workbook
+
+HERE = pathlib.Path(__file__).resolve().parent
+PATCH = HERE / "patch_data_query_079.py" if (HERE / "patch_data_query_079.py").exists() else HERE.parent / "patch_data_query_079.py"
+
+class LXCQueryTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        root = pathlib.Path(self.tmp.name)
+        app = root / "app.py"
+        app.write_text("class SpreadsheetApp:\n    def __init__(self): pass\nif __name__ == '__main__': pass\n", encoding="utf-8")
+        subprocess.run([sys.executable, str(PATCH)], cwd=root, check=True, capture_output=True, text=True)
+        ns = {"__name__": "test_app"}
+        exec(compile(app.read_text(encoding="utf-8"), str(app), "exec"), ns)
+        self.ns = ns
+        self.cls = ns["SpreadsheetApp"]
+        self.o = self.cls()
+        self.o.wb = Workbook()
+        self.o.current_sheet = "Sheet"
+        self.o._sheet = lambda: self.o.wb[self.o.current_sheet]
+        self.o._dirty = False
+        self.o.status = SimpleNamespace(config=Mock())
+        ws = self.o._sheet()
+        for row in [
+            ["Region", "Product", "Revenue", "Status"],
+            ["North", "A", 100, "Open"],
+            ["South", "A", 50, "Closed"],
+            ["North", "B", 25, "Open"],
+            ["South", "B", 75, "Open"],
+            ["North", "A", 100, "Open"],
+        ]:
+            ws.append(row)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def transform(self, spec):
+        return self.ns["_lxc_query_transform_079"](
+            ["Region", "Product", "Revenue", "Status"],
+            [["North", "A", 100, "Open"], ["South", "A", 50, "Closed"],
+             ["North", "B", 25, "Open"], ["South", "B", 75, "Open"],
+             ["North", "A", 100, "Open"]], spec)
+
+    def test_numeric_filter_and_output_stats(self):
+        headers, rows, stats = self.transform({"filter": {"field": "Revenue", "op": "greater_equal", "value": "75"}})
+        self.assertEqual(len(rows), 3)
+        self.assertEqual(stats["filtered_rows"], 2)
+
+    def test_text_contains_is_case_insensitive(self):
+        _, rows, _ = self.transform({"filter": {"field": "Status", "op": "contains", "value": "pen"}})
+        self.assertEqual(len(rows), 4)
+
+    def test_select_columns(self):
+        headers, rows, _ = self.transform({"select_columns": "Product, Revenue"})
+        self.assertEqual(headers, ["Product", "Revenue"])
+        self.assertEqual(rows[0], ["A", 100])
+
+    def test_deduplicate_keeps_first_occurrence(self):
+        _, rows, stats = self.transform({"dedupe": "Region, Product"})
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(stats["filtered_rows"], 1)
+
+    def test_sort_numeric_descending(self):
+        _, rows, _ = self.transform({"sort_field": "Revenue", "sort_order": "desc"})
+        self.assertEqual([r[2] for r in rows], [100, 100, 75, 50, 25])
+
+    def test_group_sum_and_count(self):
+        headers, rows, _ = self.transform({"group_by": "Region", "value_field": "Revenue", "aggregation": "sum"})
+        self.assertEqual(headers, ["Region", "Sum of Revenue"])
+        self.assertEqual(rows, [["North", 225.0], ["South", 125.0]])
+        _, counts, _ = self.transform({"group_by": "Region", "value_field": "Product", "aggregation": "count"})
+        self.assertEqual(counts, [["North", 3], ["South", 2]])
+
+    def test_group_average_min_max(self):
+        _, avg, _ = self.transform({"group_by": "Region", "value_field": "Revenue", "aggregation": "average"})
+        self.assertEqual(avg[0][1], 75.0)
+        _, mins, _ = self.transform({"group_by": "Region", "value_field": "Revenue", "aggregation": "min"})
+        self.assertEqual(mins[0][1], 25.0)
+        _, maxs, _ = self.transform({"group_by": "Region", "value_field": "Revenue", "aggregation": "max"})
+        self.assertEqual(maxs[0][1], 100.0)
+
+    def test_rejects_duplicate_headers_and_unknown_fields(self):
+        transform = self.ns["_lxc_query_transform_079"]
+        with self.assertRaises(ValueError):
+            transform(["A", "A"], [[1, 2]], {})
+        with self.assertRaises(ValueError):
+            self.transform({"sort_field": "Missing"})
+
+    def test_run_saves_query_and_refreshes_without_touching_source(self):
+        result = self.o._lxc_query_run_079("A1:D6", {"filter": {"field": "Status", "op": "equals", "value": "Open"},
+                                                      "select_columns": "Region, Revenue"}, "OpenOrders")
+        self.assertEqual(result["stats"]["output_rows"], 4)
+        self.assertIn("_LXC_QUERY_DEFS", self.o.wb.sheetnames)
+        self.assertEqual(self.o.wb["_LXC_QUERY_DEFS"].sheet_state, "hidden")
+        self.o.wb["Sheet"]["C2"] = 200
+        refreshed = self.o._lxc_query_refresh_079("OpenOrders")
+        self.assertEqual(refreshed["rows"][0], ["North", 200])
+        self.assertEqual(self.o.wb["Sheet"]["C2"].value, 200)
+        self.assertTrue(self.o._dirty)
+
+    def test_output_roundtrip(self):
+        result = self.o._lxc_query_run_079("A1:D6", {"select_columns": "Region, Product"}, "Extract")
+        path = pathlib.Path(self.tmp.name) / "query.xlsx"
+        self.o.wb.save(path)
+        loaded = load_workbook(path)
+        self.assertEqual(loaded[result["sheet"]]["A1"].value, "Region")
+        self.assertEqual(loaded["_LXC_QUERY_DEFS"].sheet_state, "hidden")
+
+if __name__ == "__main__":
+    unittest.main()
