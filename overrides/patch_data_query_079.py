@@ -213,6 +213,17 @@ def _lxc_query_run_079(self, source_range, spec, output_sheet=None, source_sheet
                 registry.delete_rows(row, 1)
                 break
         registry.append([name, source_name, ref, json.dumps(spec or {}, ensure_ascii=False)])
+    # Switch the visible workspace to the generated result so users immediately see it.
+    try:
+        self.wb.active = self.wb.sheetnames.index(name)
+        self.current_sheet = name
+        self.selected_cell = "A1"
+        if hasattr(self, "_lxc_grid_render_sheet_v048"):
+            self._lxc_grid_render_sheet_v048()
+        if hasattr(self, "_lxc_refresh_sheet_tabs_v048"):
+            self._lxc_refresh_sheet_tabs_v048()
+    except Exception:
+        pass
     self._dirty = True
     try:
         self.status.config(text=f"LXC Query: {stats['input_rows']} dòng nguồn → {stats['output_rows']} dòng kết quả.")
