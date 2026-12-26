@@ -52,7 +52,7 @@ jobs:
             "patch_ai_actions.py","patch_canvas_grid.py","patch_gridline_clarity_076.py",
             "test_gridline_clarity_076.py","compatibility_audit.py",
             "patch_formula_engine.py","patch_formula_extended.py","patch_formula_modern_078.py",
-            "test_formula_modern_078.py","test_file_compatibility.py","test_stress_compatibility.py",
+            "test_formula_modern_078.py","test_formula_extended.py","test_file_compatibility.py","test_stress_compatibility.py",
             "test_stress_thousands.py","test_stress_10000.py","test_grid_selection_ui.py",
             "test_formatting_toolbar_ui.py","test_workspace_ui.py","test_autofit_ui.py",
             "patch_experience.py","patch_ribbon_plus.py","patch_autofit.py","patch_toolbar_audit.py",
@@ -120,7 +120,7 @@ jobs:
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 tests.test_auto_update_071 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 tests.test_image_interaction_076 tests.test_ai_chat_reliability_076 tests.test_ai_conversation_077 tests.test_gridline_clarity_076 tests.test_formula_modern_078 tests.test_data_query_079 tests.test_data_query_combine_ui_080 tests.test_pivot_table_077 tests.test_data_model_081 tests.test_pivot_chart_082 -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 tests.test_auto_update_071 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 tests.test_image_interaction_076 tests.test_ai_chat_reliability_076 tests.test_ai_conversation_077 tests.test_gridline_clarity_076 tests.test_formula_modern_078 tests.test_formula_extended tests.test_data_query_079 tests.test_data_query_combine_ui_080 tests.test_pivot_table_077 tests.test_data_model_081 tests.test_pivot_chart_082 -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
