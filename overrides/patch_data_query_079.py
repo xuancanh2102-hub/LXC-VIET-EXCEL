@@ -342,7 +342,10 @@ def _lxc_query_combine_data_079(lh, lr, rh, rr, operation="append", keys=None, j
     if operation!="merge": raise ValueError("Chỉ hỗ trợ append hoặc merge.")
     if isinstance(keys,str): keys=[x.strip() for x in keys.split(",") if x.strip()]
     keys=list(keys or [])
-    if not keys or any(k not in lh or k not in rh for k in keys): raise ValueError("Cột khóa phải tồn tại ở cả hai bảng.")
+    if not keys or any(str(k).casefold() not in {h.casefold() for h in lh} or str(k).casefold() not in {h.casefold() for h in rh} for k in keys): raise ValueError("Cột khóa phải tồn tại ở cả hai bảng.")
+    left_key_names = {h.casefold(): h for h in lh}
+    right_key_names = {h.casefold(): h for h in rh}
+    key_pairs = [(left_key_names[str(k).casefold()], right_key_names[str(k).casefold()]) for k in keys]
     if join_kind not in ("inner","left","right","full"): raise ValueError("Kiểu nối không hợp lệ.")
     extras=[h for h in rh if h not in keys]; names=[]; used=set(lh)
     for h in extras:
@@ -350,17 +353,18 @@ def _lxc_query_combine_data_079(lh, lr, rh, rr, operation="append", keys=None, j
         while n in used: n=h+" (Bảng 2 "+str(i)+")"; i+=1
         names.append((h,n)); used.add(n)
     headers=lh+[n for _,n in names]
-    def key(row,heads):
-        values=tuple(row[heads.index(k)] if heads.index(k)<len(row) else None for k in keys)
-        if any(v is None or str(v).strip()=="" for v in values): return None
+    def key(row,heads,side):
+        selected=[pair[0] if side=="left" else pair[1] for pair in key_pairs]
+        values=tuple(row[heads.index(k)] if heads.index(k)<len(row) else None for k in selected)
+        if any(v is None or str(v).strip()==" for v in values): return None
         return tuple(str(v).strip().casefold() for v in values)
     index={}
     for i,row in enumerate(rr):
-        k=key(row,rh)
+        k=key(row,rh,"right")
         if k is not None: index.setdefault(k,[]).append((i,row))
     matched=set(); out=[]
     for row in lr:
-        k=key(row,lh); found=index.get(k,[]) if k is not None else []
+        k=key(row,lh,"left"); found=index.get(k,[]) if k is not None else []
         if found:
             for i,right in found:
                 matched.add(i); out.append(list(row)+[right[rh.index(src)] if rh.index(src)<len(right) else None for src,_ in names])
@@ -368,7 +372,7 @@ def _lxc_query_combine_data_079(lh, lr, rh, rr, operation="append", keys=None, j
     if join_kind in ("right","full"):
         for i,row in enumerate(rr):
             if i not in matched:
-                d=dict(zip(rh,row)); out.append([d.get(h) if h in keys else None for h in lh]+[d.get(src) for src,_ in names])
+                d=dict(zip(rh,row)); key_right_to_left={right:left for left,right in key_pairs}; out.append([d.get(key_right_to_left[h]) if h in key_right_to_left else None for h in lh]+[d.get(src) for src,_ in names])
     return headers,out,{"operation":"merge","join_kind":join_kind,"output_rows":len(out)}
 
 
