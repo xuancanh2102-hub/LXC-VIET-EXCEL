@@ -64,7 +64,7 @@ jobs:
             "test_image_localization_072.py","test_image_drag_cache_074.py",
             "test_image_drag_throttle_075.py","test_image_interaction_076.py","lxc_updater.py","patch_auto_update_071.py","test_auto_update_071.py","test_ai_privacy.py","test_ai_actions.py",
             "patch_name_manager.py","test_name_manager.py",
-            "patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_pivot_table_077.py","patch_data_model_081.py","patch_pivot_chart_082.py","test_pivot_chart_082.py","test_data_query_079.py","test_data_query_combine_ui_080.py","test_data_model_081.py",
+            "patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_pivot_table_077.py","patch_data_model_081.py","patch_pivot_chart_082.py","test_pivot_chart_082.py","test_data_query_079.py","test_data_query_combine_ui_080.py","test_pivot_table_077.py","test_data_model_081.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","test_conditional_formatting_062.py","patch_chart_editor_063.py","test_chart_editor_063.py","patch_print_preview_064.py","test_print_preview_064.py","patch_workbook_tools_065.py","test_workbook_tools_065.py","patch_goal_seek_066.py","test_goal_seek_066.py","patch_data_validation_input_067.py","test_data_validation_input_067.py","patch_table_manager_068.py","test_table_manager_068.py","test_data_validation.py",
