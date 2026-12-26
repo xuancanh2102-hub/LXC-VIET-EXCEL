@@ -132,9 +132,11 @@ jobs:
             "patch_pivot_table_077.py",
             "patch_data_query_079.py",
             "patch_data_query_combine_ui_080.py",
+            "patch_data_model_081.py",
             "test_data_query_079.py",
             "test_data_query_combine_ui_080.py",
-            "lxc_updater.py",
+            "test_data_model_081.py",
+            "lxc_updater.py"
             "patch_auto_update_071.py",
             "test_auto_update_071.py",
             "patch_machine_import_070.py",
@@ -215,6 +217,7 @@ jobs:
             "patch_pivot_table_077.py",
             "patch_data_query_079.py",
             "patch_data_query_combine_ui_080.py",
+            "patch_data_model_081.py",
             "patch_machine_import_070.py",
             "patch_auto_update_071.py",
             "patch_tests.py"
@@ -240,9 +243,9 @@ jobs:
           }
           Write-Host "Version metadata verified: $appVersion"
 
-          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_ai_chat_reliability_076.py tests/test_ai_conversation_077.py tests/test_gridline_clarity_076.py tests/test_formula_modern_078.py tests/test_image_drag_cache_074.py tests/test_image_drag_throttle_075.py tests/test_image_interaction_076.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_canvas_cell_formatting.py tests/test_font_family_size_073.py tests/test_image_editor.py tests/test_image_localization_072.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_pivot_table_077.py tests/test_data_query_079.py tests/test_data_query_combine_ui_080.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_ai_chat_reliability_076.py tests/test_ai_conversation_077.py tests/test_gridline_clarity_076.py tests/test_formula_modern_078.py tests/test_image_drag_cache_074.py tests/test_image_drag_throttle_075.py tests/test_image_interaction_076.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_canvas_cell_formatting.py tests/test_font_family_size_073.py tests/test_image_editor.py tests/test_image_localization_072.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_pivot_table_077.py tests/test_data_query_079.py tests/test_data_query_combine_ui_080.py tests/test_data_model_081.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
-          python -m unittest tests.test_pivot_table_077 tests.test_data_query_079 tests.test_data_query_combine_ui_080 -v
+          python -m unittest tests.test_pivot_table_077 tests.test_data_query_079 tests.test_data_query_combine_ui_080 tests.test_data_model_081 -v
           if ($LASTEXITCODE -ne 0) { throw "PivotTable regression tests failed." }
           python -m unittest tests.test_canvas_cell_formatting tests.test_font_family_size_073 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 tests.test_image_interaction_076 tests.test_ai_chat_reliability_076 tests.test_ai_conversation_077 tests.test_gridline_clarity_076 tests.test_formula_modern_078 -v
           if ($LASTEXITCODE -ne 0) { throw "Image/localization regression tests failed." }
