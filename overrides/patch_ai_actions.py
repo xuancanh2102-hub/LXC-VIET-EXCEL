@@ -173,7 +173,7 @@ methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=Fals
                             + model + ":generateContent")
                 payload = {
                     "contents": [{"role": "user", "parts": [
-                        {"text": system + "\\n\\n" + user_text}
+                        {"text": system + "\n\n" + user_text}
                     ]}],
                     "generationConfig": {"temperature": 0.2},
                 }
@@ -192,7 +192,7 @@ methods = r'''    def _ai_confirm_plan(self, summary, preview, has_formulas=Fals
                     for part in candidate.get("content", {}).get("parts", []):
                         if isinstance(part.get("text"), str):
                             parts.append(part["text"])
-                answer = "\\n".join(parts).strip()
+                answer = "\n".join(parts).strip()
                 if not answer:
                     reason = result.get("promptFeedback", {}).get("blockReason")
                     answer = ("Yêu cầu bị bộ lọc AI chặn: " + str(reason)
@@ -333,13 +333,13 @@ result_start = s.find("    def _ai_result(")
 if result_start < 0:
     raise SystemExit("AI result method anchor missing")
 result_tail = s[result_start:]
-result_anchor = '        if self._ai_send_button:\\n            self._ai_send_button.configure(state="normal")'
+result_anchor = '        if self._ai_send_button:\n            self._ai_send_button.configure(state="normal")'
 if result_anchor not in result_tail:
     raise SystemExit("AI result button reset anchor missing")
 result_tail = result_tail.replace(
     result_anchor,
-    result_anchor + '\\n        plan_button = getattr(self, "_ai_plan_button", None)\\n'
-    '        if plan_button is not None:\\n'
+    result_anchor + '\n        plan_button = getattr(self, "_ai_plan_button", None)\n'
+    '        if plan_button is not None:\n'
     '            plan_button.configure(state="disabled" if getattr(self, "_ai_mode", "spreadsheet") == "cad" else "normal")',
     1
 )
