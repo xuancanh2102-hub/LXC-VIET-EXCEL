@@ -362,6 +362,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_goal_seek_066.py') (Join-Path $project 'patch_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_pivot_table_077.py') (Join-Path $project 'patch_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_query_079.py') (Join-Path $project 'patch_data_query_079.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_machine_import_070.py') (Join-Path $project 'patch_machine_import_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
@@ -373,6 +374,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_goal_seek_066.py') (Join-Path $project 'tests/test_goal_seek_066.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_pivot_table_077.py') (Join-Path $project 'tests/test_pivot_table_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_query_079.py') (Join-Path $project 'tests/test_data_query_079.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_machine_import_070.py') (Join-Path $project 'tests/test_machine_import_070.py') -Force
           Push-Location $project
           python patch_ui.py
@@ -445,12 +447,14 @@ jobs:
           python patch_goal_seek_066.py
           python patch_date_time_069.py
           python patch_pivot_table_077.py
+          python patch_data_query_079.py
+          if ($LASTEXITCODE -ne 0) { throw 'LXC Query Studio patch failed.' }
           python patch_machine_import_070.py
           if ($LASTEXITCODE -ne 0) { throw 'Machine data import integration failed.' }
           if ($LASTEXITCODE -ne 0) { throw 'In-app updater patch failed.' }
           python patch_tests.py
           if ($LASTEXITCODE -ne 0) { throw 'Test patch failed.' }
-          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_autofit.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_image_drag_cache_074.py patch_tests.py compatibility_audit.py patch_data_validation.py patch_data_validation_input_067.py patch_conditional_formatting_062.py patch_chart_editor_063.py patch_print_preview_064.py patch_table_manager_068.py patch_workbook_tools_065.py patch_goal_seek_066.py patch_date_time_069.py patch_pivot_table_077.py patch_machine_import_070.py patch_formula_extended.py patch_formula_modern_078.py patch_ribbon_actions_060.py patch_autofilter_ui_061.py
+          python -m py_compile app.py patch_ui.py patch_gridlines.py patch_professional_ui.py patch_data.py patch_csv_compat.py patch_ai.py patch_canvas_grid.py patch_formula_engine.py patch_experience.py patch_ribbon_plus.py patch_toolbar_audit.py patch_visual_refresh.py patch_collapsible_workspace.py patch_grid_interaction.py patch_autofit.py patch_ribbon_tools.py patch_image_objects.py patch_image_editor.py patch_image_localization_072.py patch_image_drag_cache_074.py patch_tests.py compatibility_audit.py patch_data_validation.py patch_data_validation_input_067.py patch_conditional_formatting_062.py patch_chart_editor_063.py patch_print_preview_064.py patch_table_manager_068.py patch_workbook_tools_065.py patch_goal_seek_066.py patch_date_time_069.py patch_pivot_table_077.py patch_data_query_079.py patch_machine_import_070.py patch_formula_extended.py patch_formula_modern_078.py patch_ribbon_actions_060.py patch_autofilter_ui_061.py
           if ($LASTEXITCODE -ne 0) { throw 'Python syntax validation failed.' }
           Pop-Location
           "PROJECT_DIR=$project" | Out-File -FilePath $env:GITHUB_ENV -Append
@@ -481,7 +485,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance regression tests failed.' }
           python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
           python -m unittest tests.test_formula_extended tests.test_formula_modern_078 tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
-          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 tests.test_machine_import_070 -v
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 tests.test_pivot_table_077 tests.test_data_query_079 tests.test_machine_import_070 -v
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
