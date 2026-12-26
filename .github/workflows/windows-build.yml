@@ -117,8 +117,6 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_data_query_079.py') (Join-Path $project 'patch_data_query_079.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_data_query_combine_ui_080.py') (Join-Path $project 'patch_data_query_combine_ui_080.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_data_model_081.py') (Join-Path $project 'patch_data_model_081.py') -Force
-          Copy-Item (Join-Path $PWD 'overrides/patch_data_query_combine_ui_080.py') (Join-Path $project 'patch_data_query_combine_ui_080.py') -Force
-          Copy-Item (Join-Path $PWD 'overrides/patch_data_model_081.py') (Join-Path $project 'patch_data_model_081.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_machine_import_070.py') (Join-Path $project 'patch_machine_import_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_name_manager.py') (Join-Path $project 'patch_name_manager.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
@@ -132,8 +130,6 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_pivot_table_077.py') (Join-Path $project 'tests/test_pivot_table_077.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_query_079.py') (Join-Path $project 'tests/test_data_query_079.py') -Force
-          Copy-Item (Join-Path $PWD 'overrides/test_data_query_combine_ui_080.py') (Join-Path $project 'tests/test_data_query_combine_ui_080.py') -Force
-          Copy-Item (Join-Path $PWD 'overrides/test_data_model_081.py') (Join-Path $project 'tests/test_data_model_081.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_query_combine_ui_080.py') (Join-Path $project 'tests/test_data_query_combine_ui_080.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_model_081.py') (Join-Path $project 'tests/test_data_model_081.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_machine_import_070.py') (Join-Path $project 'tests/test_machine_import_070.py') -Force
@@ -375,6 +371,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_date_time_069.py') (Join-Path $project 'patch_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_pivot_table_077.py') (Join-Path $project 'patch_pivot_table_077.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_data_query_079.py') (Join-Path $project 'patch_data_query_079.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_query_combine_ui_080.py') (Join-Path $project 'patch_data_query_combine_ui_080.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_data_model_081.py') (Join-Path $project 'patch_data_model_081.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_machine_import_070.py') (Join-Path $project 'patch_machine_import_070.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation.py') (Join-Path $project 'tests/test_data_validation.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_validation_input_067.py') (Join-Path $project 'tests/test_data_validation_input_067.py') -Force
@@ -387,6 +385,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_date_time_069.py') (Join-Path $project 'tests/test_date_time_069.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_pivot_table_077.py') (Join-Path $project 'tests/test_pivot_table_077.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_data_query_079.py') (Join-Path $project 'tests/test_data_query_079.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_query_combine_ui_080.py') (Join-Path $project 'tests/test_data_query_combine_ui_080.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_data_model_081.py') (Join-Path $project 'tests/test_data_model_081.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_machine_import_070.py') (Join-Path $project 'tests/test_machine_import_070.py') -Force
           Push-Location $project
           python patch_ui.py
