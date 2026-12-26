@@ -23,6 +23,8 @@ class LXCQueryTests(unittest.TestCase):
         self.o._sheet = lambda: self.o.wb[self.o.current_sheet]
         self.o._dirty = False
         self.o.status = SimpleNamespace(config=Mock())
+        self.o._lxc_grid_render_sheet_v048 = Mock()
+        self.o._lxc_refresh_sheet_tabs_v048 = Mock()
         ws = self.o._sheet()
         for row in [
             ["Region", "Product", "Revenue", "Status"],
@@ -100,6 +102,11 @@ class LXCQueryTests(unittest.TestCase):
         self.assertEqual(refreshed["rows"][0], ["North", 200])
         self.assertEqual(self.o.wb["Sheet"]["C2"].value, 200)
         self.assertTrue(self.o._dirty)
+        self.assertEqual(self.o.current_sheet, "OpenOrders")
+        self.o._lxc_grid_render_sheet_v048.assert_called()
+
+    def test_dialog_is_bound_to_application_class(self):
+        self.assertTrue(callable(getattr(self.cls, "_lxc_query_dialog_079", None)))
 
     def test_output_roundtrip(self):
         result = self.o._lxc_query_run_079("A1:D6", {"select_columns": "Region, Product"}, "Extract")
