@@ -396,7 +396,9 @@ def _lxc_query_combine_079(self, operation, left_range, right_range, output_shee
     return {"sheet":name,"headers":heads,"rows":rows,"stats":stats}
 
 
-SpreadsheetApp._lxc_query_combine_079 = _lxc_query_combine_079\nSpreadsheetApp._lxc_query_combine_data_079 = staticmethod(_lxc_query_combine_data_079)\nSpreadsheetApp._lxc_query_run_079 = _lxc_query_run_079
+SpreadsheetApp._lxc_query_combine_079 = _lxc_query_combine_079
+SpreadsheetApp._lxc_query_combine_data_079 = staticmethod(_lxc_query_combine_data_079)
+SpreadsheetApp._lxc_query_run_079 = _lxc_query_run_079
 SpreadsheetApp._lxc_query_refresh_079 = _lxc_query_refresh_079
 SpreadsheetApp._lxc_query_dialog_079 = _lxc_query_dialog_079
 SpreadsheetApp._lxc_query_original_init_079 = SpreadsheetApp.__init__
