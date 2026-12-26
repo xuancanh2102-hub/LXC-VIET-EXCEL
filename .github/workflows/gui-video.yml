@@ -64,7 +64,7 @@ jobs:
             "test_image_localization_072.py","test_image_drag_cache_074.py",
             "test_image_drag_throttle_075.py","test_image_interaction_076.py","lxc_updater.py","patch_auto_update_071.py","test_auto_update_071.py","test_ai_privacy.py","test_ai_actions.py",
             "patch_name_manager.py","test_name_manager.py",
-            "patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_data_model_081.py","test_data_query_079.py","test_data_query_combine_ui_080.py","test_data_model_081.py",
+            "patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_data_model_081.py","patch_pivot_chart_082.py","test_pivot_chart_082.py","test_data_query_079.py","test_data_query_combine_ui_080.py","test_data_model_081.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py","patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","test_conditional_formatting_062.py","patch_chart_editor_063.py","test_chart_editor_063.py","patch_print_preview_064.py","test_print_preview_064.py","patch_workbook_tools_065.py","test_workbook_tools_065.py","patch_goal_seek_066.py","test_goal_seek_066.py","patch_data_validation_input_067.py","test_data_validation_input_067.py","patch_table_manager_068.py","test_table_manager_068.py","test_data_validation.py",
@@ -106,7 +106,7 @@ jobs:
             "patch_image_localization_072.py","patch_image_drag_cache_074.py",
             "patch_image_drag_throttle_075.py","patch_image_interaction_076.py",
             "patch_gridline_clarity_076.py","patch_ribbon_actions_060.py","patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_workbook_tools_065.py","patch_goal_seek_066.py","patch_data_validation_input_067.py","patch_table_manager_068.py","patch_calc_entrypoint.py",
-            "patch_formula_performance.py","patch_auto_update_071.py","patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_data_model_081.py","patch_tests.py"
+            "patch_formula_performance.py","patch_auto_update_071.py","patch_data_query_079.py","patch_data_query_combine_ui_080.py","patch_data_model_081.py","patch_pivot_chart_082.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
             Write-Host "Applying $patch"
@@ -120,7 +120,7 @@ jobs:
       - name: Run real Tk workspace and AutoFit UI tests
         shell: pwsh
         run: |
-          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 tests.test_auto_update_071 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 tests.test_image_interaction_076 tests.test_ai_chat_reliability_076 tests.test_ai_conversation_077 tests.test_gridline_clarity_076 tests.test_formula_modern_078 tests.test_data_query_079 tests.test_data_query_combine_ui_080 tests.test_data_model_081 -v
+          python -m unittest tests.test_workspace_ui tests.test_autofit_ui tests.test_name_manager tests.test_data_validation tests.test_ribbon_tools tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_data_validation_input_067 tests.test_table_manager_068 tests.test_auto_update_071 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 tests.test_image_interaction_076 tests.test_ai_chat_reliability_076 tests.test_ai_conversation_077 tests.test_gridline_clarity_076 tests.test_formula_modern_078 tests.test_data_query_079 tests.test_data_query_combine_ui_080 tests.test_data_model_081 tests.test_pivot_chart_082 -v
           if ($LASTEXITCODE -ne 0) { throw "Interactive workspace/AutoFit tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
