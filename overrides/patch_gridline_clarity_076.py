@@ -4,7 +4,8 @@ import ast
 p=Path("app.py")
 s=p.read_text(encoding="utf-8")
 if "LXC_GRIDLINE_CLARITY_076" in s:
-    raise SystemExit("Gridline clarity patch already applied")
+    print("Gridline clarity patch already present; keeping the existing implementation.")
+    raise SystemExit(0)
 old='outline="#dce3ea"'
 if old not in s:
     raise SystemExit("Expected worksheet cell gridline color not found")
