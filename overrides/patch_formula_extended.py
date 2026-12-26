@@ -206,5 +206,110 @@ conditional = r'''            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):
                 return sum(numeric_items([sum_values[idx] for idx in matched]))
             if name == "PRODUCT":'''
 s = s.replace(anchor, block + "\n" + conditional, 1)
+
+# LXC_FORMULA_LET_IFS_TEXT_083: lazy LET/IFS evaluation and scalar text slicing.
+if "LXC_FORMULA_LET_IFS_TEXT_083" in s:
+    raise SystemExit("LET/IFS/TEXTBEFORE/TEXTAFTER patch already applied")
+
+name_anchor = '''        if isinstance(node, ast.Name):
+            if node.id in placeholders:
+                return placeholders[node.id]
+'''
+name_new = '''        if isinstance(node, ast.Name):
+            if node.id in local_names:
+                return local_names[node.id]
+            if node.id in placeholders:
+                return placeholders[node.id]
+'''
+if name_anchor not in s:
+    raise SystemExit("Formula local-name anchor missing")
+s = s.replace(name_anchor, name_new, 1)
+if "    local_names = {}" not in s:
+    s = s.replace("    placeholders = {}\\n", "    placeholders = {}\\n    local_names = {}\\n", 1)
+
+call_anchor = '''        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id.upper()
+            if name == "IF":
+'''
+call_new = '''        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+            name = node.func.id.upper()
+            # LET bindings are evaluated in order and scoped to the final
+            # calculation. Names are AST identifiers, never executable code.
+            if name == "LET":
+                if len(node.args) < 3 or len(node.args) % 2 == 0:
+                    raise ValueError("LET arguments")
+                previous = dict(local_names)
+                try:
+                    for index in range(0, len(node.args) - 1, 2):
+                        variable = node.args[index]
+                        if not isinstance(variable, ast.Name):
+                            raise ValueError("LET variable name")
+                        key = variable.id
+                        if key.upper() in ("TRUE", "FALSE"):
+                            raise ValueError("LET reserved variable")
+                        local_names[key] = evaluate(node.args[index + 1])
+                    return evaluate(node.args[-1])
+                finally:
+                    local_names.clear()
+                    local_names.update(previous)
+            # IFS must be lazy: a later branch may intentionally contain an
+            # error and must not be evaluated when an earlier condition wins.
+            if name == "IFS":
+                if not node.args or len(node.args) % 2:
+                    raise ValueError("IFS arguments")
+                for index in range(0, len(node.args), 2):
+                    if truth(evaluate(node.args[index])):
+                        return evaluate(node.args[index + 1])
+                return "#N/A"
+            if name == "IF":
+'''
+if call_anchor not in s:
+    raise SystemExit("Formula lazy-function anchor missing")
+s = s.replace(call_anchor, call_new, 1)
+
+text_anchor = '''            if name == "PRODUCT":
+'''
+text_block = r'''            if name in ("TEXTBEFORE", "TEXTAFTER"):
+                if len(args) < 2 or len(args) > 6:
+                    raise ValueError(name + " arguments")
+                source = "" if args[0] is None else str(args[0])
+                delimiter = "" if args[1] is None else str(args[1])
+                if delimiter == "":
+                    raise ValueError(name + " empty delimiter")
+                instance = int(numeric(args[2])) if len(args) >= 3 else 1
+                if instance == 0:
+                    raise ValueError(name + " zero instance")
+                match_mode = int(numeric(args[3])) if len(args) >= 4 else 0
+                match_end = truth(args[4]) if len(args) >= 5 else False
+                if match_mode not in (0, 1):
+                    raise ValueError(name + " match mode")
+                import re
+                flags = re.I if match_mode == 1 else 0
+                matches = list(re.finditer(re.escape(delimiter), source, flags))
+                if not matches and match_end:
+                    if name == "TEXTBEFORE" and source.endswith(delimiter):
+                        return source[:-len(delimiter)]
+                    if name == "TEXTAFTER" and source.startswith(delimiter):
+                        return source[len(delimiter):]
+                if not matches:
+                    if len(args) >= 6:
+                        return args[5]
+                    return "#N/A"
+                selected = matches[instance - 1] if instance > 0 and instance <= len(matches) else (
+                    matches[instance] if instance < 0 and abs(instance) <= len(matches) else None)
+                if selected is None:
+                    if len(args) >= 6:
+                        return args[5]
+                    return "#N/A"
+                if name == "TEXTBEFORE":
+                    return source[:selected.start()]
+                return source[selected.end():]
+'''
+if text_anchor not in s:
+    raise SystemExit("Formula text function anchor missing")
+s = s.replace(text_anchor, text_block + "\n" + text_anchor, 1)
+p.write_text(s, encoding="utf-8")
+print("LXC LET, IFS, TEXTBEFORE and TEXTAFTER functions installed")
+
 p.write_text(s, encoding="utf-8")
 print("LXC extended formula function set installed")
