@@ -91,5 +91,29 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc('=COUNTIFS(A1:A2,"North",B1:B1,">0")', cells), "#VALUE!")
         self.assertEqual(self.calc('=SUMIFS(C1:C1,A1:A2,"North")', cells), "#VALUE!")
 
+
+    def test_let_scoped_variables_and_sequential_bindings(self):
+        self.assertEqual(self.calc("=LET(price,12,qty,3,price*qty)"), "36")
+        self.assertEqual(self.calc("=LET(base,5,step,base+2,step*2)"), "14")
+        self.assertEqual(self.calc("=LET(rate,0.1,amount,200,amount*rate+5)"), "25")
+
+    def test_ifs_is_lazy_and_returns_na_without_match(self):
+        self.assertEqual(self.calc('=IFS(2>1,"first",1/0>0,"second")'), "first")
+        self.assertEqual(self.calc('=IFS(1>2,"no",2>3,"no")'), "#N/A")
+        self.assertEqual(self.calc('=IFS(FALSE,1/0,TRUE,42)'), "42")
+
+    def test_textbefore_textafter_instances_and_fallback(self):
+        self.assertEqual(self.calc('=TEXTBEFORE("one/two/three","/",2)'), "one/two")
+        self.assertEqual(self.calc('=TEXTAFTER("one/two/three","/",-1)'), "three")
+        self.assertEqual(self.calc('=TEXTBEFORE("Alpha-Beta","-")'), "Alpha")
+        self.assertEqual(self.calc('=TEXTAFTER("Alpha-Beta","-")'), "Beta")
+        self.assertEqual(self.calc('=TEXTBEFORE("abc","x",1,0,FALSE,"missing")'), "missing")
+
+    def test_textbefore_textafter_case_insensitive_and_invalid_arguments(self):
+        self.assertEqual(self.calc('=TEXTAFTER("North-SOUTH","-south",1,1)'), "")
+        self.assertEqual(self.calc('=TEXTBEFORE("abc","",1)'), "#VALUE!")
+        self.assertEqual(self.calc('=TEXTAFTER("abc","x",0)'), "#VALUE!")
+
+
 if __name__ == "__main__":
     unittest.main()
