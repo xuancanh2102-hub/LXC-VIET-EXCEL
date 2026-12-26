@@ -95,14 +95,16 @@ jobs:
           $ErrorActionPreference = "Stop"
           $patches = @(
             "patch_ui.py","patch_gridlines.py","patch_professional_ui.py","patch_data.py",
-            "patch_csv_compat.py","patch_ai.py","patch_ai_actions.py","patch_canvas_grid.py",
-            "patch_formula_engine.py","patch_experience.py","patch_ribbon_plus.py","patch_autofit.py",
+            "patch_csv_compat.py","patch_ai.py","patch_ai_chat_reliability_076.py",
+            "patch_ai_conversation_077.py","patch_ai_actions.py","patch_canvas_grid.py",
+            "patch_formula_engine.py","patch_formula_extended.py","patch_formula_modern_078.py",
+            "patch_gridline_clarity_076.py","patch_experience.py","patch_ribbon_plus.py","patch_autofit.py",
             "patch_toolbar_audit.py","patch_visual_refresh.py","patch_collapsible_workspace.py",
             "patch_grid_interaction.py","patch_name_manager.py","patch_data_validation.py",
             "patch_ribbon_tools.py","patch_image_objects.py","patch_image_editor.py",
             "patch_image_localization_072.py","patch_image_drag_cache_074.py",
             "patch_image_drag_throttle_075.py","patch_image_interaction_076.py",
-            "patch_ribbon_actions_060.py","patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_workbook_tools_065.py","patch_goal_seek_066.py","patch_data_validation_input_067.py","patch_table_manager_068.py","patch_calc_entrypoint.py",
+            "patch_gridline_clarity_076.py","patch_ribbon_actions_060.py","patch_autofilter_ui_061.py","patch_conditional_formatting_062.py","patch_chart_editor_063.py","patch_print_preview_064.py","patch_workbook_tools_065.py","patch_goal_seek_066.py","patch_data_validation_input_067.py","patch_table_manager_068.py","patch_calc_entrypoint.py",
             "patch_formula_performance.py","patch_auto_update_071.py","patch_tests.py"
           )
           foreach ($patch in $patches) {
