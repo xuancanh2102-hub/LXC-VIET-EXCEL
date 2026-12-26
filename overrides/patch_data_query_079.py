@@ -347,7 +347,7 @@ def _lxc_query_combine_data_079(lh, lr, rh, rr, operation="append", keys=None, j
     right_key_names = {h.casefold(): h for h in rh}
     key_pairs = [(left_key_names[str(k).casefold()], right_key_names[str(k).casefold()]) for k in keys]
     if join_kind not in ("inner","left","right","full"): raise ValueError("Kiểu nối không hợp lệ.")
-    extras=[h for h in rh if h not in keys]; names=[]; used=set(lh)
+    extras=[h for h in rh if h not in {pair[1] for pair in key_pairs}]; names=[]; used=set(lh)
     for h in extras:
         n=h if h not in used else h+" (Bảng 2)"; i=2
         while n in used: n=h+" (Bảng 2 "+str(i)+")"; i+=1
