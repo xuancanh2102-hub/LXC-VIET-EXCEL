@@ -175,7 +175,7 @@ def _lxc_query_run_079(self, source_range, spec, output_sheet=None, source_sheet
     base = str(output_sheet or "Query").strip()
     base = "".join(ch for ch in base if ch not in "[]:*?/\\")[:25] or "Query"
     name = base
-    if output_sheet and name in self.wb.sheetnames:
+    if output_sheet and name in self.wb.sheetnames and not save_query:
         target = self.wb[name]
         if name == source_name:
             raise ValueError("Không thể ghi kết quả đè lên trang nguồn.")
