@@ -321,6 +321,7 @@ def _lxc_query_dialog_079(self):
 
 SpreadsheetApp._lxc_query_run_079 = _lxc_query_run_079
 SpreadsheetApp._lxc_query_refresh_079 = _lxc_query_refresh_079
+SpreadsheetApp._lxc_query_dialog_079 = _lxc_query_dialog_079
 SpreadsheetApp._lxc_query_original_init_079 = SpreadsheetApp.__init__
 def _lxc_query_init_079(self, *args, **kwargs):
     SpreadsheetApp._lxc_query_original_init_079(self, *args, **kwargs)
