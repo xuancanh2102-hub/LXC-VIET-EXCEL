@@ -16,8 +16,11 @@ block = r'''
                 maximum = 6 if name == "XLOOKUP" else 4
                 if len(args) < minimum or len(args) > maximum:
                     raise ValueError(name + " arguments")
-                lookup_values = list(flatten([args[1] if name == "XLOOKUP" else args[0]]))
-                lookup_value = args[0] if name == "XLOOKUP" else args[1]
+                # XLOOKUP(value, lookup_array, return_array, ...), while
+                # XMATCH(value, lookup_array, match_mode, search_mode).
+                # Both functions put lookup_value first and lookup_array second.
+                lookup_value = args[0]
+                lookup_values = list(flatten([args[1]]))
                 return_values = list(flatten([args[2]])) if name == "XLOOKUP" else None
                 if return_values is not None and len(return_values) != len(lookup_values):
                     raise ValueError("XLOOKUP array dimensions")
