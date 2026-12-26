@@ -356,7 +356,7 @@ def _lxc_query_combine_data_079(lh, lr, rh, rr, operation="append", keys=None, j
     def key(row,heads,side):
         selected=[pair[0] if side=="left" else pair[1] for pair in key_pairs]
         values=tuple(row[heads.index(k)] if heads.index(k)<len(row) else None for k in selected)
-        if any(v is None or str(v).strip()==" for v in values): return None
+        if any(v is None or str(v).strip() == "" for v in values): return None
         return tuple(str(v).strip().casefold() for v in values)
     index={}
     for i,row in enumerate(rr):
