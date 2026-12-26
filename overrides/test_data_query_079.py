@@ -124,5 +124,48 @@ class LXCQueryTests(unittest.TestCase):
         self.assertEqual(loaded[result["sheet"]]["A1"].value, "Region")
         self.assertEqual(loaded["_LXC_QUERY_DEFS"].sheet_state, "hidden")
 
+    def test_append_aligns_columns_by_name(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        headers, rows, stats = fn(["ID", "Name"], [[1, "A"]], ["Name", "City"], [["B", "Hanoi"]], "append")
+        self.assertEqual(headers, ["ID", "Name", "City"])
+        self.assertEqual(rows, [[1, "A", None], [None, "B", "Hanoi"]])
+        self.assertEqual(stats["output_rows"], 2)
+
+    def test_inner_merge_matches_case_insensitive_keys(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        headers, rows, _ = fn(["ID", "Name"], [[1, "A"], [2, "B"]], ["id", "City"], [[1, "Hanoi"], [3, "Hue"]], "merge", ["ID"], "inner")
+        self.assertEqual(headers, ["ID", "Name", "City"])
+        self.assertEqual(rows, [[1, "A", "Hanoi"]])
+
+    def test_left_merge_keeps_unmatched_left_rows(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        _, rows, _ = fn(["ID", "A"], [[1, "x"], [2, "y"]], ["ID", "B"], [[1, "z"]], "merge", ["ID"], "left")
+        self.assertEqual(rows, [[1, "x", "z"], [2, "y", None]])
+
+    def test_full_merge_keeps_unmatched_rows_from_both_tables(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        _, rows, _ = fn(["ID", "A"], [[1, "x"]], ["ID", "B"], [[2, "z"]], "merge", ["ID"], "full")
+        self.assertEqual(rows, [[1, "x", None], [2, None, "z"]])
+
+    def test_merge_preserves_duplicate_non_key_columns(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        headers, rows, _ = fn(["ID", "Name"], [[1, "Left"]], ["ID", "Name"], [[1, "Right"]], "merge", ["ID"], "inner")
+        self.assertEqual(headers, ["ID", "Name", "Name (Bảng 2)"])
+        self.assertEqual(rows, [[1, "Left", "Right"]])
+
+    def test_merge_requires_valid_keys_and_join_type(self):
+        fn = self.ns["_lxc_query_combine_data_079"]
+        with self.assertRaises(ValueError): fn(["A"], [[1]], ["B"], [[1]], "merge", ["A"], "inner")
+        with self.assertRaises(ValueError): fn(["A"], [[1]], ["A"], [[1]], "merge", ["A"], "cross")
+
+    def test_combine_creates_new_sheet_and_preserves_sources(self):
+        self.o.wb.create_sheet("Other")
+        other = self.o.wb["Other"]
+        for row in [["Region", "Amount"], ["North", 5]]: other.append(row)
+        result = self.o._lxc_query_combine_079("append", "A1:D6", "A1:B2", "Combined", "Sheet", "Other")
+        self.assertEqual(self.o.wb["Sheet"]["A1"].value, "Region")
+        self.assertEqual(other["A2"].value, "North")
+        self.assertEqual(result["stats"]["output_rows"], 6)
+        self.assertEqual(self.o.current_sheet, "Combined")
 if __name__ == "__main__":
     unittest.main()
