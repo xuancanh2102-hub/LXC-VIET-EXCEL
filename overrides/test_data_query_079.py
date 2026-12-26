@@ -105,6 +105,14 @@ class LXCQueryTests(unittest.TestCase):
         self.assertEqual(self.o.current_sheet, "OpenOrders")
         self.o._lxc_grid_render_sheet_v048.assert_called()
 
+    def test_existing_sheet_named_query_is_never_overwritten(self):
+        existing = self.o.wb.create_sheet("Query")
+        existing["A1"] = "KEEP ME"
+        result = self.o._lxc_query_run_079("A1:D6", {"select_columns": "Region"}, "Query")
+        self.assertEqual(existing["A1"].value, "KEEP ME")
+        self.assertNotEqual(result["sheet"], "Query")
+        self.assertIn(result["sheet"], self.o.wb.sheetnames)
+
     def test_dialog_is_bound_to_application_class(self):
         self.assertTrue(callable(getattr(self.cls, "_lxc_query_dialog_079", None)))
 
