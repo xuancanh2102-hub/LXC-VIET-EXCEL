@@ -41,7 +41,7 @@ class UpdaterTests(unittest.TestCase):
 
     def test_effective_app_exposes_update_command(self):
         app_source = (Path(__file__).resolve().parents[1] / "app.py").read_text(encoding="utf-8")
-        self.assertIn("def check_for_updates(self):", app_source)
+        self.assertIn("def check_for_updates(self, silent=False):", app_source)
         self.assertIn('label="Kiểm tra cập nhật…"', app_source)
 
     def test_release_without_digest_is_rejected(self):
