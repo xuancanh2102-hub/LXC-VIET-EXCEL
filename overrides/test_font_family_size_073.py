@@ -48,10 +48,13 @@ if __name__ == "__main__": pass
         with self.assertRaises(ValueError): self.app._lxc_apply_font_size_073(100)
 
     def test_single_cell_default_selection(self):
+        untouched_font = self.app.wb.active["B1"].font
+        untouched_size = untouched_font.sz
         self.app._lxc_apply_font_family_073("Calibri")
         self.app._lxc_apply_font_size_073(12)
         self.assertEqual(self.app.wb.active["A1"].font.name,"Calibri")
         self.assertEqual(self.app.wb.active["A1"].font.sz,12)
-        self.assertIsNone(self.app.wb.active["B1"].font.sz)
+        self.assertEqual(self.app.wb.active["B1"].font.sz,untouched_size)
+        self.assertEqual(self.app.wb.active["B1"].font.name,untouched_font.name)
 
 if __name__=="__main__": unittest.main(verbosity=2)
