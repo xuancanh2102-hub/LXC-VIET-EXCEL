@@ -1,8 +1,9 @@
 from pathlib import Path
+import ast
 import re
 
-p=Path("app.py")
-s=p.read_text(encoding="utf-8")
+p = Path("app.py")
+s = p.read_text(encoding="utf-8")
 if "LXC_UI_LOCALIZATION_PERFORMANCE_072" in s:
     raise SystemExit("Localization/performance patch already applied")
 if "class SpreadsheetApp" not in s or "LXC_IMAGE_EDITOR_059" not in s:
@@ -12,6 +13,7 @@ runtime = r'''
 # LXC_UI_LOCALIZATION_PERFORMANCE_072
 from io import BytesIO
 from PIL import Image, ImageOps
+
 _LXC_UI_TEXT_072 = {
     "Trang chủ": ("Home", "主页"), "DANH MỤC": ("NAVIGATION", "导航"),
     "TÍNH NĂNG": ("FEATURES", "功能"), "Mở tệp": ("Open File", "打开文件"),
@@ -75,82 +77,90 @@ _LXC_UI_LANGUAGE_072 = "vi"
 def _lxc_text_triplet_072(text):
     if text is None:
         return None
-    raw=str(text)
-    prefix=""
-    body=raw
-    match=re.match(r"^(\s*(?:[^\w\s]{1,4}\s+)+)(.*)$",raw,re.UNICODE)
+    raw = str(text)
+    prefix = ""
+    body = raw
+    match = re.match(r"^(\s*(?:[^\w\s]{1,4}\s+)+)(.*)$", raw, re.UNICODE)
     if match:
-        prefix,body=match.group(1),match.group(2)
-    canonical=body
-    for vi,(en,zh) in _LXC_UI_TEXT_072.items():
-        if body==en or body==zh:
-            canonical=vi
+        prefix, body = match.group(1), match.group(2)
+    canonical = body
+    for vi, pair in _LXC_UI_TEXT_072.items():
+        if body == pair[0] or body == pair[1]:
+            canonical = vi
             break
-    pair=_LXC_UI_TEXT_072.get(canonical)
-    if not pair:
+    pair = _LXC_UI_TEXT_072.get(canonical)
+    if pair is None:
         return raw
-    translated=pair[0] if _LXC_UI_LANGUAGE_072=="en" else pair[1] if _LXC_UI_LANGUAGE_072=="zh" else canonical
-    return prefix+translated
+    translated = pair[0] if _LXC_UI_LANGUAGE_072 == "en" else pair[1] if _LXC_UI_LANGUAGE_072 == "zh" else canonical
+    return prefix + translated
 
 def _lxc_translate_widget_tree_072(root, language):
     global _LXC_UI_LANGUAGE_072
-    _LXC_UI_LANGUAGE_072=language if language in ("vi","en","zh") else "vi"
-    pending=[root]
+    _LXC_UI_LANGUAGE_072 = language if language in ("vi", "en", "zh") else "vi"
+    pending = [root]
     while pending:
-        widget=pending.pop()
+        widget = pending.pop()
         try:
             pending.extend(widget.winfo_children())
         except Exception:
             pass
         try:
-            widget_type=widget.winfo_class()
+            widget_type = widget.winfo_class()
         except Exception:
-            widget_type=""
-        try:
-            if widget_type=="TNotebook":
+            widget_type = ""
+        if widget_type == "TNotebook":
+            try:
                 for tab in widget.tabs():
-                    widget.tab(tab,text=_lxc_text_triplet_072(widget.tab(tab,"text")))
-            elif widget_type=="Treeview":
-                # Column headers are separate from the widget's ordinary text option.
+                    widget.tab(tab, text=_lxc_text_triplet_072(widget.tab(tab, "text")))
+            except Exception:
+                pass
+        elif widget_type == "Treeview":
+            try:
                 for column in widget["columns"]:
-                    heading=widget.heading(column,"text")
+                    heading = widget.heading(column, "text")
                     if heading:
-                        widget.heading(column,text=_lxc_text_triplet_072(heading))
-                heading=widget.heading("#0","text")
+                        widget.heading(column, text=_lxc_text_triplet_072(heading))
+                heading = widget.heading("#0", "text")
                 if heading:
-                    widget.heading("#0",text=_lxc_text_triplet_072(heading))
-            elif widget_type=="Canvas":
-                try:
-                    # Only translate the compact brand banner; never alter worksheet cell text.
-                    if widget.winfo_height() <= 180 and widget.winfo_width() >= 600:
-                        for item in widget.find_all():
-                            if widget.type(item)=="text":
-                                current=widget.itemcget(item,"text")
-                                if current:
-                                    widget.itemconfigure(item,text=_lxc_text_triplet_072(current))
-                except Exception:
-                    pass
-            elif widget_type=="Menu":
-                last=widget.index("end")
-                for index in range((last+1) if isinstance(last,int) else 0):
+                    widget.heading("#0", text=_lxc_text_triplet_072(heading))
+            except Exception:
+                pass
+        elif widget_type == "Canvas":
+            try:
+                if widget.winfo_height() <= 180 and widget.winfo_width() >= 600:
+                    for item in widget.find_all():
+                        if widget.type(item) == "text":
+                            current = widget.itemcget(item, "text")
+                            if current:
+                                widget.itemconfigure(item, text=_lxc_text_triplet_072(current))
+            except Exception:
+                pass
+        elif widget_type == "Menu":
+            try:
+                last = widget.index("end")
+                count = last + 1 if isinstance(last, int) else 0
+                for index in range(count):
                     try:
-                        if widget.type(index) in ("command","checkbutton","radiobutton","cascade"):
-                            widget.entryconfigure(index,label=_lxc_text_triplet_072(widget.entrycget(index,"label")))
+                        if widget.type(index) in ("command", "checkbutton", "radiobutton", "cascade"):
+                            label = widget.entrycget(index, "label")
+                            widget.entryconfigure(index, label=_lxc_text_triplet_072(label))
                     except Exception:
-                        pass
-            else:
-                try:
-                    label=widget.cget("text")
-                    if label:
-                        widget.configure(text=_lxc_text_triplet_072(label))
-                except Exception:
-                    pass
-                try:
-                    values=widget.cget("values")
-                    if values:
-                        widget.configure(values=tuple(_lxc_text_triplet_072(v) for v in values))
-                except Exception:
-                    pass
+                        continue
+            except Exception:
+                pass
+        else:
+            try:
+                label = widget.cget("text")
+                if label:
+                    widget.configure(text=_lxc_text_triplet_072(label))
+            except Exception:
+                pass
+            try:
+                values = widget.cget("values")
+                if values:
+                    widget.configure(values=tuple(_lxc_text_triplet_072(value) for value in values))
+            except Exception:
+                pass
     try:
         root.title(_lxc_text_triplet_072("LXC VIET EXCEL - Bảng tính thông minh"))
     except Exception:
@@ -159,86 +169,84 @@ def _lxc_translate_widget_tree_072(root, language):
 def _lxc_status_text_072(text):
     if text is None:
         return text
-    raw=str(text)
-    parts=re.split(r"(\s+[|•]\s+)",raw)
+    parts = re.split(r"(\s+[|•]\s+)", str(text))
     return "".join(_lxc_text_triplet_072(part) for part in parts)
 
 def _lxc_install_status_localizer_072(self):
-    status=getattr(self,"status",None)
+    status = getattr(self, "status", None)
     if status is None:
         return
-    if not getattr(self,"_lxc_status_localizer_installed_072",False):
-        original=status.configure
-        def localized_config(*args,**kwargs):
+    if not getattr(self, "_lxc_status_localizer_installed_072", False):
+        original = status.configure
+        def localized_config(*args, **kwargs):
             if "text" in kwargs:
-                kwargs["text"]=_lxc_status_text_072(kwargs["text"])
-            return original(*args,**kwargs)
-        status.configure=localized_config
-        status.config=localized_config
-        self._lxc_status_localizer_installed_072=True
+                kwargs["text"] = _lxc_status_text_072(kwargs["text"])
+            return original(*args, **kwargs)
+        status.configure = localized_config
+        status.config = localized_config
+        self._lxc_status_localizer_installed_072 = True
     try:
-        current=status.cget("text")
-        status.configure(text=_lxc_status_text_072(current))
+        status.configure(text=_lxc_status_text_072(status.cget("text")))
     except Exception:
         pass
 
 def _lxc_prepare_image_bytes_072(path, max_width=1200, max_height=900):
-    # Normalize BMP/TIFF/GIF and EXIF-rotated photos to PNG before embedding.
     with Image.open(path) as source:
         try:
             source.seek(0)
         except Exception:
             pass
-        image=ImageOps.exif_transpose(source).convert("RGBA")
-        image.thumbnail((int(max_width),int(max_height)),getattr(Image,"Resampling",Image).LANCZOS)
-        output=BytesIO()
-        image.save(output,format="PNG",optimize=True)
-        return output.getvalue(),image.width,image.height
+        image = ImageOps.exif_transpose(source).convert("RGBA")
+        image.thumbnail((int(max_width), int(max_height)), getattr(Image, "Resampling", Image).LANCZOS)
+        output = BytesIO()
+        image.save(output, format="PNG", optimize=True)
+        return output.getvalue(), image.width, image.height
 
-def _lxc_add_image_072(self,path=None):
-    from tkinter import filedialog,messagebox
+def _lxc_add_image_072(self, path=None):
+    from tkinter import filedialog, messagebox
     try:
         from openpyxl.drawing.image import Image as XLImage
         if path is None:
-            path=filedialog.askopenfilename(parent=self.root,title="Chèn ảnh vào trang tính",
-                filetypes=[("Ảnh","*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff"),("Tất cả tệp","*.*")])
+            path = filedialog.askopenfilename(parent=self.root, title="Chèn ảnh vào trang tính",
+                filetypes=[("Ảnh", "*.png *.jpg *.jpeg *.gif *.bmp *.tif *.tiff"), ("Tất cả tệp", "*.*")])
         if not path:
             return False
-        data,width,height=_lxc_prepare_image_bytes_072(path)
-        image=XLImage(BytesIO(data))
-        image.width=width
-        image.height=height
+        data, width, height = _lxc_prepare_image_bytes_072(path)
+        image = XLImage(BytesIO(data))
+        image.width = width
+        image.height = height
         self._lxc_history_push()
-        image.anchor=self.selected_cell
+        image.anchor = self.selected_cell
         self._sheet().add_image(image)
-        self._dirty=True
-        self._lxc_image_photo_cache_072={}
+        self._dirty = True
+        self._lxc_image_photo_cache_072 = {}
         self._lxc_grid_draw_v048()
         self.status.config(text=f"Đã chèn ảnh tại {self.current_sheet}!{self.selected_cell}")
         return True
     except Exception as exc:
-        messagebox.showerror("LXC VIET EXCEL","Không thể chèn ảnh: "+str(exc),parent=self.root)
+        messagebox.showerror("LXC VIET EXCEL", "Không thể chèn ảnh: " + str(exc), parent=self.root)
         return False
 
 def _lxc_set_language_072(self, code):
-    original=getattr(self,"_lxc_original_set_language_072",None)
+    original = getattr(self, "_lxc_original_set_language_072", None)
     if callable(original):
         original(code)
-    self._lxc_language_code_072=code if code in ("vi","en","zh") else "vi"
-    _lxc_translate_widget_tree_072(self.root,self._lxc_language_code_072)
+    self._lxc_language_code_072 = code if code in ("vi", "en", "zh") else "vi"
+    _lxc_translate_widget_tree_072(self.root, self._lxc_language_code_072)
     _lxc_install_status_localizer_072(self)
     return self._lxc_language_code_072
 
-SpreadsheetApp._lxc_original_set_language_072=getattr(SpreadsheetApp,"set_language",None)
-SpreadsheetApp._lxc_prepare_image_bytes_072=staticmethod(_lxc_prepare_image_bytes_072)
-SpreadsheetApp._lxc_add_image_v050=_lxc_add_image_072
-SpreadsheetApp._lxc_insert_image_v050=_lxc_add_image_072
-SpreadsheetApp.set_language=_lxc_set_language_072
+SpreadsheetApp._lxc_original_set_language_072 = getattr(SpreadsheetApp, "set_language", None)
+SpreadsheetApp._lxc_prepare_image_bytes_072 = staticmethod(_lxc_prepare_image_bytes_072)
+SpreadsheetApp._lxc_add_image_v050 = _lxc_add_image_072
+SpreadsheetApp._lxc_insert_image_v050 = _lxc_add_image_072
+SpreadsheetApp.set_language = _lxc_set_language_072
 '''
 
-anchor=re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:",s)
+anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
 if not anchor:
     raise SystemExit("Application startup guard missing")
-s=s[:anchor.start()]+runtime+"\n\n"+s[anchor.start():]
-p.write_text(s,encoding="utf-8")
+candidate = s[:anchor.start()] + runtime + "\n\n" + s[anchor.start():]
+ast.parse(candidate)
+p.write_text(candidate, encoding="utf-8")
 print("LXC image normalization and full UI localization installed")
