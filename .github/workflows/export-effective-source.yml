@@ -107,6 +107,8 @@ jobs:
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
             "patch_image_localization_072.py",
+            "patch_image_drag_cache_074.py",
+            "patch_image_drag_throttle_075.py",
             "test_image_localization_072.py",
             "test_image_drag_cache_074.py",
             "test_image_drag_throttle_075.py",
