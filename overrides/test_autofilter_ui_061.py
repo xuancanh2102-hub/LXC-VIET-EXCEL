@@ -50,4 +50,16 @@ class AutoFilterTests(unittest.TestCase):
  def test_filter_rejects_empty_selection(self):
   ws=self.o._sheet()
   with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
+ def test_restore_targets_original_sheet_after_switch(self):
+  first=self.o._sheet()
+  for row in [["City"],["Hanoi"],["HCMC"]]: first.append(row)
+  self.o._lxc_filter_apply_061(1,3,1,1,1,["Hanoi"])
+  self.assertTrue(first.row_dimensions[3].hidden)
+  second=self.o.wb.create_sheet("Other")
+  second.append(["Item"]); second.append(["Keep"])
+  self.o._sheet=lambda:second
+  self.o._lxc_filter_restore_061()
+  self.assertFalse(first.row_dimensions[3].hidden)
+  self.assertFalse(second.row_dimensions[2].hidden)
+  self.assertIsNone(self.o._lxc_filter_ws_061)
 if __name__=="__main__": unittest.main()
