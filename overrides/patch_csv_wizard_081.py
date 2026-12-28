@@ -266,10 +266,11 @@ def _lxc_csv_import_wizard(self):
             data = preview_csv_import(selected, encoding_var.get(), delimiter_var.get(), header_var.get())
             preview_state["value"] = data
             tree.delete(*tree.get_children())
-            tree["columns"] = list(range(len(data["headers"])))
+            columns = ["csv_col_" + str(index) for index in range(len(data["headers"]))]
+            tree["columns"] = columns
             for index, header in enumerate(data["headers"]):
-                tree.heading(index, text=header)
-                tree.column(index, width=130, minwidth=70, stretch=True)
+                tree.heading(columns[index], text=header)
+                tree.column(columns[index], width=130, minwidth=70, stretch=True)
             for row in data["preview_rows"]:
                 tree.insert("", "end", values=row)
             for child in type_frame.winfo_children():
