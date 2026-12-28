@@ -20,6 +20,39 @@ def _lxc_size_maps_v050(self):
     if not hasattr(self, "_lxc_size_prefix_cache_v050"):
         self._lxc_size_prefix_cache_v050 = {}
 
+def _lxc_store_col_dimension_v050(self, col, logical):
+    ws = self._sheet()
+    dimension = ws.column_dimensions[col_name(int(col))]
+    dimension.width = max(1.0, float(logical) / 7.0)
+
+def _lxc_store_row_dimension_v050(self, row, logical):
+    ws = self._sheet()
+    ws.row_dimensions[int(row)].height = max(1.0, float(logical) * 0.75)
+
+def _lxc_load_sheet_sizes_v050(self, ws=None):
+    if ws is None:
+        ws = self._sheet()
+    self._lxc_col_widths_v050 = {}
+    self._lxc_row_heights_v050 = {}
+    for key, dimension in ws.column_dimensions.items():
+        try:
+            if dimension.width is not None and dimension.customWidth:
+                first = int(dimension.min or 0)
+                last = int(dimension.max or first)
+                if first > 0:
+                    for index in range(first, max(first, last) + 1):
+                        self._lxc_col_widths_v050[index] = max(40, min(480, int(round(dimension.width * 7.0))))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    for key, dimension in ws.row_dimensions.items():
+        try:
+            if dimension.height is not None and dimension.customHeight:
+                self._lxc_row_heights_v050[int(key)] = max(20, min(360, int(round(dimension.height / 0.75))))
+        except (TypeError, ValueError, AttributeError):
+            continue
+    self._lxc_size_prefix_cache_v050 = {}
+    return bool(self._lxc_col_widths_v050 or self._lxc_row_heights_v050)
+
 def _lxc_size_prefix_v050(self, axis):
     _lxc_size_maps_v050(self)
     zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
@@ -121,6 +154,7 @@ def _lxc_autofit_column_v050(self, col):
     zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
     logical = max(48, min(360, int(round(best / (zoom / 100.0)))))
     self._lxc_col_widths_v050[col] = logical
+    _lxc_store_col_dimension_v050(self, col, logical)
     self._lxc_size_prefix_cache_v050.clear()
     return logical
 
@@ -146,6 +180,7 @@ def _lxc_autofit_row_v050(self, row):
         required = max(required, line_count * line_height + 8)
     logical = max(24, min(260, int(round(required / (zoom / 100.0)))))
     self._lxc_row_heights_v050[row] = logical
+    _lxc_store_row_dimension_v050(self, row, logical)
     self._lxc_size_prefix_cache_v050.clear()
     return logical
 
@@ -170,6 +205,8 @@ def _lxc_autofit_all_v050(self):
         col: max(48, min(360, int(round(width / scale))))
         for col, width in col_widths.items()
     }
+    for col, logical in self._lxc_col_widths_v050.items():
+        _lxc_store_col_dimension_v050(self, col, logical)
     self._lxc_size_prefix_cache_v050.clear()
     row_heights = {}
     for row, items in row_cells.items():
@@ -185,6 +222,8 @@ def _lxc_autofit_all_v050(self):
             required = max(required, line_count * line_height + 8)
         row_heights[row] = max(24, min(260, int(round(required / scale))))
     self._lxc_row_heights_v050 = row_heights
+    for row, logical in self._lxc_row_heights_v050.items():
+        _lxc_store_row_dimension_v050(self, row, logical)
     self._lxc_size_prefix_cache_v050.clear()
     self._lxc_autofit_sheet_key_v050 = (id(self.wb), self.current_sheet)
     try:
@@ -324,8 +363,10 @@ def _lxc_grid_drag_autofit_v050(self, event):
     logical = max(40, min(480, int(round((original + current - start) / (zoom / 100.0)))))
     if kind == "col":
         self._lxc_col_widths_v050[index] = logical
+        _lxc_store_col_dimension_v050(self, index, logical)
     else:
         self._lxc_row_heights_v050[index] = logical
+        _lxc_store_row_dimension_v050(self, index, logical)
     self._lxc_size_prefix_cache_v050.clear()
     self._lxc_grid_draw_v048()
     return "break"
@@ -501,7 +542,9 @@ def _lxc_grid_render_autofit_v050(self):
         return
     key = (id(self.wb), self.current_sheet)
     if getattr(self, "_lxc_autofit_sheet_key_v050", None) != key:
-        _lxc_autofit_all_v050(self)
+        restored = _lxc_load_sheet_sizes_v050(self)
+        if not restored:
+            _lxc_autofit_all_v050(self)
         self._lxc_autofit_sheet_key_v050 = key
     _lxc_grid_render_sheet_v048(self)
 
@@ -568,6 +611,9 @@ def _lxc_autofit_set_language_v050(original):
 
 # Assign helpers first so wrappers and event bindings always resolve the same code.
 SpreadsheetApp._lxc_size_maps_v050 = _lxc_size_maps_v050
+SpreadsheetApp._lxc_store_col_dimension_v050 = _lxc_store_col_dimension_v050
+SpreadsheetApp._lxc_store_row_dimension_v050 = _lxc_store_row_dimension_v050
+SpreadsheetApp._lxc_load_sheet_sizes_v050 = _lxc_load_sheet_sizes_v050
 SpreadsheetApp._lxc_grid_col_x_v050 = _lxc_grid_col_x_v050
 SpreadsheetApp._lxc_grid_row_y_v050 = _lxc_grid_row_y_v050
 SpreadsheetApp._lxc_grid_find_col_v050 = _lxc_grid_find_col_v050
