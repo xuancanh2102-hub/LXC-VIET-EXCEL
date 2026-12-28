@@ -309,7 +309,6 @@ def _lxc_csv_import_wizard(self):
                                         decimal_separator=decimal_var.get())
             self.current_sheet = ws.title
             self.selected_cell = "A1"
-            self.path = None
             self.render_sheet()
             messagebox.showinfo("CSV Import", "Imported " + str(data["row_count"]) +
                                 " rows into " + ws.title + ".", parent=dialog)
@@ -332,10 +331,8 @@ SpreadsheetApp.import_csv_wizard = _lxc_csv_import_wizard
 SpreadsheetApp.preview_csv_import = staticmethod(preview_csv_import)
 SpreadsheetApp.import_csv_to_workbook = staticmethod(import_csv_to_workbook)
 
-# Add the wizard to the existing Data ribbon after the ribbon patch has run.
-_lxc_csv_original_init_081 = SpreadsheetApp.__init__
-def _lxc_csv_init_081(self, *args, **kwargs):
-    _lxc_csv_original_init_081(self, *args, **kwargs)
+# Register after the full ribbon has been assembled; after_idle handles later wrappers.
+def _lxc_csv_register_ribbon_081(self):
     groups = getattr(self, "_lxc_ribbon_commands_v049", None)
     if isinstance(groups, dict):
         items = groups.setdefault("Dữ liệu", [])
@@ -344,6 +341,15 @@ def _lxc_csv_init_081(self, *args, **kwargs):
         refresh = getattr(self, "_lxc_refresh_ribbon_bar_v049", None)
         if callable(refresh):
             refresh()
+
+_lxc_csv_original_init_081 = SpreadsheetApp.__init__
+def _lxc_csv_init_081(self, *args, **kwargs):
+    _lxc_csv_original_init_081(self, *args, **kwargs)
+    _lxc_csv_register_ribbon_081(self)
+    try:
+        self.root.after_idle(lambda: _lxc_csv_register_ribbon_081(self))
+    except Exception:
+        pass
 SpreadsheetApp.__init__ = _lxc_csv_init_081
 '''
 anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", source)
