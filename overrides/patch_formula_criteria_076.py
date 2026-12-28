@@ -7,8 +7,11 @@ if "LXC_FORMULA_CRITERIA_DIMENSIONS_076" in s:
     raise SystemExit("Formula criteria dimensions patch already applied")
 
 start = s.find('            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):')
-# The date/time patch is inserted immediately before PRODUCT; preserve it.
-end = s.find('            # LXC_DATE_TIME_FUNCTIONS_069', start)
+# Preserve the extended-function and date/time dispatch blocks inserted
+# later in the build sequence. Replace only COUNTIF/SUMIF/COUNTIFS/SUMIFS.
+end = s.find('            # LXC_FORMULA_FUNCTIONS_055', start)
+if end < 0:
+    end = s.find('            # LXC_DATE_TIME_FUNCTIONS_069', start)
 if end < 0:
     end = s.find('            if name == "PRODUCT":', start)
 if start < 0 or end < 0:
