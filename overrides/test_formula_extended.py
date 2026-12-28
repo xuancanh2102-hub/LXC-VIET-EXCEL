@@ -44,6 +44,13 @@ class ExtendedFormulaTests(unittest.TestCase):
         })
         self.assertEqual(result, "#VALUE!")
 
+    def test_sumproduct_rejects_different_shapes_with_equal_cell_count(self):
+        result = self.calc("=SUMPRODUCT(A1:B2,C1:C4)", {
+            "A1": 1, "B1": 2, "A2": 3, "B2": 4,
+            "C1": 5, "C2": 6, "C3": 7, "C4": 8
+        })
+        self.assertEqual(result, "#VALUE!")
+
     def test_sumproduct_ignores_text_and_blanks_in_ranges(self):
         self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {
             "A1": 2, "A2": "note", "A3": None,

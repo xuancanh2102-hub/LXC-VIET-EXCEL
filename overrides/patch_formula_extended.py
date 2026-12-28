@@ -92,10 +92,20 @@ block = r'''
                 return values[k-1]
             if name == "SUMPRODUCT":
                 if not args: raise ValueError("SUMPRODUCT arguments")
+                # Keep the row/column geometry of worksheet ranges. Two ranges
+                # can contain the same number of cells but still have different
+                # shapes (for example A1:B2 and C1:C4); Excel rejects that pair.
+                # Comparing only flattened lengths would silently calculate a
+                # plausible but incorrect result.
+                shapes = []
+                for arg in args:
+                    if hasattr(arg, "rows") and hasattr(arg, "cols"):
+                        shapes.append((int(arg.rows), int(arg.cols)))
+                    else:
+                        shapes.append((1, len(list(flatten([arg])))))
+                if any(shape != shapes[0] for shape in shapes[1:]):
+                    raise ValueError("SUMPRODUCT array dimensions")
                 arrays = [list(flatten([arg])) for arg in args]
-                # Excel requires every SUMPRODUCT array to have identical
-                # dimensions. Truncating to the shortest array silently
-                # returns a plausible but incorrect total.
                 lengths = {len(array) for array in arrays}
                 if len(lengths) != 1:
                     raise ValueError("SUMPRODUCT array dimensions")
