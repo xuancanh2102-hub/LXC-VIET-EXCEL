@@ -17,6 +17,7 @@ class Canvas:
     def create_line(self, *args, **kwargs): self.calls.append(("line", args, kwargs))
     def create_oval(self, *args, **kwargs): self.calls.append(("oval", args, kwargs))
     def create_arc(self, *args, **kwargs): self.calls.append(("arc", args, kwargs))
+    def create_polygon(self, *args, **kwargs): self.calls.append(("polygon", args, kwargs))
     def delete(self, *args, **kwargs): self.calls.append(("delete", args, kwargs))
 
 class WorksheetChartRenderTests(unittest.TestCase):
