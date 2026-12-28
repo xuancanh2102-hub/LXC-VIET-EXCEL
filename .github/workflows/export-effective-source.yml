@@ -6,6 +6,7 @@ on:
   push:
     branches:
       - "overhaul/**"
+      - "work/**"
     tags:
       - "v*"
     paths:
@@ -45,6 +46,15 @@ jobs:
           Expand-Archive -LiteralPath $zip.FullName -DestinationPath "source" -Force
           $project = Join-Path $PWD "source/src/LXC_VIET_EXCEL"
           if (!(Test-Path (Join-Path $project "app.py"))) { throw "app.py missing after extraction." }
+
+          # Patch scripts import the application and its spreadsheet libraries.
+          # Install the exact project dependencies before applying any patches.
+          $requirements = Join-Path $project "requirements.txt"
+          if (!(Test-Path $requirements)) { throw "Project requirements.txt missing." }
+          python -m pip install --upgrade pip
+          if ($LASTEXITCODE -ne 0) { throw "pip upgrade failed." }
+          python -m pip install -r $requirements
+          if ($LASTEXITCODE -ne 0) { throw "Project dependency installation failed." }
 
           $files = @(
             "installer.iss",
@@ -97,8 +107,9 @@ jobs:
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
             "patch_image_localization_072.py",
-            "patch_image_localization_072.py",
             "test_image_localization_072.py",
+            "test_image_drag_cache_074.py",
+            "test_image_drag_throttle_075.py",
             "patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py",
             "patch_conditional_formatting_062.py",
@@ -116,11 +127,14 @@ jobs:
             "patch_table_manager_068.py",
             "test_table_manager_068.py",
             "patch_date_time_069.py",
+            "patch_formula_criteria_076.py",
+            "test_formula_criteria_076.py",
             "lxc_updater.py",
             "patch_auto_update_071.py",
             "test_auto_update_071.py",
             "patch_machine_import_070.py",
             "test_date_time_069.py",
+            "test_formula_criteria_076.py",
             "test_machine_import_070.py",
             "test_ribbon_actions_060.py",
             "test_autofilter_ui_061.py",
@@ -169,6 +183,9 @@ jobs:
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
             "patch_image_editor.py",
+            "patch_image_localization_072.py",
+            "patch_image_drag_cache_074.py",
+            "patch_image_drag_throttle_075.py",
             "patch_ribbon_actions_060.py",
             "patch_autofilter_ui_061.py",
             "patch_conditional_formatting_062.py",
@@ -179,6 +196,7 @@ jobs:
             "patch_data_validation_input_067.py",
             "patch_table_manager_068.py",
             "patch_date_time_069.py",
+            "patch_formula_criteria_076.py",
             "patch_machine_import_070.py",
             "patch_auto_update_071.py",
             "patch_tests.py"
@@ -204,10 +222,12 @@ jobs:
           }
           Write-Host "Version metadata verified: $appVersion"
 
-          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_canvas_cell_formatting.py tests/test_font_family_size_073.py tests/test_image_editor.py tests/test_image_localization_072.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
+          python -m py_compile app.py $patches compatibility_audit.py run_required_calc_tests.py ai_plan_engine.py tests/test_ai_privacy.py tests/test_ai_actions.py tests/test_file_compatibility.py tests/test_workspace_ui.py tests/test_autofit_ui.py tests/test_formula_extended.py tests/test_name_manager.py tests/test_data_validation.py tests/test_ribbon_tools.py tests/test_canvas_cell_formatting.py tests/test_font_family_size_073.py tests/test_image_editor.py tests/test_image_localization_072.py tests/test_image_drag_cache_074.py tests/test_image_drag_throttle_075.py tests/test_ribbon_actions_060.py tests/test_autofilter_ui_061.py tests/test_conditional_formatting_062.py tests/test_chart_editor_063.py tests/test_print_preview_064.py tests/test_workbook_tools_065.py tests/test_goal_seek_066.py tests/test_data_validation_input_067.py tests/test_table_manager_068.py tests/test_date_time_069.py tests/test_formula_criteria_076.py tests/test_machine_import_070.py tests/test_auto_update_071.py lxc_updater.py
           if ($LASTEXITCODE -ne 0) { throw "Python syntax check failed." }
-          python -m unittest tests.test_canvas_cell_formatting tests.test_font_family_size_073 tests.test_image_editor tests.test_image_localization_072 -v
+          python -m unittest tests.test_canvas_cell_formatting tests.test_font_family_size_073 tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 -v
           if ($LASTEXITCODE -ne 0) { throw "Image/localization regression tests failed." }
+          python -m unittest tests.test_formula_criteria_076 -v
+          if ($LASTEXITCODE -ne 0) { throw "Formula criteria range-integrity tests failed." }
           Pop-Location
 
           $manifest = [ordered]@{
@@ -218,7 +238,7 @@ jobs:
             patch_order = $patches
             generated_utc = (Get-Date).ToUniversalTime().ToString("o")
             python_version = (python --version 2>&1 | Out-String).Trim()
-            status = "assembled-and-pycompiled"
+            status = "assembled-pycompiled-and-targeted-tests-passed"
           }
           $manifest | ConvertTo-Json -Depth 5 | Set-Content (Join-Path $project "SOURCE_PROVENANCE.json") -Encoding utf8
           $out = Join-Path $PWD "effective-source"

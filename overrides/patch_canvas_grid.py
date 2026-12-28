@@ -217,6 +217,9 @@ for old_name, new_name in [
     ("_lxc_grid_paste", "_lxc_grid_paste_v045"),
 ]:
     runtime = runtime.replace(old_name, new_name)
+# Keep the historical method name available for compatibility and unit tests;
+# the application internals continue using the versioned implementation.
+runtime += chr(10) + "SpreadsheetApp._lxc_grid_draw = SpreadsheetApp._lxc_grid_draw_v045" + chr(10)
 # Install the canvas overrides BEFORE the application startup guard.  The old
 # patch appended methods after mainloop(), so the visible window kept the legacy grid.
 entry = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", s)
