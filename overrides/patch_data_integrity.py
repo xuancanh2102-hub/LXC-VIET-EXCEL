@@ -149,7 +149,22 @@ def _lxc_sort_selection_v049(self, reverse=False):
             row for row in snapshots
             if all(row["cells"][col - 1]["value"] in (None, "") for col in range(left, right + 1))
         ]
-        populated.sort(key=sort_key, reverse=bool(reverse))
+        from functools import cmp_to_key
+
+        def compare_rows(first, second):
+            first_keys, second_keys = sort_key(first), sort_key(second)
+            for first_key, second_key in zip(first_keys, second_keys):
+                if first_key[0] == 5 and second_key[0] != 5:
+                    return 1
+                if second_key[0] == 5 and first_key[0] != 5:
+                    return -1
+                if first_key == second_key:
+                    continue
+                result = -1 if first_key < second_key else 1
+                return -result if reverse else result
+            return 0
+
+        populated.sort(key=cmp_to_key(compare_rows))
         ordered = populated + blanks
 
         self._lxc_history_push()
