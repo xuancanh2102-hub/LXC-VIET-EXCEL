@@ -43,7 +43,7 @@ def preview_csv_import(path, encoding="auto", delimiter="auto", has_header=True,
     except UnicodeDecodeError as exc:
         raise ValueError("The selected encoding cannot decode this CSV file.") from exc
     # Normalize physical line endings, including newlines inside quoted fields.
-    text = text.replace("\\r\\n", "\\n").replace("\\r", "\\n")
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
     delimiter_names = {"comma": ",", "semicolon": ";", "tab": "\t", "pipe": "|"}
     delimiter_key = str(delimiter or "auto").strip().lower()
     if delimiter_key in delimiter_names:
