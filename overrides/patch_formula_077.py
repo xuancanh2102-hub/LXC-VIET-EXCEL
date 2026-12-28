@@ -39,7 +39,7 @@ block = r'''
             if name in ("ISERROR", "ISERR", "ISNA"):
                 if len(args) != 1: raise ValueError(name + " arguments")
                 value = args[0]
-                is_error = isinstance(value, str) and value.startswith("#") and value.endswith(("!", "?", "/0!"))
+                is_error = isinstance(value, str) and value.upper() in ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?", "#NUM!", "#N/A", "#SPILL!", "#CALC!", "#FIELD!", "#BLOCKED!", "#UNKNOWN!")
                 if name == "ISNA": return isinstance(value, str) and value.upper() == "#N/A"
                 if name == "ISERR": return is_error and value.upper() != "#N/A"
                 return is_error
