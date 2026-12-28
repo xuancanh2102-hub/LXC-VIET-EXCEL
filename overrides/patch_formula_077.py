@@ -6,6 +6,26 @@ s = p.read_text(encoding="utf-8")
 if "LXC_FORMULA_TEXT_ERROR_077" in s:
     raise SystemExit("Formula text/error compatibility patch already applied")
 
+call_anchor = '            if name == "IF":'
+if call_anchor not in s:
+    raise SystemExit("Formula call dispatch anchor missing")
+error_dispatch = r'''
+            if name in ("ISERROR", "ISERR", "ISNA"):
+                if len(node.args) != 1: raise ValueError(name + " arguments")
+                try:
+                    checked = evaluate(node.args[0])
+                except Exception:
+                    return name != "ISNA"
+                error_codes = ("#NULL!", "#DIV/0!", "#VALUE!", "#REF!", "#NAME?",
+                               "#NUM!", "#N/A", "#SPILL!", "#CALC!", "#FIELD!",
+                               "#BLOCKED!", "#UNKNOWN!")
+                is_error = isinstance(checked, str) and checked.upper() in error_codes
+                if name == "ISNA": return isinstance(checked, str) and checked.upper() == "#N/A"
+                if name == "ISERR": return is_error and checked.upper() != "#N/A"
+                return is_error
+'''
+s = s.replace(call_anchor, error_dispatch + "\n" + call_anchor, 1)
+
 anchor = '            if name == "PRODUCT":'
 if anchor not in s:
     raise SystemExit("Formula dispatch anchor missing")
