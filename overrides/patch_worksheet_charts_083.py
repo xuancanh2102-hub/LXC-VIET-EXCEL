@@ -217,8 +217,8 @@ def _lxc_chart_draw_083(canvas, ws, charts):
 
 
 SpreadsheetApp._lxc_chart_range_values_083 = staticmethod(_lxc_chart_range_values_083)
-SpreadsheetApp._lxc_chart_specs_083 = _lxc_chart_specs_083
-SpreadsheetApp._lxc_chart_draw_083 = _lxc_chart_draw_083
+SpreadsheetApp._lxc_chart_specs_083 = staticmethod(_lxc_chart_specs_083)
+SpreadsheetApp._lxc_chart_draw_083 = staticmethod(_lxc_chart_draw_083)
 SpreadsheetApp._lxc_chart_original_grid_draw_083 = SpreadsheetApp._lxc_grid_draw
 def _lxc_grid_draw_with_charts_083(self):
     self._lxc_chart_original_grid_draw_083()
