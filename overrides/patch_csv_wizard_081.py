@@ -1,6 +1,7 @@
 """Install the CSV import preview wizard into app.py."""
 from pathlib import Path
 import ast
+import re
 
 p = Path("app.py")
 source = p.read_text(encoding="utf-8")
@@ -342,12 +343,10 @@ def _lxc_csv_init_081(self, *args, **kwargs):
             refresh()
 SpreadsheetApp.__init__ = _lxc_csv_init_081
 '''
-anchor = 'if __name__ == "__main__":'
-if anchor not in source:
-    anchor = "if __name__=='__main__':"
-if anchor not in source:
+anchor = re.search(r"(?m)^if\s+__name__\s*==\s*['\"]__main__['\"]\s*:", source)
+if not anchor:
     raise SystemExit("Application startup guard not found")
-candidate = source.replace(anchor, runtime + "\n\n" + anchor, 1)
+candidate = source[:anchor.start()] + runtime + "\n\n" + source[anchor.start():]
 ast.parse(candidate)
 p.write_text(candidate, encoding="utf-8")
 print("CSV import wizard 0.8.1 installed")
