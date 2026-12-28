@@ -26,6 +26,10 @@
 - Bổ sung LEN, CHAR/UNICHAR, CODE/UNICODE, CLEAN, ISERROR, ISERR, ISNA, NA, TEXTBEFORE và TEXTAFTER cho nhóm công thức phổ biến.
 - Nhánh phát triển chỉ chạy kiểm thử Windows chuyên biệt cho phần mới, tái sử dụng mã nguồn hiệu lực đã xác thực; kiểm thử toàn bộ và đóng gói được để dành cho giai đoạn phát hành cuối.
 
+## Nâng cấp công thức 0.7.8 — ngày tháng và ngày làm việc
+- Bổ sung DAYS, EDATE, EOMONTH, ISOWEEKNUM, WEEKNUM, NETWORKDAYS và WORKDAY; hỗ trợ loại trừ ngày nghỉ được truyền dưới dạng vùng hoặc giá trị ngày.
+- Có bộ kiểm thử Windows chuyên biệt cho tính ngày nhuận, chuyển tháng, tuần ISO, cuối tuần, ngày lễ và tính ngày làm việc lùi.
+
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
