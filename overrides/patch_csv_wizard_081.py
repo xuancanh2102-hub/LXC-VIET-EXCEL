@@ -76,6 +76,7 @@ def preview_csv_import(path, encoding="auto", delimiter="auto", has_header=True,
         warnings.append("Rows with different column counts were padded or clipped: " +
                         ", ".join(str(x) for x in ragged[:20]))
     normalized = [list(row[:width]) + [""] * max(0, width - len(row)) for row in rows]
+    normalized = [row for row in normalized if any(str(value).strip() for value in row)]
     if has_header:
         raw_headers = [str(v).strip() for v in normalized[0]]
         headers = []
@@ -194,8 +195,16 @@ def import_csv_to_workbook(workbook, preview, sheet_name=None, column_types=None
         ws.append(row)
     if ws.max_row >= 1:
         from openpyxl.styles import Font
+        from copy import copy
         for cell in ws[1]:
-            cell.font = cell.font.copy(bold=True)
+            font = copy(cell.font)
+            font.bold = True
+            cell.font = font
+        for row_index, row in enumerate(converted, start=2):
+            for col_index, value in enumerate(row, start=1):
+                cell = ws.cell(row=row_index, column=col_index)
+                if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
+                    cell.data_type = "s"
         ws.freeze_panes = "A2"
         ws.auto_filter.ref = ws.dimensions
     return ws
@@ -318,6 +327,20 @@ def _lxc_csv_import_wizard(self):
 SpreadsheetApp.import_csv_wizard = _lxc_csv_import_wizard
 SpreadsheetApp.preview_csv_import = staticmethod(preview_csv_import)
 SpreadsheetApp.import_csv_to_workbook = staticmethod(import_csv_to_workbook)
+
+# Add the wizard to the existing Data ribbon after the ribbon patch has run.
+_lxc_csv_original_init_081 = SpreadsheetApp.__init__
+def _lxc_csv_init_081(self, *args, **kwargs):
+    _lxc_csv_original_init_081(self, *args, **kwargs)
+    groups = getattr(self, "_lxc_ribbon_commands_v049", None)
+    if isinstance(groups, dict):
+        items = groups.setdefault("Dữ liệu", [])
+        if not any(item[1] == "Nhập CSV" for item in items):
+            items.append(("⇩", "Nhập CSV", self.import_csv_wizard))
+        refresh = getattr(self, "_lxc_refresh_ribbon_bar_v049", None)
+        if callable(refresh):
+            refresh()
+SpreadsheetApp.__init__ = _lxc_csv_init_081
 '''
 anchor = 'if __name__ == "__main__":'
 if anchor not in source:
