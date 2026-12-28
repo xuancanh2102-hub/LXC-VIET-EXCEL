@@ -116,6 +116,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/test_formula_criteria_076.py') (Join-Path $project 'tests/test_formula_criteria_076.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_077.py') (Join-Path $project 'patch_formula_077.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_077.py') (Join-Path $project 'tests/test_formula_077.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/patch_formula_078.py') (Join-Path $project 'patch_formula_078.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_formula_078.py') (Join-Path $project 'tests/test_formula_078.py') -Force
           Push-Location $project
           python patch_ui.py
           if ($LASTEXITCODE -ne 0) { throw 'UI patch failed.' }
@@ -183,6 +185,9 @@ jobs:
           python patch_formula_criteria_076.py
           if ($LASTEXITCODE -ne 0) { throw 'Formula criteria dimension patch failed.' }
           python patch_formula_077.py
+          if ($LASTEXITCODE -ne 0) { throw 'Formula text/error compatibility patch failed.' }
+          python patch_formula_078.py
+          if ($LASTEXITCODE -ne 0) { throw 'Date arithmetic formula patch failed.' }
           if ($LASTEXITCODE -ne 0) { throw 'Formula text/error compatibility patch failed.' }
           if ($LASTEXITCODE -ne 0) { throw 'Formula criteria range-integrity patch failed.' }
           python patch_tests.py
