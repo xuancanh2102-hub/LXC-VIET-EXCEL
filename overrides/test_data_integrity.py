@@ -9,6 +9,7 @@ from openpyxl.styles import PatternFill
 from app import (
     SpreadsheetApp,
     _lxc_assert_rows_unmerged_v054,
+    _lxc_header_candidate_v054,
 )
 
 
@@ -76,6 +77,24 @@ class DataIntegrityTests(unittest.TestCase):
 
         self.assertEqual([self.ws.cell(row, 3).value for row in range(2, 5)],
                          ["high secondary", "low secondary", "blank primary"])
+
+    def test_header_candidate_detects_unique_text_labels_above_numeric_data(self):
+        self.ws["A1"], self.ws["B1"] = "Product", "Quantity"
+        self.ws["A2"], self.ws["B2"] = "Glass", 12
+        self.ws["A3"], self.ws["B3"] = "Mirror", 5
+        self.assertTrue(_lxc_header_candidate_v054(self.ws, 1, 1, 2, 3))
+
+    def test_sort_can_keep_detected_header_row_unchanged(self):
+        self.app._lxc_selection_range_v048 = (1, 1, 3, 2)
+        self.ws["A1"], self.ws["B1"] = "Product", "Quantity"
+        self.ws["A2"], self.ws["B2"] = "Glass", 12
+        self.ws["A3"], self.ws["B3"] = "Mirror", 5
+
+        with patch("app.messagebox.askyesno", return_value=True):
+            SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        self.assertEqual((self.ws["A1"].value, self.ws["B1"].value), ("Product", "Quantity"))
+        self.assertEqual([self.ws.cell(row, 2).value for row in (2, 3)], [5, 12])
 
     def test_duplicate_removal_compacts_entire_rows_and_keeps_formula(self):
         self.app._lxc_selection_range_v048 = (2, 1, 4, 1)
