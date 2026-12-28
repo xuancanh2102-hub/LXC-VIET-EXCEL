@@ -553,18 +553,58 @@ jobs:
 
       - name: Record actual LXC GUI test video
         shell: pwsh
-        timeout-minutes: 5
         run: |
           python -m pip install --disable-pip-version-check pyautogui imageio-ffmpeg
           $exe = Join-Path $env:PROJECT_DIR 'dist/LXC VIET EXCEL.exe'
           $video = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_GUI_Test.mp4'
           if (!(Test-Path $exe)) { throw 'Application executable not found.' }
-          $proc = Start-Process -FilePath $exe -PassThru
+          Add-Type -TypeDefinition @'
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public class LxcVideoWindow {
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extra);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            public static IntPtr FindMainWindow() {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                if (IsWindowVisible(hWnd)) {
+                  StringBuilder title = new StringBuilder(512);
+                  GetWindowText(hWnd, title, title.Capacity);
+                  if (title.ToString().IndexOf("LXC VIET EXCEL", StringComparison.OrdinalIgnoreCase) >= 0) {
+                    found = hWnd;
+                    return false;
+                  }
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
+          }
+          '@
+          $proc = $null
           $recorder = $null
           try {
-            $deadline = (Get-Date).AddSeconds(40)
-            do { Start-Sleep -Milliseconds 500; $proc.Refresh() } while ($proc.MainWindowHandle -eq [IntPtr]::Zero -and !$proc.HasExited -and (Get-Date) -lt $deadline)
-            if ($proc.HasExited -or $proc.MainWindowHandle -eq [IntPtr]::Zero) { throw 'LXC main window did not appear; GUI recording cannot proceed.' }
+            # Reuse a window left alive by the preceding screenshot capture if present.
+            $hwnd = [LxcVideoWindow]::FindMainWindow()
+            if ($hwnd -eq [IntPtr]::Zero) {
+              $proc = Start-Process -FilePath $exe -PassThru
+              $deadline = (Get-Date).AddSeconds(40)
+              do {
+                $proc.Refresh()
+                $hwnd = [LxcVideoWindow]::FindMainWindow()
+                if ($hwnd -ne [IntPtr]::Zero) { break }
+                if ($proc.HasExited) { throw "LXC exited during GUI test startup (exit code $($proc.ExitCode))." }
+                Start-Sleep -Milliseconds 500
+              } while ((Get-Date) -lt $deadline)
+            }
+            if ($hwnd -eq [IntPtr]::Zero) {
+              $diag = Join-Path $env:TEMP 'LXC_VIET_EXCEL_startup.log'
+              $detail = if (Test-Path $diag) { Get-Content $diag -Raw } else { 'No startup diagnostic log was written.' }
+              throw "No visible LXC VIET EXCEL window was found for GUI recording. Startup log: $detail"
+            }
             $ffmpeg = (python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())').Trim()
             $recorder = Start-Process -FilePath $ffmpeg -ArgumentList @('-y','-f','gdigrab','-framerate','12','-i','desktop','-t','22','-vf','scale=trunc(iw/2)*2:trunc(ih/2)*2','-an','-c:v','libx264','-preset','ultrafast','-pix_fmt','yuv420p',$video) -PassThru -NoNewWindow
             Start-Sleep -Seconds 2
@@ -578,7 +618,7 @@ jobs:
           }
           finally {
             if ($recorder -and !$recorder.HasExited) { Stop-Process -Id $recorder.Id -Force -ErrorAction SilentlyContinue }
-            if (!$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
+            if ($proc -and !$proc.HasExited) { Stop-Process -Id $proc.Id -Force -ErrorAction SilentlyContinue }
           }
 
       - name: Upload actual GUI test video
