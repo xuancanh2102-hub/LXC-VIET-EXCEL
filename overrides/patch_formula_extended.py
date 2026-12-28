@@ -2,6 +2,54 @@ from pathlib import Path
 
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
+
+# Preserve worksheet range geometry before lookup/array functions are injected.
+# This keeps VLOOKUP, HLOOKUP, XLOOKUP and SUMPRODUCT correct even when the
+# later criteria patch is changed independently.
+if "_LXCFormulaRange_076" not in s:
+    class_code = r'''
+class _LXCFormulaRange_076(list):
+    def __init__(self, values, rows, cols, top, left, cell_getter):
+        super().__init__(values)
+        self.rows = rows
+        self.cols = cols
+        self.top = top
+        self.left = left
+        self._cell_getter = cell_getter
+
+    @staticmethod
+    def _column_name(index):
+        result = ""
+        while index:
+            index, remainder = divmod(index - 1, 26)
+            result = chr(65 + remainder) + result
+        return result
+
+    def resized_values(self, rows, cols):
+        return [
+            self._cell_getter(f"{self._column_name(col)}{row}")
+            for row in range(self.top, self.top + rows)
+            for col in range(self.left, self.left + cols)
+        ]
+'''
+    anchor_range_class = "def safe_eval_formula("
+    if anchor_range_class not in s:
+        raise SystemExit("Formula evaluator definition missing for range metadata")
+    s = s.replace(anchor_range_class, class_code + "\n\n" + anchor_range_class, 1)
+    old_range = '''        for row in range(top, bottom + 1):
+            for col in range(left, right + 1):
+                result.append(cell_value(f"{col_name(col)}{row}"))
+        return result'''
+    new_range = '''        for row in range(top, bottom + 1):
+            for col in range(left, right + 1):
+                result.append(cell_value(f"{col_name(col)}{row}"))
+        return _LXCFormulaRange_076(
+            result, bottom - top + 1, right - left + 1, top, left, cell_value
+        )'''
+    if old_range not in s:
+        raise SystemExit("Formula range-value return anchor missing for range metadata")
+    s = s.replace(old_range, new_range, 1)
+
 if "LXC_FORMULA_FUNCTIONS_055" in s:
     raise SystemExit("Extended formula functions already applied")
 
