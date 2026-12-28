@@ -8,6 +8,7 @@ on:
       - '.github/workflows/targeted-regression.yml'
   workflow_dispatch:
 permissions:
+  actions: read
   contents: read
 jobs:
   formula-077:
@@ -19,35 +20,24 @@ jobs:
         with:
           python-version: '3.11'
           architecture: x64
-      - name: Extract production source
+      - name: Download previously validated effective source baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-d55af6f087b11bb22812a6afa6feda755d5a9781
+          path: effective-source
+          run-id: 52280227698
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply only new patch and run focused regression
         shell: pwsh
         run: |
-          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
-          if (-not $zip) { throw 'Source ZIP not found.' }
-          Expand-Archive -LiteralPath $zip.FullName -DestinationPath source -Force
-          $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
-          if (!(Test-Path (Join-Path $project 'app.py'))) { throw 'Production app.py missing.' }
-          Copy-Item 'overrides/patch_formula_engine.py' $project -Force
-          Copy-Item 'overrides/patch_formula_extended.py' $project -Force
-          Copy-Item 'overrides/patch_date_time_069.py' $project -Force
-          Copy-Item 'overrides/patch_formula_criteria_076.py' $project -Force
+          $app = Get-ChildItem -Path 'effective-source' -Filter 'app.py' -Recurse | Select-Object -First 1
+          if (-not $app) { throw 'app.py missing from validated effective source artifact.' }
+          $project = $app.DirectoryName
           Copy-Item 'overrides/patch_formula_077.py' $project -Force
-          Copy-Item 'overrides/test_formula_extended.py' (Join-Path $project 'test_formula_extended.py') -Force
-          Copy-Item 'overrides/test_date_time_069.py' (Join-Path $project 'test_date_time_069.py') -Force
-          Copy-Item 'overrides/test_formula_criteria_076.py' (Join-Path $project 'test_formula_criteria_076.py') -Force
           Copy-Item 'overrides/test_formula_077.py' (Join-Path $project 'test_formula_077.py') -Force
           Push-Location $project
-          python -m pip install --disable-pip-version-check openpyxl pillow
-          python patch_formula_engine.py
-          if ($LASTEXITCODE -ne 0) { throw 'Formula engine assembly failed.' }
-          python patch_formula_extended.py
-          if ($LASTEXITCODE -ne 0) { throw 'Extended formula assembly failed.' }
-          python patch_date_time_069.py
-          if ($LASTEXITCODE -ne 0) { throw 'Date/time formula assembly failed.' }
-          python patch_formula_criteria_076.py
-          if ($LASTEXITCODE -ne 0) { throw 'Formula criteria assembly failed.' }
           python patch_formula_077.py
-          if ($LASTEXITCODE -ne 0) { throw 'Formula 077 assembly failed.' }
+          if ($LASTEXITCODE -ne 0) { throw 'New formula patch assembly failed.' }
           python -m unittest test_formula_077 -v
           if ($LASTEXITCODE -ne 0) { throw 'New formula 077 regression failed.' }
           Pop-Location
