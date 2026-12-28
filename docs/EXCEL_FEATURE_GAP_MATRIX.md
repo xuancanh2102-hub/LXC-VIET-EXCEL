@@ -34,7 +34,7 @@ This is an engineering backlog, not a claim that the features below have already
 | Power Query / Get & Transform | Thiếu | Add repeatable import/transform steps, type inference, preview, error rows, source provenance, refresh, and cancellation. |
 | Data Model / Power Pivot | Thiếu | Separate analytical model, relationships, measures, and documented compatibility boundary. |
 | Dynamic arrays / spill formulas | Thiếu | Add array evaluation, spill-range ownership, #SPILL! errors, and formula compatibility tests. |
-| Advanced formula library | Thiếu | Expand lookup/reference, date/time, financial, statistical, engineering, text, information, and modern Excel functions. |
+| Advanced formula library | Một phần | 0.7.7–0.8.0 bổ sung nhóm text/error, date/workday, multi-criteria aggregates và advanced text functions; còn thiếu nhiều hàm tài chính/thống kê/kỹ thuật, dynamic arrays, dependency graph và conformance rộng. |
 | What-if analysis / Goal Seek / Scenario Manager | Một phần | 0.6.6 adds numerical Goal Seek for supported same-sheet formulas with bracket/secant solving and convergence/error handling. Scenario Manager, multi-sheet formula edge cases and full formula-engine conformance remain. CI pending. |
 | Sheet/workbook protection | Một phần | 0.6.5 adds sheet and workbook-structure protection/unprotection, password verification and XLSX persistence tests. Excel legacy protection hashes are not encryption. CI pending. |
 | Comments / threaded notes | Một phần | 0.6.5 adds cell comment add/remove and XLSX persistence. Threaded collaboration is not available. CI pending. |
