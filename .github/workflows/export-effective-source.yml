@@ -106,7 +106,6 @@ jobs:
             "test_name_manager.py",
             "patch_data_validation.py",
             "patch_ribbon_tools.py",
-            "patch_csv_wizard_081.py",
             "patch_image_editor.py",
             "patch_image_localization_072.py",
             "patch_image_drag_cache_074.py",
@@ -215,7 +214,8 @@ jobs:
             "patch_formula_080.py",
             "patch_machine_import_070.py",
             "patch_auto_update_071.py",
-            "patch_tests.py"
+            "patch_tests.py",
+            "patch_csv_wizard_081.py"
           )
           foreach ($patch in $patches) {
             Write-Host "Applying $patch"
