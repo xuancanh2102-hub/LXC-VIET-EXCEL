@@ -246,6 +246,55 @@ block = r'''
                 selected = candidates[-1] if approximate else candidates[0]
                 offset = (selected * cols + index_num - 1) if vertical else ((index_num - 1) * cols + selected)
                 return values[offset]
+            if name in ("XLOOKUP", "XMATCH"):
+                minimum = 3 if name == "XLOOKUP" else 2
+                maximum = 6 if name == "XLOOKUP" else 4
+                if len(args) < minimum or len(args) > maximum: raise ValueError(name + " arguments")
+                lookup = args[0]
+                lookup_range = args[1]
+                if not hasattr(lookup_range, "rows") or not hasattr(lookup_range, "cols"):
+                    raise ValueError(name + " requires a worksheet range")
+                lr, lc = int(lookup_range.rows), int(lookup_range.cols)
+                if lr > 1 and lc > 1: raise ValueError(name + " lookup array must be one-dimensional")
+                lookup_values = list(flatten([lookup_range]))
+                if name == "XLOOKUP":
+                    return_range = args[2]
+                    if not hasattr(return_range, "rows") or not hasattr(return_range, "cols"):
+                        raise ValueError("XLOOKUP return array must be a worksheet range")
+                    rr, rc = int(return_range.rows), int(return_range.cols)
+                    if rr > 1 and rc > 1: raise ValueError("XLOOKUP return array must be one-dimensional")
+                    return_values = list(flatten([return_range]))
+                    if len(return_values) != len(lookup_values): raise ValueError("XLOOKUP array dimensions")
+                    not_found = args[3] if len(args) >= 4 else "#N/A"
+                    match_mode = int(numeric(args[4])) if len(args) >= 5 else 0
+                    search_mode = int(numeric(args[5])) if len(args) >= 6 else 1
+                else:
+                    return_values = None
+                    not_found = "#N/A"
+                    match_mode = int(numeric(args[2])) if len(args) >= 3 else 0
+                    search_mode = int(numeric(args[3])) if len(args) >= 4 else 1
+                if match_mode not in (-1, 0, 1): raise ValueError(name + " match mode")
+                if search_mode not in (-1, 1): raise ValueError(name + " search mode")
+                def _xlookup_compare(left, right):
+                    if isinstance(left, str) and isinstance(right, str):
+                        a, b = left.casefold(), right.casefold()
+                    else:
+                        try: a, b = float(left), float(right)
+                        except (TypeError, ValueError): a, b = str(left).casefold(), str(right).casefold()
+                    return (a > b) - (a < b)
+                indexes = list(range(len(lookup_values)))
+                if search_mode == -1: indexes.reverse()
+                selected = None
+                if match_mode == 0:
+                    selected = next((i for i in indexes if _xlookup_compare(lookup_values[i], lookup) == 0), None)
+                else:
+                    eligible = [(i, value) for i, value in enumerate(lookup_values)
+                                if (_xlookup_compare(value, lookup) <= 0 if match_mode == -1 else _xlookup_compare(value, lookup) >= 0)]
+                    if eligible:
+                        target = (max if match_mode == -1 else min)(value for _, value in eligible)
+                        selected = next(i for i, value in eligible if _xlookup_compare(value, target) == 0)
+                if selected is None: return not_found if name == "XLOOKUP" else "#N/A"
+                return return_values[selected] if name == "XLOOKUP" else selected + 1
             if name == "INDEX":
                 if len(args) not in (2, 3): raise ValueError("INDEX arguments")
                 source = args[0]
