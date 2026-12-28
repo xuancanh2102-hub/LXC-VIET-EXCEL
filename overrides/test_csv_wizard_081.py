@@ -92,6 +92,23 @@ class CsvImportWizard081Tests(unittest.TestCase):
             ws = import_csv_to_workbook(wb, preview, sheet_name="Sheet")
             self.assertEqual(ws.title, "Sheet 2")
 
+    def test_formula_like_csv_text_is_imported_as_literal_text(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "formula.csv"
+            path.write_text("Code,Value\n00123,=HYPERLINK(\"https://example.com\",\"open\")\n", encoding="utf-8")
+            preview = preview_csv_import(path)
+            ws = import_csv_to_workbook(Workbook(), preview)
+            self.assertEqual(ws["B2"].value, '=HYPERLINK("https://example.com","open")')
+            self.assertEqual(ws["B2"].data_type, "s")
+
+    def test_blank_lines_are_skipped_without_losing_quoted_rows(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "blank.csv"
+            path.write_text("ID,Name\nA1,Glass\n\nA2,Machine\n", encoding="utf-8")
+            preview = preview_csv_import(path)
+            self.assertEqual(preview["row_count"], 2)
+            self.assertEqual([row[0] for row in preview["data_rows"]], ["A1", "A2"])
+
     def test_empty_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "empty.csv"
