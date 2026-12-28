@@ -85,6 +85,20 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=MATCH(25,C1:C3,1)", cells), "2")
         self.assertEqual(self.calc("=VLOOKUP(\"missing\",A1:C3,2,FALSE)", cells), "#VALUE!")
 
+    def test_xlookup_and_xmatch(self):
+        cells = {
+            "A1": "A001", "A2": "A002", "A3": "A003",
+            "B1": "Lan", "B2": "Mai", "B3": "Nam",
+            "C1": 10, "C2": 20, "C3": 30,
+        }
+        self.assertEqual(self.calc('=XLOOKUP("A002",A1:A3,B1:B3)', cells), "Mai")
+        self.assertEqual(self.calc('=XLOOKUP("missing",A1:A3,B1:B3,"Không có")', cells), "Không có")
+        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,, -1)', cells), "Mai")
+        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,, 1)', cells), "Nam")
+        self.assertEqual(self.calc('=XMATCH("A003",A1:A3)', cells), "3")
+        self.assertEqual(self.calc('=XMATCH("A001",A1:A3,0,-1)', cells), "1")
+        self.assertEqual(self.calc('=XMATCH("missing",A1:A3)', cells), "#N/A")
+
     def test_statistics_and_sumproduct(self):
         self.assertEqual(self.calc("=VARP(A1:A3)", {"A1": 1, "A2": 2, "A3": 3}), "0.6666666666666666")
         self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {"A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5, "B3": 6}), "32")
