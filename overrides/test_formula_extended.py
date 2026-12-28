@@ -14,6 +14,12 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=ISTEXT(A4)", cells), "TRUE")
         self.assertEqual(self.calc("=ISLOGICAL(A5)", cells), "TRUE")
 
+    def test_textjoin_handles_ranges_and_empty_values(self):
+        cells = {"A1": "North", "A2": "", "A3": "South", "A4": None}
+        self.assertEqual(self.calc('=TEXTJOIN("-",TRUE,A1:A4)', cells), "North-South")
+        self.assertEqual(self.calc('=TEXTJOIN("-",FALSE,A1:A3)', cells), "North--South")
+        self.assertEqual(self.calc('=TEXTJOIN(",",TRUE,"A","B","C")'), "A,B,C")
+
     def test_text_functions(self):
         self.assertEqual(self.calc('=PROPER("hello WORLD")'), "Hello World")
         self.assertEqual(self.calc('=MID("abcdef",2,3)'), "bcd")

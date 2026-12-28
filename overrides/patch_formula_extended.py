@@ -27,6 +27,22 @@ block = r'''
             if name == "ISLOGICAL":
                 if len(args) != 1: raise ValueError("ISLOGICAL arguments")
                 return isinstance(args[0], bool)
+            if name == "TEXTJOIN":
+                if len(args) < 3: raise ValueError("TEXTJOIN arguments")
+                delimiter = str(args[0] if args[0] is not None else "")
+                ignore_empty = bool(args[1])
+                values = []
+                for value in flatten(args[2:]):
+                    if value is None or value == "":
+                        if ignore_empty: continue
+                        values.append("")
+                    elif isinstance(value, bool):
+                        values.append("TRUE" if value else "FALSE")
+                    else:
+                        values.append(str(value))
+                result = delimiter.join(values)
+                if len(result) > 32767: raise ValueError("TEXTJOIN result too long")
+                return result
             if name == "EXACT":
                 if len(args) != 2: raise ValueError("EXACT arguments")
                 return str(args[0] if args[0] is not None else "") == str(args[1] if args[1] is not None else "")
