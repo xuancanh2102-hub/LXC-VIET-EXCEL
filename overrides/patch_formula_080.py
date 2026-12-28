@@ -87,7 +87,7 @@ block = r'''
                 if position < 0: raise ValueError(name + " not found")
                 return position + 1
 '''
-candidate = s.replace(anchor, block + "\\n" + anchor, 1)
+candidate = s.replace(anchor, block + "\n" + anchor, 1)
 ast.parse(candidate)
 p.write_text(candidate, encoding="utf-8")
 print("Advanced text functions installed")
