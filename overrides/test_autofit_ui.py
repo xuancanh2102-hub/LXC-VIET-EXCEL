@@ -68,5 +68,36 @@ class AutoFitGeometryTests(unittest.TestCase):
         self.assertNotIn("return _lxc_grid_drag_v048(self, event)", drag)
 
 
+    def test_manual_dimensions_roundtrip_through_openpyxl_worksheet(self):
+        workbook = app.openpyxl.Workbook()
+        sheet = workbook.active
+        grid = SimpleNamespace(
+            wb=workbook, current_sheet=sheet.title,
+            _sheet=lambda: workbook[workbook.active.title],
+            _lxc_col_widths_v050={}, _lxc_row_heights_v050={},
+            _lxc_size_prefix_cache_v050={},
+        )
+        app._lxc_store_col_dimension_v050(grid, 3, 175)
+        app._lxc_store_row_dimension_v050(grid, 8, 48)
+        self.assertAlmostEqual(sheet.column_dimensions["C"].width, 25.0)
+        self.assertAlmostEqual(sheet.row_dimensions[8].height, 36.0)
+        restored = SimpleNamespace(
+            wb=workbook, current_sheet=sheet.title,
+            _sheet=lambda: workbook[workbook.active.title],
+            _lxc_size_prefix_cache_v050={},
+        )
+        self.assertTrue(app._lxc_load_sheet_sizes_v050(restored, sheet))
+        self.assertEqual(restored._lxc_col_widths_v050[3], 175)
+        self.assertEqual(restored._lxc_row_heights_v050[8], 48)
+
+    def test_autofit_size_storage_is_wired_to_renderer(self):
+        import inspect
+        render = inspect.getsource(app.SpreadsheetApp._lxc_grid_render_sheet_v048)
+        drag = inspect.getsource(app.SpreadsheetApp._lxc_grid_drag_v048)
+        self.assertIn("_lxc_load_sheet_sizes_v050", render)
+        self.assertIn("_lxc_store_col_dimension_v050", drag)
+        self.assertIn("_lxc_store_row_dimension_v050", drag)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
