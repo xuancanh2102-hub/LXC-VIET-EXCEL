@@ -14,12 +14,14 @@ class FormulaTextError077Tests(unittest.TestCase):
         self.assertEqual(self.calc('=CHAR(0)'), "#VALUE!")
 
     def test_clean_removes_ascii_control_characters(self):
-        self.assertEqual(self.calc('=CLEAN("A\\tB\\nC")'), "ABC")
+        formula = '=CLEAN("A' + chr(9) + 'B' + chr(10) + 'C")'
+        self.assertEqual(self.calc(formula), "ABC")
 
     def test_error_inspection_functions(self):
         self.assertEqual(self.calc('=ISERROR(1/0)'), "TRUE")
         self.assertEqual(self.calc('=ISERR(1/0)'), "TRUE")
         self.assertEqual(self.calc('=ISNA(NA())'), "TRUE")
+        self.assertEqual(self.calc('=ISERROR(NA())'), "TRUE")
         self.assertEqual(self.calc('=ISERROR("ordinary text")'), "FALSE")
         self.assertEqual(self.calc('=ISERR(NA())'), "FALSE")
 
