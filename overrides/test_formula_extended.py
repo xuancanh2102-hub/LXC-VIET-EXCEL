@@ -93,8 +93,8 @@ class ExtendedFormulaTests(unittest.TestCase):
         }
         self.assertEqual(self.calc('=XLOOKUP("A002",A1:A3,B1:B3)', cells), "Mai")
         self.assertEqual(self.calc('=XLOOKUP("missing",A1:A3,B1:B3,"Không có")', cells), "Không có")
-        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,, -1)', cells), "Mai")
-        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,, 1)', cells), "Nam")
+        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,"",-1)', cells), "Mai")
+        self.assertEqual(self.calc('=XLOOKUP(25,C1:C3,B1:B3,"",1)', cells), "Nam")
         self.assertEqual(self.calc('=XMATCH("A003",A1:A3)', cells), "3")
         self.assertEqual(self.calc('=XMATCH("A001",A1:A3,0,-1)', cells), "1")
         self.assertEqual(self.calc('=XMATCH("missing",A1:A3)', cells), "#N/A")
