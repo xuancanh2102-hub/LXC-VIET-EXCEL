@@ -22,6 +22,10 @@
 - AutoFit và chỉnh kích thước hàng/cột: tự căn theo nội dung, kéo biên tiêu đề để đổi kích thước; kích thước được ghi vào thuộc tính hàng/cột của XLSX và khôi phục theo từng worksheet khi mở lại.
 - Data Validation: tạo quy tắc danh sách, số nguyên, số thập phân, ngày, độ dài văn bản và công thức tùy chỉnh; lưu quy tắc trong XLSX. Giao diện quản lý quy tắc hiện ở mức cơ bản, chưa có dropdown cell renderer tương đương Excel.
 
+## Nâng cấp công thức 0.7.7 — hàm văn bản và kiểm tra lỗi
+- Bổ sung LEN, CHAR/UNICHAR, CODE/UNICODE, CLEAN, ISERROR, ISERR, ISNA, NA, TEXTBEFORE và TEXTAFTER cho nhóm công thức phổ biến.
+- Nhánh phát triển chỉ chạy kiểm thử Windows chuyên biệt cho phần mới, tái sử dụng mã nguồn hiệu lực đã xác thực; kiểm thử toàn bộ và đóng gói được để dành cho giai đoạn phát hành cuối.
+
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
