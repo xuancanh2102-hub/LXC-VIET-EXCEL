@@ -99,3 +99,5 @@ class WorksheetChartRenderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+# Focused regression: chart rendering and grid-layer integration.
