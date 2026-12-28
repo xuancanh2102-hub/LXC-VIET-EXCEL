@@ -190,6 +190,10 @@ def _lxc_chart_draw_083(canvas, ws, charts):
                                                 outline="", tags=(tag,))
             if spec["kind"] in ("line", "area") and len(points) > 1:
                 flat = [coordinate for point in points for coordinate in point]
+                if spec["kind"] == "area":
+                    polygon = [points[0][0], plot_bottom] + flat + [points[-1][0], plot_bottom]
+                    canvas.create_polygon(*polygon, fill=palette[item_index % len(palette)],
+                                           outline="", stipple="gray25", tags=(tag,))
                 canvas.create_line(*flat, fill=palette[item_index % len(palette)],
                                    width=2, smooth=False, tags=(tag,))
                 for px, py in points:
