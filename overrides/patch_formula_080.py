@@ -64,7 +64,7 @@ block = r'''
                 if len(args) != 1: raise ValueError("PROPER arguments")
                 import re
                 source = "" if args[0] is None else str(args[0]).lower()
-                return re.sub(r"(^|[^\\w])([\\w])", lambda m: m.group(1) + m.group(2).upper(), source, flags=re.UNICODE)
+                return re.sub(r"(^|[^\w])([\w])", lambda m: m.group(1) + m.group(2).upper(), source, flags=re.UNICODE)
 
             if name == "REPT":
                 if len(args) != 2: raise ValueError("REPT arguments")
