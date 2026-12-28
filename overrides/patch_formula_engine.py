@@ -266,6 +266,9 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "NOT":
                 if len(node.args) != 1: raise ValueError("NOT arguments")
                 return not truth(evaluate(node.args[0]))
+            if name == "XOR":
+                if not node.args: raise ValueError("XOR arguments")
+                return sum(1 for arg in node.args if truth(evaluate(arg))) % 2 == 1
             args = [evaluate(arg) for arg in node.args]
             flat = list(flatten(args))
             nums = numeric_items(args)
@@ -319,6 +322,50 @@ def safe_eval_formula(expr, cell_values, _depth=0):
                 matched = [idx for idx in range(size) if all(criteria_match(values[idx], criterion) for values, criterion in pairs)]
                 if name == "COUNTIFS": return len(matched)
                 return sum(numeric(sum_values[idx]) for idx in matched if idx < len(sum_values))
+            if name == "CHOOSE":
+                if len(args) < 2: raise ValueError("CHOOSE arguments")
+                index = int(numeric(args[0]))
+                if index < 1 or index >= len(args): raise ValueError("CHOOSE index")
+                return args[index]
+            if name == "EVEN":
+                if len(args) != 1: raise ValueError("EVEN arguments")
+                import math
+                value = numeric(args[0])
+                return (math.ceil(abs(value) / 2) * 2) * (-1 if value < 0 else 1)
+            if name == "ODD":
+                if len(args) != 1: raise ValueError("ODD arguments")
+                import math
+                value = numeric(args[0])
+                rounded = math.ceil(abs(value))
+                if rounded % 2 == 0: rounded += 1
+                return rounded * (-1 if value < 0 else 1)
+            if name == "FACT":
+                if len(args) != 1: raise ValueError("FACT arguments")
+                import math
+                value = numeric(args[0])
+                if value < 0 or value != int(value) or value > 170: raise ValueError("FACT bounds")
+                return math.factorial(int(value))
+            if name == "COMBIN":
+                if len(args) != 2: raise ValueError("COMBIN arguments")
+                import math
+                n, k = (numeric(x) for x in args)
+                if n < 0 or k < 0 or n != int(n) or k != int(k) or k > n: raise ValueError("COMBIN bounds")
+                return math.comb(int(n), int(k))
+            if name == "GCD":
+                import math
+                if not args: raise ValueError("GCD arguments")
+                values = [int(numeric(x)) for x in flat]
+                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("GCD integer arguments")
+                return math.gcd(*values)
+            if name == "LCM":
+                import math
+                if not args: raise ValueError("LCM arguments")
+                values = [int(numeric(x)) for x in flat]
+                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("LCM integer arguments")
+                result = 1
+                for value in values:
+                    result = 0 if result == 0 or value == 0 else abs(result * value) // math.gcd(result, value)
+                return result
             if name == "PRODUCT":
                 result = 1.0
                 for value in nums: result *= value

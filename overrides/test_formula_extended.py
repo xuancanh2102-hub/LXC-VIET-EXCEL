@@ -14,6 +14,21 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=ISTEXT(A4)", cells), "TRUE")
         self.assertEqual(self.calc("=ISLOGICAL(A5)", cells), "TRUE")
 
+    def test_logical_and_selection_functions(self):
+        self.assertEqual(self.calc("=XOR(TRUE,FALSE,TRUE)"), "FALSE")
+        self.assertEqual(self.calc("=XOR(TRUE,FALSE,FALSE)"), "TRUE")
+        self.assertEqual(self.calc('=CHOOSE(2,"red","green","blue")'), "green")
+
+    def test_integer_and_combinatoric_functions(self):
+        self.assertEqual(self.calc("=EVEN(3)"), "4")
+        self.assertEqual(self.calc("=EVEN(-3)"), "-4")
+        self.assertEqual(self.calc("=ODD(4)"), "5")
+        self.assertEqual(self.calc("=ODD(-4)"), "-5")
+        self.assertEqual(self.calc("=FACT(5)"), "120")
+        self.assertEqual(self.calc("=COMBIN(5,2)"), "10")
+        self.assertEqual(self.calc("=GCD(24,36,60)"), "12")
+        self.assertEqual(self.calc("=LCM(4,6,10)"), "60")
+
     def test_textjoin_handles_ranges_and_empty_values(self):
         cells = {"A1": "North", "A2": "", "A3": "South", "A4": None}
         self.assertEqual(self.calc('=TEXTJOIN("-",TRUE,A1:A4)', cells), "North-South")
