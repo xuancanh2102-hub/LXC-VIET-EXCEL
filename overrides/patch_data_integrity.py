@@ -98,7 +98,7 @@ def _lxc_clear_row_v054(ws, row, max_col):
 
 
 def _lxc_sort_selection_v049(self, reverse=False):
-    """Sort by the first selected column while moving complete worksheet rows."""
+    """Sort by selected columns, left-to-right, while moving complete worksheet rows."""
     try:
         ws = self._sheet()
         r1, c1, r2, c2 = getattr(
@@ -114,8 +114,7 @@ def _lxc_sort_selection_v049(self, reverse=False):
         max_col = max(1, ws.max_column)
         snapshots = [_lxc_row_snapshot_v054(ws, row, max_col) for row in range(top, bottom + 1)]
 
-        def sort_key(snapshot):
-            value = snapshot["cells"][left - 1]["value"]
+        def value_sort_key(value):
             if value is None or value == "":
                 return (5, "")
             if isinstance(value, bool):
@@ -134,9 +133,22 @@ def _lxc_sort_selection_v049(self, reverse=False):
             except Exception:
                 return (2, str(value).casefold())
 
-        # Keep blank-key rows at the bottom in both ascending and descending order.
-        populated = [row for row in snapshots if row["cells"][left - 1]["value"] not in (None, "")]
-        blanks = [row for row in snapshots if row["cells"][left - 1]["value"] in (None, "")]
+        # Selected columns are evaluated left-to-right as stable sort priorities.
+        # Rows with every selected key blank remain at the bottom in either direction.
+        def sort_key(snapshot):
+            return tuple(
+                value_sort_key(snapshot["cells"][col - 1]["value"])
+                for col in range(left, right + 1)
+            )
+
+        populated = [
+            row for row in snapshots
+            if any(row["cells"][col - 1]["value"] not in (None, "") for col in range(left, right + 1))
+        ]
+        blanks = [
+            row for row in snapshots
+            if all(row["cells"][col - 1]["value"] in (None, "") for col in range(left, right + 1))
+        ]
         populated.sort(key=sort_key, reverse=bool(reverse))
         ordered = populated + blanks
 
