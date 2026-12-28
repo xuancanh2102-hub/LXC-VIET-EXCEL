@@ -23,8 +23,10 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
     if not selected_values:
         raise ValueError("Hãy chọn ít nhất một giá trị để lọc.")
     region=(start_row,end_row,start_col,end_col)
-    if getattr(self,"_lxc_filter_region_061",None)!=region:
+    if (getattr(self,"_lxc_filter_ws_061",None) is not ws or
+        getattr(self,"_lxc_filter_region_061",None)!=region):
         self._lxc_filter_restore_061()
+        self._lxc_filter_ws_061=ws
         self._lxc_filter_region_061=region
         self._lxc_filter_original_hidden_061={
             row:bool(ws.row_dimensions[row].hidden) for row in range(start_row+1,end_row+1)
@@ -56,9 +58,14 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
     return hidden_by_filter
 
 def _lxc_filter_restore_061(self):
-    ws=self._sheet()
-    for row,was_hidden in getattr(self,"_lxc_filter_original_hidden_061",{}).items():
-        ws.row_dimensions[row].hidden=was_hidden
+    # Restore the exact worksheet on which the filter was applied. The active
+    # sheet may have changed since then; using self._sheet() would alter the
+    # wrong sheet and leave filtered rows hidden in the original one.
+    ws=getattr(self,"_lxc_filter_ws_061",None)
+    if ws is not None:
+        for row,was_hidden in getattr(self,"_lxc_filter_original_hidden_061",{}).items():
+            ws.row_dimensions[row].hidden=was_hidden
+    self._lxc_filter_ws_061=None
     self._lxc_filter_original_hidden_061={}
     self._lxc_filter_criteria_061={}
     self._lxc_filter_region_061=None
