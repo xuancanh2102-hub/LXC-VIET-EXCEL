@@ -123,6 +123,22 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertIsNone(self.ws["B4"].value)
         self.assertIsNone(self.ws["C4"].value)
 
+    def test_duplicate_removal_keeps_confirmed_header(self):
+        self.app._lxc_selection_range_v048 = (1, 1, 4, 2)
+        self.ws["A1"], self.ws["B1"] = "Product", "Qty"
+        self.ws["A2"], self.ws["B2"] = "Glass", 10
+        self.ws["A3"], self.ws["B3"] = "Glass", 99
+        self.ws["A4"], self.ws["B4"] = "Mirror", 5
+
+        with patch("app.messagebox.askyesno", return_value=True), \
+             patch("app.messagebox.showinfo"):
+            SpreadsheetApp._lxc_remove_duplicates_v049(self.app)
+
+        self.assertEqual((self.ws["A1"].value, self.ws["B1"].value), ("Product", "Qty"))
+        self.assertEqual((self.ws["A2"].value, self.ws["B2"].value), ("Glass", 10))
+        self.assertEqual((self.ws["A3"].value, self.ws["B3"].value), ("Mirror", 5))
+        self.assertIsNone(self.ws["A4"].value)
+
     def test_merged_cells_are_rejected_before_row_mutation(self):
         self.ws.merge_cells("A2:B2")
         with self.assertRaises(ValueError):
