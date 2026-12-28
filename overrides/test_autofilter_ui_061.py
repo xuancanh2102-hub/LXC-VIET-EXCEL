@@ -62,4 +62,16 @@ class AutoFilterTests(unittest.TestCase):
   self.assertFalse(first.row_dimensions[3].hidden)
   self.assertFalse(second.row_dimensions[2].hidden)
   self.assertIsNone(self.o._lxc_filter_ws_061)
+ def test_clear_filter_targets_original_sheet_after_switch(self):
+  first=self.o._sheet()
+  for row in [["City"],["Hanoi"],["HCMC"]]: first.append(row)
+  self.o._lxc_filter_apply_061(1,3,1,1,1,["Hanoi"])
+  second=self.o.wb.create_sheet("Other")
+  second.append(["Item"]); second.append(["Keep"])
+  second.auto_filter.ref="A1:A2"
+  self.o._sheet=lambda:second
+  self.o._lxc_filter_clear_061()
+  self.assertIsNone(first.auto_filter.ref)
+  self.assertFalse(first.row_dimensions[3].hidden)
+  self.assertEqual(second.auto_filter.ref,"A1:A2")
 if __name__=="__main__": unittest.main()
