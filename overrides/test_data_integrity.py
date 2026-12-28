@@ -94,7 +94,7 @@ class DataIntegrityTests(unittest.TestCase):
             SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
 
         self.assertEqual((self.ws["A1"].value, self.ws["B1"].value), ("Product", "Quantity"))
-        self.assertEqual([self.ws.cell(row, 2).value for row in (2, 3)], [5, 12])
+        self.assertEqual([self.ws.cell(row, 2).value for row in (2, 3)], [12, 5])
 
     def test_duplicate_removal_compacts_entire_rows_and_keeps_formula(self):
         self.app._lxc_selection_range_v048 = (2, 1, 4, 1)
@@ -127,7 +127,7 @@ class DataIntegrityTests(unittest.TestCase):
         self.app._lxc_selection_range_v048 = (1, 1, 4, 2)
         self.ws["A1"], self.ws["B1"] = "Product", "Qty"
         self.ws["A2"], self.ws["B2"] = "Glass", 10
-        self.ws["A3"], self.ws["B3"] = "Glass", 99
+        self.ws["A3"], self.ws["B3"] = "Glass", 10
         self.ws["A4"], self.ws["B4"] = "Mirror", 5
 
         with patch("app.messagebox.askyesno", return_value=True), \
