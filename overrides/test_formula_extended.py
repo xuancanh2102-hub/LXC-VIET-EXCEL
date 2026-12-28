@@ -18,6 +18,9 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=XOR(TRUE,FALSE,TRUE)"), "FALSE")
         self.assertEqual(self.calc("=XOR(TRUE,FALSE,FALSE)"), "TRUE")
         self.assertEqual(self.calc('=CHOOSE(2,"red","green","blue")'), "green")
+        self.assertEqual(self.calc("=CHOOSE(1,10,1/0)"), "10")
+        self.assertEqual(self.calc("=CHOOSE(2,1,20,1/0)"), "20")
+        self.assertEqual(self.calc("=CHOOSE(0,10,20)"), "#VALUE!")
 
     def test_integer_and_combinatoric_functions(self):
         self.assertEqual(self.calc("=EVEN(3)"), "4")
@@ -28,6 +31,10 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=COMBIN(5,2)"), "10")
         self.assertEqual(self.calc("=GCD(24,36,60)"), "12")
         self.assertEqual(self.calc("=LCM(4,6,10)"), "60")
+        self.assertEqual(self.calc("=FACT(0)"), "1")
+        self.assertEqual(self.calc("=GCD(A1:A3)", {"A1": 18, "A2": 24, "A3": 30}), "6")
+        self.assertEqual(self.calc("=LCM(0,6)"), "0")
+        self.assertEqual(self.calc("=FACT(-1)"), "#VALUE!")
 
     def test_textjoin_handles_ranges_and_empty_values(self):
         cells = {"A1": "North", "A2": "", "A3": "South", "A4": None}

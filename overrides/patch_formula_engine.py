@@ -269,6 +269,11 @@ def safe_eval_formula(expr, cell_values, _depth=0):
             if name == "XOR":
                 if not node.args: raise ValueError("XOR arguments")
                 return sum(1 for arg in node.args if truth(evaluate(arg))) % 2 == 1
+            if name == "CHOOSE":
+                if len(node.args) < 2: raise ValueError("CHOOSE arguments")
+                index = int(numeric(evaluate(node.args[0])))
+                if index < 1 or index >= len(node.args): raise ValueError("CHOOSE index")
+                return evaluate(node.args[index])
             args = [evaluate(arg) for arg in node.args]
             flat = list(flatten(args))
             nums = numeric_items(args)

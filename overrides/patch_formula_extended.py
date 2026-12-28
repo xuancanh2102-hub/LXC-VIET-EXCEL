@@ -5,7 +5,44 @@ s = p.read_text(encoding="utf-8")
 if "LXC_FORMULA_FUNCTIONS_055" in s:
     raise SystemExit("Extended formula functions already applied")
 
-anchor = '            if name == "PRODUCT":'
+anchor = '            if name == "EVEN":
+                if len(args) != 1: raise ValueError("EVEN arguments")
+                import math
+                value = numeric(args[0])
+                return math.ceil(abs(value) / 2) * 2 * (-1 if value < 0 else 1)
+            if name == "ODD":
+                if len(args) != 1: raise ValueError("ODD arguments")
+                import math
+                value = numeric(args[0])
+                rounded = math.ceil(abs(value))
+                if rounded % 2 == 0: rounded += 1
+                return rounded * (-1 if value < 0 else 1)
+            if name == "FACT":
+                if len(args) != 1: raise ValueError("FACT arguments")
+                import math
+                value = numeric(args[0])
+                if value < 0 or value != int(value) or value > 170: raise ValueError("FACT bounds")
+                return math.factorial(int(value))
+            if name == "COMBIN":
+                if len(args) != 2: raise ValueError("COMBIN arguments")
+                import math
+                n, k = (numeric(x) for x in args)
+                if n < 0 or k < 0 or n != int(n) or k != int(k) or k > n: raise ValueError("COMBIN bounds")
+                return math.comb(int(n), int(k))
+            if name == "GCD":
+                import math
+                if not args: raise ValueError("GCD arguments")
+                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("GCD integer arguments")
+                return math.gcd(*(int(numeric(x)) for x in flat))
+            if name == "LCM":
+                import math
+                if not args: raise ValueError("LCM arguments")
+                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("LCM integer arguments")
+                result = 1
+                for value in (int(numeric(x)) for x in flat):
+                    result = 0 if result == 0 or value == 0 else abs(result * value) // math.gcd(result, value)
+                return result
+            if name == "PRODUCT":'
 if anchor not in s:
     raise SystemExit("Formula dispatch anchor missing")
 
