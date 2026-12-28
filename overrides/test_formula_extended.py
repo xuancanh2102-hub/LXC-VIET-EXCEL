@@ -99,6 +99,21 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc('=XMATCH("A001",A1:A3,0,-1)', cells), "1")
         self.assertEqual(self.calc('=XMATCH("missing",A1:A3)', cells), "#N/A")
 
+    def test_xlookup_requires_matching_lookup_and_return_orientation(self):
+        cells = {
+            "A1": 1, "A2": 2, "A3": 3,
+            "B1": "One", "B2": "Two", "B3": "Three",
+            "D1": 1, "E1": 2, "F1": 3,
+            "D2": "One", "E2": "Two", "F2": "Three",
+        }
+        # A vertical lookup and vertical return vector are valid.
+        self.assertEqual(self.calc("=XLOOKUP(2,A1:A3,B1:B3)", cells), "Two")
+        # A horizontal lookup and horizontal return vector are valid.
+        self.assertEqual(self.calc("=XLOOKUP(2,D1:F1,D2:F2)", cells), "Two")
+        # Equal cell counts do not make perpendicular vectors compatible.
+        self.assertEqual(self.calc("=XLOOKUP(2,A1:A3,D2:F2)", cells), "#VALUE!")
+        self.assertEqual(self.calc("=XLOOKUP(2,D1:F1,B1:B3)", cells), "#VALUE!")
+
     def test_statistics_and_sumproduct(self):
         self.assertEqual(self.calc("=VARP(A1:A3)", {"A1": 1, "A2": 2, "A3": 3}), "0.6666666666666666")
         self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {"A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5, "B3": 6}), "32")
