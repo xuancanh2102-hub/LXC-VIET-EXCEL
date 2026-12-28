@@ -5,44 +5,7 @@ s = p.read_text(encoding="utf-8")
 if "LXC_FORMULA_FUNCTIONS_055" in s:
     raise SystemExit("Extended formula functions already applied")
 
-anchor = '            if name == "EVEN":
-                if len(args) != 1: raise ValueError("EVEN arguments")
-                import math
-                value = numeric(args[0])
-                return math.ceil(abs(value) / 2) * 2 * (-1 if value < 0 else 1)
-            if name == "ODD":
-                if len(args) != 1: raise ValueError("ODD arguments")
-                import math
-                value = numeric(args[0])
-                rounded = math.ceil(abs(value))
-                if rounded % 2 == 0: rounded += 1
-                return rounded * (-1 if value < 0 else 1)
-            if name == "FACT":
-                if len(args) != 1: raise ValueError("FACT arguments")
-                import math
-                value = numeric(args[0])
-                if value < 0 or value != int(value) or value > 170: raise ValueError("FACT bounds")
-                return math.factorial(int(value))
-            if name == "COMBIN":
-                if len(args) != 2: raise ValueError("COMBIN arguments")
-                import math
-                n, k = (numeric(x) for x in args)
-                if n < 0 or k < 0 or n != int(n) or k != int(k) or k > n: raise ValueError("COMBIN bounds")
-                return math.comb(int(n), int(k))
-            if name == "GCD":
-                import math
-                if not args: raise ValueError("GCD arguments")
-                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("GCD integer arguments")
-                return math.gcd(*(int(numeric(x)) for x in flat))
-            if name == "LCM":
-                import math
-                if not args: raise ValueError("LCM arguments")
-                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("LCM integer arguments")
-                result = 1
-                for value in (int(numeric(x)) for x in flat):
-                    result = 0 if result == 0 or value == 0 else abs(result * value) // math.gcd(result, value)
-                return result
-            if name == "PRODUCT":'
+anchor = '            if name == "PRODUCT":'
 if anchor not in s:
     raise SystemExit("Formula dispatch anchor missing")
 
@@ -226,6 +189,73 @@ block = r'''
                 if name == "STDEV": return statistics.stdev(nums)
                 if name == "VARP": return statistics.pvariance(nums)
                 return statistics.pstdev(nums)
+            if name == "MATCH":
+                if len(args) not in (2, 3): raise ValueError("MATCH arguments")
+                lookup = args[0]
+                values = list(flatten([args[1]]))
+                match_type = int(numeric(args[2])) if len(args) == 3 else 1
+                def _match_equal(a, b):
+                    if isinstance(a, str) and isinstance(b, str): return a.casefold() == b.casefold()
+                    return a == b
+                if match_type == 0:
+                    for idx, value in enumerate(values):
+                        if _match_equal(value, lookup): return idx + 1
+                    raise ValueError("MATCH not found")
+                if match_type == 1:
+                    candidates = [(idx, value) for idx, value in enumerate(values)
+                                  if value is not None and value != "" and value <= lookup]
+                    if not candidates: raise ValueError("MATCH not found")
+                    return candidates[-1][0] + 1
+                if match_type == -1:
+                    candidates = [(idx, value) for idx, value in enumerate(values)
+                                  if value is not None and value != "" and value >= lookup]
+                    if not candidates: raise ValueError("MATCH not found")
+                    return candidates[0][0] + 1
+                raise ValueError("MATCH type")
+            if name in ("VLOOKUP", "HLOOKUP"):
+                if len(args) not in (3, 4): raise ValueError(name + " arguments")
+                lookup, table = args[0], args[1]
+                index_num = int(numeric(args[2]))
+                approximate = truth(args[3]) if len(args) == 4 else True
+                if not hasattr(table, "rows") or not hasattr(table, "cols"):
+                    raise ValueError(name + " requires a worksheet range")
+                rows, cols = int(table.rows), int(table.cols)
+                values = list(table)
+                vertical = name == "VLOOKUP"
+                major_count = rows if vertical else cols
+                minor_count = cols if vertical else rows
+                if index_num < 1 or index_num > minor_count:
+                    raise ValueError(name + " index")
+                def _lookup_equal(a, b):
+                    if isinstance(a, str) and isinstance(b, str): return a.casefold() == b.casefold()
+                    return a == b
+                candidates = []
+                for major in range(major_count):
+                    pos = major * cols if vertical else major
+                    key = values[pos]
+                    if _lookup_equal(key, lookup):
+                        candidates = [major]
+                        break
+                    if approximate and key is not None and key != "":
+                        try:
+                            valid = key <= lookup if True else False
+                        except TypeError:
+                            valid = False
+                        if valid: candidates.append(major)
+                if not candidates: raise ValueError(name + " not found")
+                selected = candidates[-1] if approximate else candidates[0]
+                offset = (selected * cols + index_num - 1) if vertical else ((index_num - 1) * cols + selected)
+                return values[offset]
+            if name == "INDEX":
+                if len(args) not in (2, 3): raise ValueError("INDEX arguments")
+                source = args[0]
+                if not hasattr(source, "rows") or not hasattr(source, "cols"):
+                    raise ValueError("INDEX requires a worksheet range")
+                row_num = int(numeric(args[1]))
+                col_num = int(numeric(args[2])) if len(args) == 3 else 1
+                if row_num < 1 or row_num > int(source.rows) or col_num < 1 or col_num > int(source.cols):
+                    raise ValueError("INDEX bounds")
+                return list(source)[(row_num - 1) * int(source.cols) + col_num - 1]
 '''
 s = s.replace(anchor, block + "\n" + anchor, 1)
 p.write_text(s, encoding="utf-8")

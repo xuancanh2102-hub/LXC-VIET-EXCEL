@@ -66,6 +66,24 @@ class ExtendedFormulaTests(unittest.TestCase):
         self.assertEqual(self.calc("=LARGE(A1:A4,2)", {"A1": 2, "A2": 9, "A3": 5, "A4": 1}), "5")
         self.assertEqual(self.calc("=SMALL(A1:A4,2)", {"A1": 2, "A2": 9, "A3": 5, "A4": 1}), "2")
 
+    def test_lookup_functions(self):
+        cells = {
+            "A1": "A001", "A2": "A002", "A3": "A003",
+            "B1": "Lan", "B2": "Mai", "B3": "Nam",
+            "C1": 10, "C2": 20, "C3": 30,
+            "D1": 1, "D2": 2, "D3": 3,
+            "E1": "One", "E2": "Two", "E3": "Three",
+        }
+        self.assertEqual(self.calc("=VLOOKUP(\"A002\",A1:C3,2,FALSE)", cells), "Mai")
+        self.assertEqual(self.calc("=VLOOKUP(\"A003\",A1:C3,3,FALSE)", cells), "30")
+        self.assertEqual(self.calc("=HLOOKUP(2,D1:E3,2,FALSE)", cells), "Two")
+        self.assertEqual(self.calc("=INDEX(A1:C3,2,3)", cells), "20")
+        self.assertEqual(self.calc("=INDEX(B1:B3,3)", cells), "Nam")
+        self.assertEqual(self.calc("=MATCH(\"A003\",A1:A3,0)", cells), "3")
+        self.assertEqual(self.calc("=MATCH(20,C1:C3,0)", cells), "2")
+        self.assertEqual(self.calc("=MATCH(25,C1:C3,1)", cells), "2")
+        self.assertEqual(self.calc("=VLOOKUP(\"missing\",A1:C3,2,FALSE)", cells), "#VALUE!")
+
     def test_statistics_and_sumproduct(self):
         self.assertEqual(self.calc("=VARP(A1:A3)", {"A1": 1, "A2": 2, "A3": 3}), "0.6666666666666666")
         self.assertEqual(self.calc("=SUMPRODUCT(A1:A3,B1:B3)", {"A1": 1, "A2": 2, "A3": 3, "B1": 4, "B2": 5, "B3": 6}), "32")
