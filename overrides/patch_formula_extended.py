@@ -55,7 +55,23 @@ block = r'''
                 if start < 0 or start > len(haystack): raise ValueError(name + " start")
                 if name == "SEARCH":
                     import re
-                    pattern = re.escape(needle).replace(r"\*", ".*").replace(r"\?", ".")
+                    # Excel SEARCH supports * and ? wildcards; tilde escapes the next wildcard.
+                    pieces = []
+                    i = 0
+                    while i < len(needle):
+                        char = needle[i]
+                        if char == "~" and i + 1 < len(needle) and needle[i + 1] in "*?~":
+                            pieces.append(re.escape(needle[i + 1]))
+                            i += 2
+                            continue
+                        if char == "*":
+                            pieces.append(".*")
+                        elif char == "?":
+                            pieces.append(".")
+                        else:
+                            pieces.append(re.escape(char))
+                        i += 1
+                    pattern = "".join(pieces)
                     match = re.search(pattern, haystack[start:], re.I)
                     if not match: raise ValueError("SEARCH not found")
                     return start + match.start() + 1
