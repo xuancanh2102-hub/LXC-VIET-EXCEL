@@ -119,6 +119,25 @@ class CsvImportWizard081Tests(unittest.TestCase):
             result = preview_csv_import(path)
             self.assertEqual(result["data_rows"][0][1], "line1\nline2")
 
+    def test_wizard_is_attached_to_application(self):
+        self.assertTrue(callable(app.SpreadsheetApp.import_csv_wizard))
+        self.assertTrue(callable(app.SpreadsheetApp.preview_csv_import))
+        self.assertTrue(callable(app.SpreadsheetApp.import_csv_to_workbook))
+
+    def test_wizard_is_added_to_data_ribbon_after_initialization(self):
+        instance = app.SpreadsheetApp.__new__(app.SpreadsheetApp)
+        instance._lxc_ribbon_commands_v049 = {"Dữ liệu": []}
+        instance._lxc_refresh_ribbon_bar_v049 = lambda: None
+        original = app._lxc_csv_original_init_081
+        try:
+            app._lxc_csv_original_init_081 = lambda self, *args, **kwargs: None
+            app._lxc_csv_init_081(instance)
+        finally:
+            app._lxc_csv_original_init_081 = original
+        entries = instance._lxc_ribbon_commands_v049["Dữ liệu"]
+        item = next(item for item in entries if item[1] == "Nhập CSV")
+        self.assertIs(item[2].__self__, instance)
+
     def test_empty_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "empty.csv"
