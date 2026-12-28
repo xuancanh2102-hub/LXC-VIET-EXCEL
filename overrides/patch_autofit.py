@@ -38,9 +38,20 @@ def _lxc_load_sheet_sizes_v050(self, ws=None):
         try:
             if dimension.width is not None and dimension.customWidth:
                 first = int(dimension.min or 0)
-                last = int(dimension.max or first)
+                last = int(dimension.max or 0)
+                # A ColumnDimension created through ws.column_dimensions["C"]
+                # may not have min/max populated until the workbook is serialized.
+                # Recover its index from the dictionary key in that case.
+                if first <= 0:
+                    try:
+                        from openpyxl.utils.cell import column_index_from_string
+                        first = column_index_from_string(str(key))
+                    except (TypeError, ValueError):
+                        first = 0
+                if last < first:
+                    last = first
                 if first > 0:
-                    for index in range(first, max(first, last) + 1):
+                    for index in range(first, last + 1):
                         self._lxc_col_widths_v050[index] = max(40, min(480, int(round(dimension.width * 7.0))))
         except (TypeError, ValueError, AttributeError):
             continue
