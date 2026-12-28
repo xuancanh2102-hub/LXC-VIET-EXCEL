@@ -4,7 +4,7 @@ import sys
 import tempfile
 import unittest
 from openpyxl import Workbook
-from openpyxl.chart import BarChart, LineChart, Reference
+from openpyxl.chart import AreaChart, BarChart, LineChart, Reference
 
 HERE = pathlib.Path(__file__).resolve().parent
 PATCH = HERE / "patch_worksheet_charts_083.py" if (HERE / "patch_worksheet_charts_083.py").exists() else HERE.parent / "patch_worksheet_charts_083.py"
@@ -51,7 +51,7 @@ class WorksheetChartRenderTests(unittest.TestCase):
         self.tmp.cleanup()
 
     def make_chart(self, kind="bar"):
-        chart = BarChart() if kind == "bar" else LineChart()
+        chart = {"bar": BarChart, "line": LineChart, "area": AreaChart}[kind]()
         chart.add_data(Reference(self.ws, min_col=2, max_col=3, min_row=1, max_row=4), titles_from_data=True)
         chart.set_categories(Reference(self.ws, min_col=1, min_row=2, max_row=4))
         chart.width = 16
@@ -86,6 +86,12 @@ class WorksheetChartRenderTests(unittest.TestCase):
         canvas = Canvas()
         self.obj._lxc_chart_draw_083(canvas, self.ws, self.ws._charts)
         self.assertGreaterEqual(sum(1 for call in canvas.calls if call[0] == "oval"), 3)
+
+    def test_area_chart_draws_filled_polygon(self):
+        self.make_chart("area")
+        canvas = Canvas()
+        self.obj._lxc_chart_draw_083(canvas, self.ws, self.ws._charts)
+        self.assertGreaterEqual(sum(1 for call in canvas.calls if call[0] == "polygon"), 1)
 
     def test_grid_draw_wrapper_keeps_existing_grid_and_adds_chart_layer(self):
         self.make_chart()
