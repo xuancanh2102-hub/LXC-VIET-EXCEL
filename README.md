@@ -34,6 +34,13 @@
 - Bổ sung AVERAGEIFS, MAXIFS và MINIFS với một hoặc nhiều cặp vùng điều kiện/tiêu chí.
 - Kiểm tra hình dạng và kích thước các vùng trước khi tính; AVERAGEIFS trả lỗi chia cho 0 khi không có giá trị số phù hợp, MAXIFS/MINIFS trả 0 khi không có kết quả.
 
+
+## Nâng cấp công thức 0.8.0 — xử lý văn bản nâng cao
+- Bổ sung EXACT, TEXTJOIN, SUBSTITUTE, REPLACE, PROPER, REPT, FIND và SEARCH.
+- TEXTJOIN hỗ trợ ghép nhiều giá trị/vùng và tùy chọn bỏ qua ô trống; SUBSTITUTE hỗ trợ thay tất cả hoặc lần xuất hiện được chỉ định.
+- Kiểm thử Windows chuyên biệt: 6/6 PASS, bao gồm phân biệt hoa/thường, ghép vùng, thay thế theo vị trí, kiểm tra vị trí tìm kiếm và giới hạn đầu vào.
+- Đây là một phần mở rộng của thư viện hàm; không đồng nghĩa với hỗ trợ toàn bộ hàm văn bản Excel.
+
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
