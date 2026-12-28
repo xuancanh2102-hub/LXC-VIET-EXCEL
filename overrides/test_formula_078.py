@@ -9,10 +9,11 @@ class FormulaDateWorkday078Tests(unittest.TestCase):
 
     def test_days_and_month_arithmetic(self):
         self.assertEqual(self.calc("=DAYS(45292,45283)"), "9")
-        self.assertEqual(float(self.calc("=EDATE(45292,1)")), float(to_excel(date(2024,2,29))))
-        self.assertEqual(float(self.calc("=EDATE(45292,-1)")), float(to_excel(date(2023,12,31))))
-        self.assertEqual(float(self.calc("=EOMONTH(45292,1)")), float(to_excel(date(2024,2,29))))
-        self.assertEqual(float(self.calc("=EOMONTH(45292,-1)")), float(to_excel(date(2023,12,31))))
+        jan31 = to_excel(date(2024,1,31))
+        self.assertEqual(float(self.calc(f"=EDATE({jan31},1)")), float(to_excel(date(2024,2,29))))
+        self.assertEqual(float(self.calc(f"=EDATE({jan31},-1)")), float(to_excel(date(2023,12,31))))
+        self.assertEqual(float(self.calc(f"=EOMONTH({jan31},1)")), float(to_excel(date(2024,2,29))))
+        self.assertEqual(float(self.calc(f"=EOMONTH({jan31},-1)")), float(to_excel(date(2023,12,31))))
 
     def test_iso_and_week_number(self):
         serial = to_excel(date(2024,1,1))
