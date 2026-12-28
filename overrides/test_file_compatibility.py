@@ -1,5 +1,6 @@
 import csv
 import tempfile
+import zipfile
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -117,6 +118,32 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
                 self.assertTrue(instance.save_to(output))
             check = openpyxl.load_workbook(output, keep_vba=True)
             self.assertEqual(check.active["A1"].value, "Macro-enabled container")
+
+    def test_xlsm_preserves_opaque_vba_project_binary_on_roundtrip(self):
+        """Keep the embedded VBA project bytes intact without executing macros."""
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "macro_payload.xlsm"
+            output = Path(td) / "macro_payload_saved.xlsm"
+            wb = openpyxl.Workbook()
+            wb.active["A1"] = "VBA payload preservation"
+            wb.save(source)
+
+            vba_payload = b"LXC-VBA-PRESERVATION-TEST-BINARY-\\x00-\\x01"
+            with zipfile.ZipFile(source, "a", compression=zipfile.ZIP_DEFLATED) as archive:
+                archive.writestr("xl/vbaProject.bin", vba_payload)
+
+            instance = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \\
+                 mock.patch.object(app.messagebox, "showinfo"):
+                instance.open_file(source)
+                self.assertEqual(showerror.call_count, 0)
+                self.assertTrue(instance.save_to(output))
+
+            with zipfile.ZipFile(output, "r") as archive:
+                self.assertIn("xl/vbaProject.bin", archive.namelist())
+                self.assertEqual(archive.read("xl/vbaProject.bin"), vba_payload)
+            check = openpyxl.load_workbook(output, keep_vba=True)
+            self.assertEqual(check.active["A1"].value, "VBA payload preservation")
 
     def test_xls_legacy_data_roundtrip(self):
         import xlwt
