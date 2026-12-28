@@ -30,6 +30,7 @@ jobs:
       - name: Apply only new patch and run focused regression
         shell: pwsh
         run: |
+          Get-ChildItem -Path 'effective-source' -Filter '*.zip' -Recurse | ForEach-Object { Expand-Archive -LiteralPath $_.FullName -DestinationPath (Join-Path $_.DirectoryName 'unpacked') -Force }
           $app = Get-ChildItem -Path 'effective-source' -Filter 'app.py' -Recurse | Select-Object -First 1
           if (-not $app) { throw 'app.py missing from validated effective source artifact.' }
           $project = $app.DirectoryName
