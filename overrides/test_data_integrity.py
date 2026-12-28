@@ -87,8 +87,8 @@ class DataIntegrityTests(unittest.TestCase):
     def test_sort_can_keep_detected_header_row_unchanged(self):
         self.app._lxc_selection_range_v048 = (1, 1, 3, 2)
         self.ws["A1"], self.ws["B1"] = "Product", "Quantity"
-        self.ws["A2"], self.ws["B2"] = "Glass", 12
-        self.ws["A3"], self.ws["B3"] = "Mirror", 5
+        self.ws["A2"], self.ws["B2"] = "Mirror", 5
+        self.ws["A3"], self.ws["B3"] = "Glass", 12
 
         with patch("app.messagebox.askyesno", return_value=True):
             SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
