@@ -263,6 +263,12 @@ block = r'''
                         raise ValueError("XLOOKUP return array must be a worksheet range")
                     rr, rc = int(return_range.rows), int(return_range.cols)
                     if rr > 1 and rc > 1: raise ValueError("XLOOKUP return array must be one-dimensional")
+                    # Excel XLOOKUP returns values along the same axis as the
+                    # lookup vector. Equal cell counts alone are insufficient:
+                    # a vertical lookup cannot silently consume a horizontal
+                    # return vector (or vice versa).
+                    if (lr == 1) != (rr == 1) or (lc == 1) != (rc == 1):
+                        raise ValueError("XLOOKUP lookup and return orientation")
                     return_values = list(flatten([return_range]))
                     if len(return_values) != len(lookup_values): raise ValueError("XLOOKUP array dimensions")
                     not_found = args[3] if len(args) >= 4 else "#N/A"
