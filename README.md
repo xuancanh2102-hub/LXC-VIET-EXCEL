@@ -51,6 +51,14 @@
 - Kiểm thử Windows chuyên biệt: **15/15 PASS** (Python 3.11, Windows CI), gồm UTF-8 BOM, UTF-16, tab/chấm phẩy, tiêu đề trùng, dòng trống, trường nhiều dòng, CRLF, chuyển kiểu, chống công thức CSV và liên kết Ribbon.
 - Chưa xác nhận bằng thao tác GUI trực tiếp trên máy người dùng; kiểm thử hiện tại xác nhận logic nhập và kết nối lệnh Ribbon, không phải kiểm thử hiển thị trực quan.
 
+## AutoFilter Search 0.8.2 — tìm nhanh giá trị trong bộ lọc
+- Bổ sung ô tìm kiếm trực tiếp trong hộp thoại Bộ lọc dữ liệu.
+- Tìm theo chuỗi con, không phân biệt chữ hoa/chữ thường; hỗ trợ giá trị số và mục trống.
+- Danh sách chọn được lọc tức thì; nút Chọn tất cả/Bỏ chọn áp dụng cho danh sách đang hiển thị.
+- Giữ nguyên cơ chế áp dụng nhiều điều kiện lọc đã có ở 0.6.1.
+- Kiểm thử Windows chuyên biệt: **5/5 PASS**, gồm tìm không phân biệt hoa/thường, tìm số, tìm mục trống, chuỗi tìm rỗng và liên kết callback Ribbon.
+- Chưa có mũi tên lọc riêng ở từng tiêu đề cột như Excel; tìm kiếm hiện nằm trong hộp thoại Bộ lọc.
+
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
