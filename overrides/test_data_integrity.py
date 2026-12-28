@@ -54,6 +54,18 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertEqual(self.ws["C3"].fill.fgColor.rgb, "FFFF0000")
         self.assertEqual(self.ws.row_dimensions[3].height, 31)
 
+    def test_multi_column_sort_uses_left_to_right_priority(self):
+        self.app._lxc_selection_range_v048 = (2, 1, 4, 2)
+        self.ws["A2"], self.ws["B2"], self.ws["C2"] = 1, "z", "first tie"
+        self.ws["A3"], self.ws["B3"], self.ws["C3"] = 1, "a", "second tie"
+        self.ws["A4"], self.ws["B4"], self.ws["C4"] = 2, "m", "next primary"
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        self.assertEqual([self.ws.cell(row, 3).value for row in range(2, 5)],
+                         ["second tie", "first tie", "next primary"])
+        self.assertEqual([self.ws.cell(row, 1).value for row in range(2, 5)], [1, 1, 2])
+
     def test_duplicate_removal_compacts_entire_rows_and_keeps_formula(self):
         self.app._lxc_selection_range_v048 = (2, 1, 4, 1)
         self.ws["A2"] = 1
