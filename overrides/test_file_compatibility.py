@@ -81,7 +81,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             wb.save(source)
 
             instance = make_app()
-            with mock.patch.object(app.messagebox, "showerror") as showerror, \
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \, \
                  mock.patch.object(app.messagebox, "showinfo"):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
@@ -111,7 +111,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             wb.active["A1"] = "Macro-enabled container"
             wb.save(source)
             instance = make_app()
-            with mock.patch.object(app.messagebox, "showerror") as showerror, \
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \, \
                  mock.patch.object(app.messagebox, "showinfo"):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
@@ -128,12 +128,12 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             wb.active["A1"] = "VBA payload preservation"
             wb.save(source)
 
-            vba_payload = b"LXC-VBA-PRESERVATION-TEST-BINARY-\\x00-\\x01"
+            vba_payload = bytes.fromhex("4c58432d5642412d505245534552564154494f4e2d544553540001")
             with zipfile.ZipFile(source, "a", compression=zipfile.ZIP_DEFLATED) as archive:
                 archive.writestr("xl/vbaProject.bin", vba_payload)
 
             instance = make_app()
-            with mock.patch.object(app.messagebox, "showerror") as showerror, \\
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \\, \
                  mock.patch.object(app.messagebox, "showinfo"):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
@@ -159,7 +159,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             sheet.write(1, 1, 125.0)
             book.save(str(source))
             instance = make_app()
-            with mock.patch.object(app.messagebox, "showerror") as showerror, \
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \, \
                  mock.patch.object(app.messagebox, "showinfo"):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
@@ -188,7 +188,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             output = Path(td) / "out.csv"
             source.write_text("Name\tAmount\nCửa kính\t250\n", encoding="utf-16")
             instance = make_app()
-            with mock.patch.object(app.messagebox, "showerror") as showerror, \
+            with mock.patch.object(app.messagebox, "showerror") as showerror, \, \
                  mock.patch.object(app.messagebox, "showinfo"):
                 instance.open_file(source)
                 self.assertEqual(showerror.call_count, 0)
