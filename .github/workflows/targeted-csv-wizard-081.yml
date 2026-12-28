@@ -20,31 +20,21 @@ jobs:
         with:
           python-version: '3.11'
           architecture: x64
-      - name: Download previously validated effective source baseline
-        uses: actions/download-artifact@v4
-        with:
-          name: LXC-VIET-EXCEL-effective-source-d55af6f087b11bb22812a6afa6feda755d5a9781
-          path: effective-source
-          run-id: 52280227698
-          github-token: \${{ secrets.GITHUB_TOKEN }}
-      - name: Apply formula baseline and run only new CSV wizard tests
+      - name: Extract canonical source and run focused CSV wizard tests
         shell: pwsh
         run: |
-          Get-ChildItem -Path 'effective-source' -Filter '*.zip' -Recurse | ForEach-Object { Expand-Archive -LiteralPath $_.FullName -DestinationPath (Join-Path $_.DirectoryName 'unpacked') -Force }
-          $app = Get-ChildItem -Path 'effective-source' -Filter 'app.py' -Recurse | Select-Object -First 1
-          if (-not $app) { throw 'app.py missing from validated effective source artifact.' }
-          $project = $app.DirectoryName
-          foreach ($name in @('patch_formula_077.py','patch_formula_078.py','patch_formula_079.py','patch_formula_080.py','patch_csv_wizard_081.py')) {
-            Copy-Item (Join-Path $PWD ('overrides/' + $name)) (Join-Path $project $name) -Force
-          }
+          $zip = Get-ChildItem -Path . -Filter '*Calc_Integrated*Source.zip' | Select-Object -First 1
+          if (-not $zip) { throw 'Canonical source archive not found.' }
+          Expand-Archive -LiteralPath $zip.FullName -DestinationPath 'source' -Force
+          $project = Join-Path $PWD 'source/src/LXC_VIET_EXCEL'
+          if (!(Test-Path (Join-Path $project 'app.py'))) { throw 'app.py missing from canonical source.' }
+          Copy-Item 'overrides/patch_csv_wizard_081.py' (Join-Path $project 'patch_csv_wizard_081.py') -Force
           Copy-Item 'overrides/test_csv_wizard_081.py' (Join-Path $project 'test_csv_wizard_081.py') -Force
           Push-Location $project
-          python -m pip install --disable-pip-version-check openpyxl pillow requests
+          python -m pip install --disable-pip-version-check openpyxl
           if ($LASTEXITCODE -ne 0) { throw 'CSV wizard test dependencies failed to install.' }
-          foreach ($name in @('patch_formula_077.py','patch_formula_078.py','patch_formula_079.py','patch_formula_080.py','patch_csv_wizard_081.py')) {
-            python $name
-            if ($LASTEXITCODE -ne 0) { throw "Patch failed: $name" }
-          }
+          python patch_csv_wizard_081.py
+          if ($LASTEXITCODE -ne 0) { throw 'CSV wizard patch assembly failed.' }
           python -m unittest test_csv_wizard_081 -v
           if ($LASTEXITCODE -ne 0) { throw 'CSV import wizard 0.8.1 regression failed.' }
           Pop-Location
