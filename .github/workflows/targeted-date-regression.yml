@@ -1,0 +1,46 @@
+name: LXC targeted date regression (development)
+on:
+  push:
+    branches: ['work/**']
+    paths:
+      - 'overrides/patch_formula_078.py'
+      - 'overrides/test_formula_078.py'
+      - '.github/workflows/targeted-date-regression.yml'
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+jobs:
+  date-078:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: x64
+      - name: Download previously validated effective source baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: LXC-VIET-EXCEL-effective-source-d55af6f087b11bb22812a6afa6feda755d5a9781
+          path: effective-source
+          run-id: 52280227698
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Apply new date functions and run focused regression
+        shell: pwsh
+        run: |
+          Get-ChildItem -Path 'effective-source' -Filter '*.zip' -Recurse | ForEach-Object { Expand-Archive -LiteralPath $_.FullName -DestinationPath (Join-Path $_.DirectoryName 'unpacked') -Force }
+          $app = Get-ChildItem -Path 'effective-source' -Filter 'app.py' -Recurse | Select-Object -First 1
+          if (-not $app) { throw 'app.py missing from validated effective source artifact.' }
+          $project = $app.DirectoryName
+          Copy-Item 'overrides/patch_formula_078.py' $project -Force
+          Copy-Item 'overrides/test_formula_078.py' (Join-Path $project 'test_formula_078.py') -Force
+          Push-Location $project
+          python -m pip install --disable-pip-version-check openpyxl pillow requests
+          if ($LASTEXITCODE -ne 0) { throw 'Formula test dependencies failed to install.' }
+          python patch_formula_078.py
+          if ($LASTEXITCODE -ne 0) { throw 'Date arithmetic patch failed.' }
+          python -m unittest test_formula_078 -v
+          if ($LASTEXITCODE -ne 0) { throw 'Date formula 078 regression failed.' }
+          Pop-Location
