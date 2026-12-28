@@ -1,5 +1,6 @@
 """Regression tests for whole-row sort and duplicate removal."""
 import unittest
+from io import BytesIO
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -80,6 +81,35 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertIsNone(self.ws["A4"].value)
         self.assertIsNone(self.ws["B4"].value)
         self.assertIsNone(self.ws["C4"].value)
+
+    def test_sort_preserves_comments_hyperlinks_and_xlsx_roundtrip(self):
+        self.ws["A2"] = 20
+        self.ws["B2"] = "second"
+        self.ws["B2"].hyperlink = "https://example.com/second"
+        self.ws["B2"].comment = openpyxl.comments.Comment("Second row note", "LXC")
+        self.ws["A3"] = 10
+        self.ws["B3"] = "first"
+        self.ws["B3"].hyperlink = "https://example.com/first"
+        self.ws["B3"].comment = openpyxl.comments.Comment("First row note", "LXC")
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        self.assertEqual(self.ws["A2"].value, 10)
+        self.assertEqual(self.ws["B2"].hyperlink.target, "https://example.com/first")
+        self.assertEqual(self.ws["B2"].comment.text, "First row note")
+        self.assertEqual(self.ws["A3"].value, 20)
+        self.assertEqual(self.ws["B3"].hyperlink.target, "https://example.com/second")
+        self.assertEqual(self.ws["B3"].comment.text, "Second row note")
+
+        stream = BytesIO()
+        self.wb.save(stream)
+        stream.seek(0)
+        reopened = openpyxl.load_workbook(stream)
+        ws = reopened["Data"]
+        self.assertEqual(ws["B2"].hyperlink.target, "https://example.com/first")
+        self.assertEqual(ws["B2"].comment.text, "First row note")
+        self.assertEqual(ws["B3"].hyperlink.target, "https://example.com/second")
+        self.assertEqual(ws["B3"].comment.text, "Second row note")
 
     def test_merged_cells_are_rejected_before_row_mutation(self):
         self.ws.merge_cells("A2:B2")
