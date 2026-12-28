@@ -45,6 +45,7 @@ def _lxc_chart_title_083(chart):
 
 
 def _lxc_chart_specs_083(ws, charts, scroll_x=0, scroll_y=0):
+    import re
     specs = []
     for chart in list(charts or []):
         anchor = getattr(chart, "anchor", None)
