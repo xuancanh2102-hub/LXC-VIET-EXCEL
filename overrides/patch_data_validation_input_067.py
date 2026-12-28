@@ -96,7 +96,18 @@ def _lxc_validate_cell_input_067(self,coordinate,value,dv=None):
             values={cell.coordinate:cell.value for row in self._sheet().iter_rows() for cell in row if cell.value is not None}
             values[str(coordinate).upper()]=value
             result=evaluator(str(dv.formula1),values)
-            valid=bool(result); message="Giá trị không đáp ứng công thức kiểm tra tùy chỉnh."
+            if isinstance(result,str):
+                normalized=result.strip().upper()
+                if normalized in ("FALSE","0","", "#VALUE!","#NAME?","#REF!","#DIV/0!","#NUM!","#N/A"):
+                    valid=False
+                elif normalized=="TRUE":
+                    valid=True
+                else:
+                    try: valid=float(normalized)!=0
+                    except Exception: valid=bool(normalized)
+            else:
+                valid=bool(result)
+            message="Giá trị không đáp ứng công thức kiểm tra tùy chỉnh."
         else:return True,""
         if valid:return True,""
         return (not bool(dv.showErrorMessage),str(dv.error or message))

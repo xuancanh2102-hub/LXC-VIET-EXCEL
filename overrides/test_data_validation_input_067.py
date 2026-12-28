@@ -9,6 +9,7 @@ class DataValidationInputTests(unittest.TestCase):
   app.write_text("class SpreadsheetApp:\n    def __init__(self): pass\nif __name__ == '__main__': pass\n",encoding="utf-8")
   subprocess.run([sys.executable,str(PATCH)],cwd=root,check=True)
   ns={"__name__":"test_app"}; exec(compile(app.read_text(encoding="utf-8"),str(app),"exec"),ns)
+  self.ns=ns
   self.o=ns["SpreadsheetApp"]();self.o.wb=Workbook();self.o._sheet=lambda:self.o.wb.active
   self.o.selected_cell="B2"
  def tearDown(self):self.tmp.cleanup()
@@ -36,4 +37,22 @@ class DataValidationInputTests(unittest.TestCase):
   dv=DataValidation(type="list",formula1="=$D$1:$D$2",showErrorMessage=True);ws.add_data_validation(dv);dv.add("B1")
   self.assertEqual(self.o._lxc_validation_list_values_067(dv),["One","Two"])
   self.assertTrue(self.o._lxc_validate_cell_input_067("B1","Two")[0])
+ def test_custom_validation_treats_false_formula_result_as_invalid(self):
+  ws=self.o._sheet();dv=DataValidation(type="custom",formula1="=FALSE",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("B2")
+  self.ns["safe_eval_formula"]=lambda formula,values:"FALSE"
+  valid,msg=self.o._lxc_validate_cell_input_067("B2","anything")
+  self.assertFalse(valid);self.assertTrue(msg)
+ def test_custom_validation_accepts_true_formula_result(self):
+  ws=self.o._sheet();dv=DataValidation(type="custom",formula1="=TRUE",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("B2")
+  self.ns["safe_eval_formula"]=lambda formula,values:"TRUE"
+  self.assertEqual(self.o._lxc_validate_cell_input_067("B2","anything"),(True,""))
+ def test_custom_validation_handles_numeric_zero_and_nonzero(self):
+  ws=self.o._sheet();dv=DataValidation(type="custom",formula1="=A1>0",showErrorMessage=True)
+  ws.add_data_validation(dv);dv.add("B2")
+  self.ns["safe_eval_formula"]=lambda formula,values:"0"
+  self.assertFalse(self.o._lxc_validate_cell_input_067("B2","x")[0])
+  self.ns["safe_eval_formula"]=lambda formula,values:"1"
+  self.assertTrue(self.o._lxc_validate_cell_input_067("B2","x")[0])
 if __name__=="__main__":unittest.main()
