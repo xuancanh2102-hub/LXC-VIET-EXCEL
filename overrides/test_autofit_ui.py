@@ -92,6 +92,23 @@ class AutoFitGeometryTests(unittest.TestCase):
         self.assertEqual(restored._lxc_col_widths_v050[3], 175)
         self.assertEqual(restored._lxc_row_heights_v050[8], 48)
 
+    def test_dimensions_survive_xlsx_save_and_reload(self):
+        from io import BytesIO
+        workbook = openpyxl.Workbook()
+        sheet = workbook.active
+        grid = SimpleNamespace(_sheet=lambda: sheet)
+        app._lxc_store_col_dimension_v050(grid, 4, 196)
+        app._lxc_store_row_dimension_v050(grid, 12, 64)
+        stream = BytesIO()
+        workbook.save(stream)
+        stream.seek(0)
+        reopened = openpyxl.load_workbook(stream)
+        reopened_sheet = reopened.active
+        restored = SimpleNamespace(_lxc_size_prefix_cache_v050={})
+        self.assertTrue(app._lxc_load_sheet_sizes_v050(restored, reopened_sheet))
+        self.assertEqual(restored._lxc_col_widths_v050[4], 196)
+        self.assertEqual(restored._lxc_row_heights_v050[12], 64)
+
     def test_autofit_size_storage_is_wired_to_renderer(self):
         import inspect
         render = inspect.getsource(app.SpreadsheetApp._lxc_grid_render_sheet_v048)
