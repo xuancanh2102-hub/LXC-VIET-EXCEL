@@ -2,7 +2,10 @@ import tempfile
 import unittest
 from pathlib import Path
 from openpyxl import Workbook, load_workbook
-from patch_csv_wizard_081 import preview_csv_import, import_csv_to_workbook, _lxc_csv_convert
+import app
+preview_csv_import = app.preview_csv_import
+import_csv_to_workbook = app.import_csv_to_workbook
+_lxc_csv_convert = app._lxc_csv_convert
 
 
 class CsvImportWizard081Tests(unittest.TestCase):
