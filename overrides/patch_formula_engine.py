@@ -274,6 +274,39 @@ def safe_eval_formula(expr, cell_values, _depth=0):
                 index = int(numeric(evaluate(node.args[0])))
                 if index < 1 or index >= len(node.args): raise ValueError("CHOOSE index")
                 return evaluate(node.args[index])
+            # Explicit primary dispatch for numeric/combinatoric functions.
+            if name in ("EVEN", "ODD", "FACT", "COMBIN", "GCD", "LCM"):
+                args = [evaluate(arg) for arg in node.args]
+                flat_values = list(flatten(args))
+                import math
+                if name in ("EVEN", "ODD"):
+                    if len(args) != 1: raise ValueError(name + " arguments")
+                    value = numeric(args[0])
+                    rounded = math.ceil(abs(value) / 2) * 2 if name == "EVEN" else math.ceil(abs(value))
+                    if name == "ODD" and rounded % 2 == 0: rounded += 1
+                    return rounded * (-1 if value < 0 else 1)
+                if name == "FACT":
+                    if len(args) != 1: raise ValueError("FACT arguments")
+                    value = numeric(args[0])
+                    if value < 0 or value != int(value) or value > 170: raise ValueError("FACT bounds")
+                    return math.factorial(int(value))
+                if name == "COMBIN":
+                    if len(args) != 2: raise ValueError("COMBIN arguments")
+                    n, k = (numeric(value) for value in args)
+                    if n < 0 or k < 0 or n != int(n) or k != int(k) or k > n: raise ValueError("COMBIN bounds")
+                    return math.comb(int(n), int(k))
+                values = [int(numeric(value)) for value in flat_values]
+                if any(numeric(value) != int(numeric(value)) for value in flat_values):
+                    raise ValueError(name + " integer arguments")
+                if name == "GCD":
+                    if not values: raise ValueError("GCD arguments")
+                    return math.gcd(*values)
+                if not values: raise ValueError("LCM arguments")
+                result = 1
+                for value in values:
+                    result = 0 if result == 0 or value == 0 else abs(result * value) // math.gcd(result, value)
+                return result
+
             args = [evaluate(arg) for arg in node.args]
             flat = list(flatten(args))
             nums = numeric_items(args)
@@ -332,45 +365,7 @@ def safe_eval_formula(expr, cell_values, _depth=0):
                 index = int(numeric(args[0]))
                 if index < 1 or index >= len(args): raise ValueError("CHOOSE index")
                 return args[index]
-            if name == "EVEN":
-                if len(args) != 1: raise ValueError("EVEN arguments")
-                import math
-                value = numeric(args[0])
-                return (math.ceil(abs(value) / 2) * 2) * (-1 if value < 0 else 1)
-            if name == "ODD":
-                if len(args) != 1: raise ValueError("ODD arguments")
-                import math
-                value = numeric(args[0])
-                rounded = math.ceil(abs(value))
-                if rounded % 2 == 0: rounded += 1
-                return rounded * (-1 if value < 0 else 1)
-            if name == "FACT":
-                if len(args) != 1: raise ValueError("FACT arguments")
-                import math
-                value = numeric(args[0])
-                if value < 0 or value != int(value) or value > 170: raise ValueError("FACT bounds")
-                return math.factorial(int(value))
-            if name == "COMBIN":
-                if len(args) != 2: raise ValueError("COMBIN arguments")
-                import math
-                n, k = (numeric(x) for x in args)
-                if n < 0 or k < 0 or n != int(n) or k != int(k) or k > n: raise ValueError("COMBIN bounds")
-                return math.comb(int(n), int(k))
-            if name == "GCD":
-                import math
-                if not args: raise ValueError("GCD arguments")
-                values = [int(numeric(x)) for x in flat]
-                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("GCD integer arguments")
-                return math.gcd(*values)
-            if name == "LCM":
-                import math
-                if not args: raise ValueError("LCM arguments")
-                values = [int(numeric(x)) for x in flat]
-                if any(numeric(x) != int(numeric(x)) for x in flat): raise ValueError("LCM integer arguments")
-                result = 1
-                for value in values:
-                    result = 0 if result == 0 or value == 0 else abs(result * value) // math.gcd(result, value)
-                return result
+
             if name == "PRODUCT":
                 result = 1.0
                 for value in nums: result *= value
