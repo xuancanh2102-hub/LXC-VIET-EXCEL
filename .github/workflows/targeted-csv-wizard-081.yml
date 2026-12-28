@@ -31,7 +31,7 @@ jobs:
           Copy-Item 'overrides/patch_csv_wizard_081.py' (Join-Path $project 'patch_csv_wizard_081.py') -Force
           Copy-Item 'overrides/test_csv_wizard_081.py' (Join-Path $project 'test_csv_wizard_081.py') -Force
           Push-Location $project
-          python -m pip install --disable-pip-version-check openpyxl
+          python -m pip install --disable-pip-version-check openpyxl pillow requests
           if ($LASTEXITCODE -ne 0) { throw 'CSV wizard test dependencies failed to install.' }
           python patch_csv_wizard_081.py
           if ($LASTEXITCODE -ne 0) { throw 'CSV wizard patch assembly failed.' }
