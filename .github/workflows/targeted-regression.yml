@@ -37,6 +37,8 @@ jobs:
           Copy-Item 'overrides/patch_formula_077.py' $project -Force
           Copy-Item 'overrides/test_formula_077.py' (Join-Path $project 'test_formula_077.py') -Force
           Push-Location $project
+          python -m pip install --disable-pip-version-check openpyxl pillow requests
+          if ($LASTEXITCODE -ne 0) { throw 'Formula test dependencies failed to install.' }
           python patch_formula_077.py
           if ($LASTEXITCODE -ne 0) { throw 'New formula patch assembly failed.' }
           python -m unittest test_formula_077 -v
