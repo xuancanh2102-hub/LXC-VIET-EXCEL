@@ -41,6 +41,16 @@
 - Kiểm thử Windows chuyên biệt: 6/6 PASS, bao gồm phân biệt hoa/thường, ghép vùng, thay thế theo vị trí, kiểm tra vị trí tìm kiếm và giới hạn đầu vào.
 - Đây là một phần mở rộng của thư viện hàm; không đồng nghĩa với hỗ trợ toàn bộ hàm văn bản Excel.
 
+## CSV Import Wizard 0.8.1 — xem trước trước khi nhập
+- Bổ sung mục **Nhập CSV** trong nhóm Dữ liệu của Ribbon.
+- Xem trước tối đa 100 dòng; tự nhận diện hoặc chọn UTF-8/UTF-16/Windows-1258/Windows-1252.
+- Tự nhận diện hoặc chọn dấu phẩy, chấm phẩy, tab, pipe; bật/tắt hàng tiêu đề.
+- Chọn kiểu dữ liệu cho từng cột: General, Text, Integer, Decimal, Date, Boolean; hỗ trợ dấu thập phân và giữ nguyên mã định danh có số 0 ở đầu.
+- Nhập vào sheet mới, tự tạo tên sheet không trùng, đóng băng hàng tiêu đề và bật AutoFilter.
+- Chuỗi CSV có dạng công thức được giữ là văn bản, không tự kích hoạt công thức khi nhập.
+- Kiểm thử Windows chuyên biệt: **15/15 PASS** (Python 3.11, Windows CI), gồm UTF-8 BOM, UTF-16, tab/chấm phẩy, tiêu đề trùng, dòng trống, trường nhiều dòng, CRLF, chuyển kiểu, chống công thức CSV và liên kết Ribbon.
+- Chưa xác nhận bằng thao tác GUI trực tiếp trên máy người dùng; kiểm thử hiện tại xác nhận logic nhập và kết nối lệnh Ribbon, không phải kiểm thử hiển thị trực quan.
+
 ## Giới hạn được công bố
 - Lưới ô nội bộ hiển thị nhiều cột hơn trong cùng vùng nhìn, có tiêu đề hàng/cột, đường kẻ ô, cuộn ngang/dọc, chọn ô, sửa trực tiếp, Name Box, Formula Bar và thao tác clipboard cơ bản. Bộ máy công thức và tương thích tệp vẫn đang được phát triển, chưa tương đương toàn bộ Microsoft Excel.
 - Chưa có trình xem/chỉnh sửa DWG tích hợp trong cửa sổ LXC; AutoCAD mở riêng.
