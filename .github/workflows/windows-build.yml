@@ -705,6 +705,14 @@ jobs:
             }
           }
           '@
+          # Clear a GUI process left by the preceding screenshot/video steps.
+          # PyInstaller one-file mode may host Tk in its child process, not the launcher.
+          for ($cleanupAttempt = 0; $cleanupAttempt -lt 5; $cleanupAttempt++) {
+            $stalePid = [LxcInstallWindow]::FindMainWindowProcessId()
+            if ($stalePid -eq 0) { break }
+            Stop-Process -Id $stalePid -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 300
+          }
           $app = Start-Process -FilePath $installedExe -PassThru
           $windowPid = [uint32]0
           try {
