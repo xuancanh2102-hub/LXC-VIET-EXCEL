@@ -112,6 +112,13 @@ class CsvImportWizard081Tests(unittest.TestCase):
             self.assertEqual(preview["row_count"], 2)
             self.assertEqual([row[0] for row in preview["data_rows"]], ["A1", "A2"])
 
+    def test_crlf_inside_quoted_field_is_normalized(self):
+        with tempfile.TemporaryDirectory() as td:
+            path = Path(td) / "crlf.csv"
+            path.write_bytes(b'ID,Note\\r\\nG1,"line1\\r\\nline2"\\r\\n')
+            result = preview_csv_import(path)
+            self.assertEqual(result["data_rows"][0][1], "line1\\nline2")
+
     def test_empty_file_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "empty.csv"
