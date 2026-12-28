@@ -7,6 +7,9 @@ on:
       - 'overrides/test_csv_wizard_081.py'
       - '.github/workflows/targeted-csv-wizard-081.yml'
   workflow_dispatch:
+concurrency:
+  group: csv-wizard-081-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   actions: read
   contents: read
