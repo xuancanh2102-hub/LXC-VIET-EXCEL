@@ -2,6 +2,8 @@
 import unittest
 from types import SimpleNamespace
 
+import openpyxl
+
 import app
 
 
@@ -69,7 +71,7 @@ class AutoFitGeometryTests(unittest.TestCase):
 
 
     def test_manual_dimensions_roundtrip_through_openpyxl_worksheet(self):
-        workbook = app.openpyxl.Workbook()
+        workbook = openpyxl.Workbook()
         sheet = workbook.active
         grid = SimpleNamespace(
             wb=workbook, current_sheet=sheet.title,
