@@ -71,12 +71,13 @@ class ExtendedFormulaTests(unittest.TestCase):
             "A1": "A001", "A2": "A002", "A3": "A003",
             "B1": "Lan", "B2": "Mai", "B3": "Nam",
             "C1": 10, "C2": 20, "C3": 30,
-            "D1": 1, "D2": 2, "D3": 3,
-            "E1": "One", "E2": "Two", "E3": "Three",
+            "F1": 1, "G1": 2,
+            "F2": "One", "G2": "Two",
+            "F3": "I", "G3": "II",
         }
         self.assertEqual(self.calc("=VLOOKUP(\"A002\",A1:C3,2,FALSE)", cells), "Mai")
         self.assertEqual(self.calc("=VLOOKUP(\"A003\",A1:C3,3,FALSE)", cells), "30")
-        self.assertEqual(self.calc("=HLOOKUP(2,D1:E3,2,FALSE)", cells), "Two")
+        self.assertEqual(self.calc("=HLOOKUP(2,F1:G3,2,FALSE)", cells), "Two")
         self.assertEqual(self.calc("=INDEX(A1:C3,2,3)", cells), "20")
         self.assertEqual(self.calc("=INDEX(B1:B3,3)", cells), "Nam")
         self.assertEqual(self.calc("=MATCH(\"A003\",A1:A3,0)", cells), "3")
