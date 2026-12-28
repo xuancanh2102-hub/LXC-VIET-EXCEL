@@ -70,8 +70,8 @@ block = r'''
                     if pos < 0: break
                     positions.append(pos)
                     offset = pos + max(1, len(needle))
-                if match_end and ((haystack.endswith(needle) and (not positions or positions[-1] != len(haystack)-len(needle)))):
-                    positions.append(len(haystack)-len(needle))
+                if match_end and not positions:
+                    positions.append(len(source))
                 if instance > 0:
                     index = instance - 1
                 else:
