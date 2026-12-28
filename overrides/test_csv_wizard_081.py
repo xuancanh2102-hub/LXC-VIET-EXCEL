@@ -93,12 +93,12 @@ class CsvImportWizard081Tests(unittest.TestCase):
             wb = Workbook()
             import_csv_to_workbook(wb, preview, sheet_name="Sheet")
             ws = import_csv_to_workbook(wb, preview, sheet_name="Sheet")
-            self.assertEqual(ws.title, "Sheet 2")
+            self.assertEqual(ws.title, "Sheet 3")
 
     def test_formula_like_csv_text_is_imported_as_literal_text(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "formula.csv"
-            path.write_text("Code,Value\n00123,=HYPERLINK(\"https://example.com\",\"open\")\n", encoding="utf-8")
+            path.write_text('Code,Value\n00123,"=HYPERLINK(""https://example.com"",""open"")"\n', encoding="utf-8")
             preview = preview_csv_import(path)
             ws = import_csv_to_workbook(Workbook(), preview)
             self.assertEqual(ws["B2"].value, '=HYPERLINK("https://example.com","open")')
