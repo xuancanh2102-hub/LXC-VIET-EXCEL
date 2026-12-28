@@ -30,6 +30,10 @@
 - AI Edit hiện chỉ hỗ trợ set_cell, set_formula, clear_cell và fill_range trên sheet đang mở; chưa tự định dạng vùng, tạo biểu đồ, thêm sheet hoặc thao tác hàng loạt không giới hạn. Mỗi kế hoạch tối đa 50 thao tác/2.000 ô. Công thức nội bộ LXC vẫn chỉ hỗ trợ một phần hàm Excel.
 - Kiểm thử tự động và kiểm tra cửa sổ Windows giúp phát hiện lỗi khởi động, nhưng không thay thế việc kiểm thử mọi định dạng và thao tác trên máy thực tế.
 
+## Nâng cấp bộ máy công thức — kiểm tra tính toàn vẹn vùng điều kiện
+- Các hàm COUNTIF/SUMIF/AVERAGEIF và COUNTIFS/SUMIFS từ chối vùng điều kiện/vùng tính tổng có số ô không khớp, thay vì âm thầm cắt ngắn và trả kết quả sai.
+- Bổ sung kiểm thử cho vùng lệch kích thước và các trường hợp tính hợp lệ; lỗi công thức trả về #VALUE! theo cách xử lý lỗi của engine hiện tại.
+
 ## Bộ cài Windows
 GitHub Actions chỉ phát hành artifact sau khi 8 shard hồi quy, biên dịch ứng dụng, biên dịch bộ cài offline, cài thử/gỡ cài đặt, kiểm tra tiến trình khởi động và kiểm thử tương tác XLSX↔ODS với LibreOffice cài riêng trên máy CI đều đạt. LibreOffice không nằm trong bộ cài LXC. Máy chạy CI là môi trường không tương tác, vì vậy kiểm tra trực quan toàn bộ giao diện vẫn phải thực hiện trên Windows 10/11 thật. Tên artifact: **LXC-VIET-EXCEL-Offline-Setup-<commit-sha>**.
 
