@@ -5,7 +5,7 @@ name: Build LXC VIET EXCEL for Windows x64
 on:
   workflow_dispatch:
   push:
-    branches: [main, overhaul/ai-native-foundation]
+    branches: [main, overhaul/ai-native-foundation, 'fix/**']
     tags: ['v*']
 
 concurrency:
@@ -660,18 +660,75 @@ jobs:
             if (!(Test-Path (Join-Path $installDir $file))) { throw "Installer omitted required file: $file" }
           }
           $app = Start-Process -FilePath $installedExe -PassThru
+          $ownedProcessIds = [System.Collections.Generic.List[int]]::new()
+          $ownedProcessIds.Add([int]$app.Id)
           try {
-            $deadline = (Get-Date).AddSeconds(25)
-            do {
+            # PyInstaller one-file builds can delegate the visible GUI to a child
+            # process. Process.MainWindowHandle only inspects the launcher PID,
+            # so discover the real top-level window and verify its owning PID
+            # belongs to the installed application's process tree.
+            Add-Type -TypeDefinition @'
+          using System;
+          using System.Text;
+          using System.Runtime.InteropServices;
+          public class LxcInstalledWindowProbe {
+            public delegate bool EnumWindowsProc(IntPtr hWnd, IntPtr lParam);
+            [DllImport("user32.dll")] public static extern bool EnumWindows(EnumWindowsProc callback, IntPtr extra);
+            [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
+            [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
+            [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+            public static IntPtr FindMainWindow(int[] processIds) {
+              IntPtr found = IntPtr.Zero;
+              EnumWindows((hWnd, extra) => {
+                if (!IsWindowVisible(hWnd)) return true;
+                StringBuilder title = new StringBuilder(512);
+                GetWindowText(hWnd, title, title.Capacity);
+                if (title.ToString().IndexOf("LXC VIET EXCEL", StringComparison.OrdinalIgnoreCase) < 0) return true;
+                uint ownerPid;
+                GetWindowThreadProcessId(hWnd, out ownerPid);
+                if (Array.IndexOf(processIds, (int)ownerPid) >= 0) {
+                  found = hWnd;
+                  return false;
+                }
+                return true;
+              }, IntPtr.Zero);
+              return found;
+            }
+          }
+          '@
+            $deadline = (Get-Date).AddSeconds(40)
+            $hwnd = [IntPtr]::Zero
+            while ((Get-Date) -lt $deadline) {
+              # Refresh the process tree so one-file bootstrappers and later
+              # spawned GUI children are both included in the ownership check.
+              $snapshot = Get-CimInstance Win32_Process
+              $added = $true
+              while ($added) {
+                $added = $false
+                foreach ($candidate in $snapshot) {
+                  $candidateId = [int]$candidate.ProcessId
+                  $parentId = [int]$candidate.ParentProcessId
+                  if ($ownedProcessIds.Contains($parentId) -and !$ownedProcessIds.Contains($candidateId)) {
+                    $ownedProcessIds.Add($candidateId)
+                    $added = $true
+                  }
+                }
+              }
+              $liveOwned = @($ownedProcessIds | Where-Object { Get-Process -Id $_ -ErrorAction SilentlyContinue })
+              if ($liveOwned.Count -eq 0) { throw 'Installed application and its child processes exited during startup.' }
+              $hwnd = [LxcInstalledWindowProbe]::FindMainWindow([int[]]@($ownedProcessIds))
+              if ($hwnd -ne [IntPtr]::Zero) { break }
               Start-Sleep -Milliseconds 500
-              $app.Refresh()
-              if ($app.HasExited) { throw "Installed application exited during startup (exit code $($app.ExitCode))." }
-            } while ($app.MainWindowHandle -eq [IntPtr]::Zero -and (Get-Date) -lt $deadline)
-            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'Installed application did not expose a main window within 25 seconds.' }
-            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe"
+            }
+            if ($hwnd -eq [IntPtr]::Zero) { throw 'No visible LXC VIET EXCEL window owned by the installed application process tree appeared within 40 seconds.' }
+            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe (window handle $hwnd; process IDs $($ownedProcessIds -join ','))"
           }
           finally {
-            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
+            # Terminate every process started by this installed executable,
+            # including a PyInstaller one-file child, without touching other LXC instances.
+            foreach ($processId in @($ownedProcessIds | Select-Object -Unique)) {
+              Stop-Process -Id $processId -Force -ErrorAction SilentlyContinue
+            }
           }
           $uninstaller = Join-Path $installDir 'unins000.exe'
           if (!(Test-Path $uninstaller)) { throw 'Installer did not create its uninstaller.' }
