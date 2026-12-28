@@ -677,6 +677,8 @@ jobs:
             [DllImport("user32.dll")] public static extern bool IsWindowVisible(IntPtr hWnd);
             [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern int GetWindowText(IntPtr hWnd, StringBuilder text, int count);
             [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint processId);
+            [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
             public static IntPtr FindMainWindow(int[] processIds) {
               IntPtr found = IntPtr.Zero;
               EnumWindows((hWnd, extra) => {
@@ -721,7 +723,26 @@ jobs:
               Start-Sleep -Milliseconds 500
             }
             if ($hwnd -eq [IntPtr]::Zero) { throw 'No visible LXC VIET EXCEL window owned by the installed application process tree appeared within 40 seconds.' }
-            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe (window handle $hwnd; process IDs $($ownedProcessIds -join ','))"
+            # Capture proof from the installed copy, not merely the pre-install build.
+            Add-Type -AssemblyName System.Drawing
+            $windowRect = New-Object LxcInstalledWindowProbe+RECT
+            if (![LxcInstalledWindowProbe]::GetWindowRect($hwnd, [ref]$windowRect)) { throw 'Cannot read installed LXC window bounds.' }
+            $windowWidth = $windowRect.Right - $windowRect.Left
+            $windowHeight = $windowRect.Bottom - $windowRect.Top
+            if ($windowWidth -lt 900 -or $windowHeight -lt 600) { throw "Installed LXC window is unexpectedly small: ${windowWidth}x${windowHeight}." }
+            $installedScreenshot = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_Installed_Screenshot.png'
+            $bitmap = New-Object System.Drawing.Bitmap($windowWidth, $windowHeight)
+            $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+            try {
+              $graphics.CopyFromScreen($windowRect.Left, $windowRect.Top, 0, 0, $bitmap.Size)
+              $bitmap.Save($installedScreenshot, [System.Drawing.Imaging.ImageFormat]::Png)
+            }
+            finally {
+              $graphics.Dispose()
+              $bitmap.Dispose()
+            }
+            if (!(Test-Path $installedScreenshot) -or (Get-Item $installedScreenshot).Length -lt 20000) { throw 'Installed GUI screenshot is missing or suspiciously small.' }
+            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe (window handle $hwnd; process IDs $($ownedProcessIds -join ',')); installed screenshot: $installedScreenshot"
           }
           finally {
             # Terminate every process started by this installed executable,
@@ -763,5 +784,6 @@ jobs:
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
+            ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Installed_Screenshot.png
           if-no-files-found: error
           retention-days: 30
