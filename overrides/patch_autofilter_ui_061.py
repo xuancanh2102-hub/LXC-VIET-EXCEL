@@ -72,7 +72,9 @@ def _lxc_filter_restore_061(self):
     return True
 
 def _lxc_filter_clear_061(self):
-    ws=self._sheet()
+    # Clear the worksheet that owns the active filter, even if the user has
+    # switched to another sheet before pressing Clear Filter.
+    ws=getattr(self,"_lxc_filter_ws_061",None) or self._sheet()
     self._lxc_filter_restore_061()
     ws.auto_filter.ref=None
     ws.auto_filter.filterColumn=[]
