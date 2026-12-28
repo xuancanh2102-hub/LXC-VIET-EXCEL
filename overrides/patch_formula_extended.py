@@ -17,7 +17,7 @@ block = r'''
                 return sum(1 for value in flatten([args[0]]) if value is None or value == "")
             if name == "ISBLANK":
                 if len(args) != 1: raise ValueError("ISBLANK arguments")
-                return args[0] is None or args[0] == ""
+                return args[0] is None
             if name == "ISNUMBER":
                 if len(args) != 1: raise ValueError("ISNUMBER arguments")
                 return isinstance(args[0], (int, float, Decimal)) and not isinstance(args[0], bool)

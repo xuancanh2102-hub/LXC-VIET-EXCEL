@@ -9,6 +9,7 @@ class ExtendedFormulaTests(unittest.TestCase):
         cells = {"A1": None, "A2": "", "A3": 12, "A4": "text", "A5": True}
         self.assertEqual(self.calc("=COUNTBLANK(A1:A5)", cells), "2")
         self.assertEqual(self.calc("=ISBLANK(A1)", cells), "TRUE")
+        self.assertEqual(self.calc("=ISBLANK(A2)", cells), "FALSE")
         self.assertEqual(self.calc("=ISNUMBER(A3)", cells), "TRUE")
         self.assertEqual(self.calc("=ISTEXT(A4)", cells), "TRUE")
         self.assertEqual(self.calc("=ISLOGICAL(A5)", cells), "TRUE")
