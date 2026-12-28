@@ -97,6 +97,38 @@ def _lxc_clear_row_v054(ws, row, max_col):
     dim.thickBot = False
 
 
+def _lxc_header_candidate_v054(ws, top, left, right, bottom):
+    """Conservative header heuristic: unique text labels above typed data."""
+    if bottom <= top:
+        return False
+    labels = [ws.cell(top, col).value for col in range(left, right + 1)]
+    if not labels or any(not isinstance(value, str) or not value.strip() for value in labels):
+        return False
+    normalized = [value.strip().casefold() for value in labels]
+    if len(set(normalized)) != len(normalized):
+        return False
+    for col in range(left, right + 1):
+        first_data = next(
+            (ws.cell(row, col).value for row in range(top + 1, bottom + 1)
+             if ws.cell(row, col).value not in (None, "")),
+            None,
+        )
+        if first_data is not None and not isinstance(first_data, str):
+            return True
+    return False
+
+
+def _lxc_confirm_header_v054(ws, top, left, right, bottom, parent):
+    """Ask only when the first row looks like labels above typed values."""
+    if not _lxc_header_candidate_v054(ws, top, left, right, bottom):
+        return False
+    return bool(messagebox.askyesno(
+        APP_NAME,
+        "Dòng đầu tiên có vẻ là tiêu đề cột. Bạn có muốn giữ nguyên dòng này và chỉ sắp xếp dữ liệu bên dưới không?",
+        parent=parent,
+    ))
+
+
 def _lxc_sort_selection_v049(self, reverse=False):
     """Sort by selected columns, left-to-right, while moving complete worksheet rows."""
     try:
@@ -111,6 +143,11 @@ def _lxc_sort_selection_v049(self, reverse=False):
             messagebox.showinfo(APP_NAME, "Chọn ít nhất hai hàng dữ liệu trước khi sắp xếp.", parent=self.root)
             return
         _lxc_assert_rows_unmerged_v054(ws, top, bottom)
+        if _lxc_confirm_header_v054(ws, top, left, right, bottom, getattr(self, "root", None)):
+            top += 1
+            if bottom <= top:
+                messagebox.showinfo(APP_NAME, "Không có dòng dữ liệu để sắp xếp bên dưới tiêu đề.", parent=self.root)
+                return
         max_col = max(1, ws.max_column)
         snapshots = [_lxc_row_snapshot_v054(ws, row, max_col) for row in range(top, bottom + 1)]
 
@@ -196,6 +233,10 @@ def _lxc_remove_duplicates_v049(self):
         if bottom < top:
             return
         _lxc_assert_rows_unmerged_v054(ws, top, bottom)
+        if _lxc_confirm_header_v054(ws, top, left, right, bottom, getattr(self, "root", None)):
+            top += 1
+            if bottom < top:
+                return
         max_col = max(1, ws.max_column)
         snapshots = [_lxc_row_snapshot_v054(ws, row, max_col) for row in range(top, bottom + 1)]
         seen = set()
