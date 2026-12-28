@@ -66,6 +66,17 @@ class DataIntegrityTests(unittest.TestCase):
                          ["second tie", "first tie", "next primary"])
         self.assertEqual([self.ws.cell(row, 1).value for row in range(2, 5)], [1, 1, 2])
 
+    def test_descending_multi_column_sort_keeps_blank_keys_last(self):
+        self.app._lxc_selection_range_v048 = (2, 1, 4, 2)
+        self.ws["A2"], self.ws["B2"], self.ws["C2"] = None, "z", "blank primary"
+        self.ws["A3"], self.ws["B3"], self.ws["C3"] = 1, "a", "low secondary"
+        self.ws["A4"], self.ws["B4"], self.ws["C4"] = 1, "b", "high secondary"
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, True)
+
+        self.assertEqual([self.ws.cell(row, 3).value for row in range(2, 5)],
+                         ["high secondary", "low secondary", "blank primary"])
+
     def test_duplicate_removal_compacts_entire_rows_and_keeps_formula(self):
         self.app._lxc_selection_range_v048 = (2, 1, 4, 1)
         self.ws["A2"] = 1
