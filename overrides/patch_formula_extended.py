@@ -291,8 +291,12 @@ block = r'''
                     eligible = [(i, value) for i, value in enumerate(lookup_values)
                                 if (_xlookup_compare(value, lookup) <= 0 if match_mode == -1 else _xlookup_compare(value, lookup) >= 0)]
                     if eligible:
-                        target = (max if match_mode == -1 else min)(value for _, value in eligible)
-                        selected = next(i for i, value in eligible if _xlookup_compare(value, target) == 0)
+                        best_index, best_value = eligible[0]
+                        for candidate_index, candidate_value in eligible[1:]:
+                            comparison = _xlookup_compare(candidate_value, best_value)
+                            if (match_mode == -1 and comparison > 0) or (match_mode == 1 and comparison < 0):
+                                best_index, best_value = candidate_index, candidate_value
+                        selected = best_index
                 if selected is None: return not_found if name == "XLOOKUP" else "#N/A"
                 return return_values[selected] if name == "XLOOKUP" else selected + 1
             if name == "INDEX":
