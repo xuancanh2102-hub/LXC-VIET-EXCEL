@@ -51,6 +51,15 @@
 - Kiểm thử Windows chuyên biệt: **15/15 PASS** (Python 3.11, Windows CI), gồm UTF-8 BOM, UTF-16, tab/chấm phẩy, tiêu đề trùng, dòng trống, trường nhiều dòng, CRLF, chuyển kiểu, chống công thức CSV và liên kết Ribbon.
 - Chưa xác nhận bằng thao tác GUI trực tiếp trên máy người dùng; kiểm thử hiện tại xác nhận logic nhập và kết nối lệnh Ribbon, không phải kiểm thử hiển thị trực quan.
 
+## Worksheet Chart Rendering 0.8.3 — biểu đồ xuất hiện ngay trong lưới
+
+- Lớp vẽ worksheet đọc các đối tượng biểu đồ đã lưu trong workbook XLSX và hiển thị chúng trực tiếp trên canvas, theo vị trí neo của biểu đồ.
+- Bản xem trước nội bộ hiện hỗ trợ biểu đồ cột/thanh, đường, vùng và tròn/vành khuyên ở mức hiển thị cơ bản; đọc dữ liệu chuỗi và nhãn danh mục từ vùng ô nguồn.
+- Khi cuộn hoặc vẽ lại worksheet, lớp biểu đồ được dựng lại cùng lưới; các biểu đồ không bị cộng dồn bản vẽ cũ.
+- Biểu đồ XLSX gốc vẫn là đối tượng openpyxl, không chuyển thành ảnh. Excel tiếp tục có thể chỉnh sửa biểu đồ theo cấu trúc workbook.
+- Giới hạn hiện tại: chưa hỗ trợ đầy đủ kéo-thả/đổi kích thước biểu đồ bằng chuột, chọn biểu đồ, chỉnh sửa từng chuỗi/trục/nhãn, chủ đề màu Excel, biểu đồ kết hợp và kiểm tra độ trung thực với mọi workbook thực tế.
+- Có bộ kiểm thử Windows chuyên biệt mới cho đọc dữ liệu/anchor, dựng hình canvas, biểu đồ đường và tích hợp lớp vẽ. Chưa có kết quả CI xác nhận ở thời điểm ghi mục này; không xem đây là PASS trước khi workflow chạy thành công.
+
 ## AutoFilter Search 0.8.2 — tìm nhanh giá trị trong bộ lọc
 - Bổ sung ô tìm kiếm trực tiếp trong hộp thoại Bộ lọc dữ liệu.
 - Tìm theo chuỗi con, không phân biệt chữ hoa/chữ thường; hỗ trợ giá trị số và mục trống.
