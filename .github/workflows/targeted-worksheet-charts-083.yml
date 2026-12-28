@@ -1,0 +1,31 @@
+name: Targeted worksheet chart renderer 0.8.3
+on:
+  workflow_dispatch:
+  push:
+    branches: [work/data-integrity-sort-undo-2026-12-28]
+    paths:
+      - 'overrides/patch_worksheet_charts_083.py'
+      - 'overrides/test_worksheet_charts_083.py'
+      - '.github/workflows/targeted-worksheet-charts-083.yml'
+permissions:
+  contents: read
+jobs:
+  worksheet-chart-renderer:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          architecture: 'x64'
+      - run: python -m pip install openpyxl
+      - name: Apply renderer and run focused tests
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path test-project | Out-Null
+          Copy-Item overrides/patch_worksheet_charts_083.py test-project/
+          Copy-Item overrides/test_worksheet_charts_083.py test-project/
+          Push-Location test-project
+          python -m unittest test_worksheet_charts_083 -v
+          if ($LASTEXITCODE -ne 0) { throw 'Worksheet chart renderer tests failed.' }
+          Pop-Location
