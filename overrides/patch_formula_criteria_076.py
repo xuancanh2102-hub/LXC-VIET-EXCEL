@@ -7,7 +7,9 @@ if "LXC_FORMULA_CRITERIA_DIMENSIONS_076" in s:
     raise SystemExit("Formula criteria dimensions patch already applied")
 
 # Preserve range geometry before the formula evaluator flattens range values.
-class_code = r'''
+# patch_formula_extended may already have installed this shared range wrapper.
+if "_LXCFormulaRange_076" not in s:
+    class_code = r'''
 class _LXCFormulaRange_076(list):
     def __init__(self, values, rows, cols, top, left, cell_getter):
         super().__init__(values)
@@ -32,24 +34,24 @@ class _LXCFormulaRange_076(list):
             for col in range(self.left, self.left + cols)
         ]
 '''
-anchor = "def safe_eval_formula("
-if anchor not in s:
-    raise SystemExit("Formula evaluator definition missing")
-s = s.replace(anchor, class_code + "\n\n" + anchor, 1)
+    anchor = "def safe_eval_formula("
+    if anchor not in s:
+        raise SystemExit("Formula evaluator definition missing")
+    s = s.replace(anchor, class_code + "\n\n" + anchor, 1)
 
-old_range = '''        for row in range(top, bottom + 1):
+    old_range = '''        for row in range(top, bottom + 1):
             for col in range(left, right + 1):
                 result.append(cell_value(f"{col_name(col)}{row}"))
         return result'''
-new_range = '''        for row in range(top, bottom + 1):
+    new_range = '''        for row in range(top, bottom + 1):
             for col in range(left, right + 1):
                 result.append(cell_value(f"{col_name(col)}{row}"))
         return _LXCFormulaRange_076(
             result, bottom - top + 1, right - left + 1, top, left, cell_value
         )'''
-if old_range not in s:
-    raise SystemExit("Formula range-value return anchor missing")
-s = s.replace(old_range, new_range, 1)
+    if old_range not in s:
+        raise SystemExit("Formula range-value return anchor missing")
+    s = s.replace(old_range, new_range, 1)
 
 start = s.find('            if name in ("COUNTIF", "SUMIF", "AVERAGEIF"):')
 end = s.find('            # LXC_FORMULA_FUNCTIONS_055', start)
