@@ -1,4 +1,5 @@
 import unittest
+from copy import copy
 from unittest.mock import Mock
 
 from openpyxl import Workbook
@@ -76,7 +77,7 @@ class UndoRedoHistoryTests(unittest.TestCase):
         ws = self.app.wb.active
         ws.title = "Summary"
         ws["A1"] = 7
-        ws["A1"].font = ws["A1"].font.copy(bold=True)
+        ws["A1"].font = copy(ws["A1"].font)\n        ws["A1"].font = ws["A1"].font.copy(bold=True)
         detail = self.app.wb.create_sheet("Details")
         detail["B2"] = "=Summary!A1*2"
         self.app._lxc_history_push()
