@@ -5,9 +5,9 @@ name: Build LXC VIET EXCEL for Windows x64
 on:
   workflow_dispatch:
   pull_request:
-    branches: [main, overhaul/ai-native-foundation, 'fix/**', 'test/**']
+    branches: [main, overhaul/ai-native-foundation, 'fix/**', 'test/**', 'feat/**']
   push:
-    branches: [main, overhaul/ai-native-foundation, 'fix/**', 'test/**']
+    branches: [main, overhaul/ai-native-foundation, 'fix/**', 'test/**', 'feat/**']
     tags: ['v*']
 
 concurrency:
