@@ -87,6 +87,8 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_auto_update_071.py') (Join-Path $project 'patch_auto_update_071.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/lxc_updater.py') (Join-Path $project 'lxc_updater.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_auto_update_071.py') (Join-Path $project 'tests/test_auto_update_071.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_name_manager.py') (Join-Path $project 'tests/test_name_manager.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_undo_redo_history.py') (Join-Path $project 'tests/test_undo_redo_history.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_formula_performance.py') (Join-Path $project 'tests/test_formula_performance.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_extended.py') (Join-Path $project 'patch_formula_extended.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_actions_060.py') (Join-Path $project 'patch_ribbon_actions_060.py') -Force
@@ -214,7 +216,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Formula correctness/performance regression tests failed.' }
           python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
           python -m unittest tests.test_formula_extended tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
-          python -m unittest tests.test_name_manager tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 -v
+          python -m unittest tests.test_name_manager tests.test_undo_redo_history tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 -v
           if ($LASTEXITCODE -ne 0) { throw 'Font controls/updater tests failed.' }
         working-directory: ${{ env.PROJECT_DIR }}
 
