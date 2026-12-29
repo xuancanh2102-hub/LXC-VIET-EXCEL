@@ -74,6 +74,26 @@ class AutoFilterTests(unittest.TestCase):
   self.assertIsNone(first.auto_filter.ref)
   self.assertEqual(len(first.auto_filter.filterColumn),0)
   self.assertEqual(second.auto_filter.ref,"A1:A3")
+ def test_filter_restores_preexisting_native_autofilter_on_clear(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales"],["Hanoi",10],["HCMC",20]]: ws.append(row)
+  ws.auto_filter.ref="A1:B3"
+  from openpyxl.worksheet.filters import FilterColumn, Filters
+  ws.auto_filter.filterColumn=[FilterColumn(colId=1,filters=Filters(filter=["10"]))]
+  self.o._lxc_filter_apply_061(1,3,1,2,1,["Hanoi"])
+  self.o._lxc_filter_clear_061()
+  self.assertEqual(ws.auto_filter.ref,"A1:B3")
+  self.assertEqual(ws.auto_filter.filterColumn[0].colId,1)
+ def test_filter_restores_preexisting_metadata_when_switching_region(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales","Zone"],["Hanoi",10,"North"],["HCMC",20,"South"]]: ws.append(row)
+  ws.auto_filter.ref="A1:C3"
+  from openpyxl.worksheet.filters import FilterColumn, Filters
+  ws.auto_filter.filterColumn=[FilterColumn(colId=2,filters=Filters(filter=["North"]))]
+  self.o._lxc_filter_apply_061(1,3,1,2,1,["Hanoi"])
+  self.o._lxc_filter_apply_061(1,3,1,3,3,["South"])
+  self.assertEqual(ws.auto_filter.ref,"A1:C3")
+  self.assertEqual([x.colId for x in ws.auto_filter.filterColumn],[2])
  def test_search_selection_update_preserves_values_hidden_by_query(self):
   update=self.o._lxc_filter_update_selection_061
   selected={"Hanoi","Hue"}
