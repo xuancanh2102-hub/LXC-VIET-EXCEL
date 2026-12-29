@@ -77,7 +77,10 @@ def _lxc_restore_row_v054(ws, snapshot, target_row):
         cell.protection = copy(item["protection"])
     props = snapshot["row_props"]
     dim = ws.row_dimensions[target_row]
+    dim._style = copy(props["row_style"]) if props["row_style"] is not None else None
     for name, value in props.items():
+        if name == "row_style":
+            continue
         setattr(dim, name, value)
 
 
