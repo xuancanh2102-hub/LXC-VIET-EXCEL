@@ -47,6 +47,12 @@ class AutoFilterTests(unittest.TestCase):
   self.o._lxc_filter_clear_061()
   self.assertFalse(ws.row_dimensions[3].hidden)
   self.assertTrue(ws.row_dimensions[4].hidden)
+ def test_filter_search_is_case_insensitive_and_matches_substrings(self):
+  search=self.o._lxc_filter_search_values_061
+  values=["Hanoi","Ho Chi Minh","Hue",""]
+  self.assertEqual(search(values,"hO"),["Hanoi","Ho Chi Minh"])
+  self.assertEqual(search(values,""),values)
+  self.assertEqual(search(values,"no-match"),[])
  def test_filter_rejects_empty_selection(self):
   ws=self.o._sheet()
   with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
