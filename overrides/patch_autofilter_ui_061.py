@@ -165,6 +165,12 @@ def _lxc_filter_dialog_061(self):
     search_var.trace_add("write",render_values)
     listing.bind("<<ListboxSelect>>",update_visible_selection)
     combo.bind("<<ComboboxSelected>>",refill); refill()
+    def select_all_visible():
+        if visible_values: listing.selection_set(0,"end")
+        update_visible_selection()
+    def clear_visible_selection():
+        listing.selection_clear(0,"end")
+        update_visible_selection()
     actions=tk.Frame(win); actions.pack(fill="x",padx=14,pady=10)
     def apply():
         chosen=list(selected_values)
@@ -174,8 +180,8 @@ def _lxc_filter_dialog_061(self):
             try: self.status.config(text=f"Bộ lọc đã áp dụng; {hidden} hàng được ẩn.")
             except Exception: pass
         except Exception as exc: messagebox.showerror("Bộ lọc",str(exc),parent=win)
-    ttk.Button(actions,text="Chọn tất cả",command=lambda:listing.selection_set(0,"end")).pack(side="left")
-    ttk.Button(actions,text="Bỏ chọn",command=lambda:listing.selection_clear(0,"end")).pack(side="left",padx=6)
+    ttk.Button(actions,text="Chọn tất cả",command=select_all_visible).pack(side="left")
+    ttk.Button(actions,text="Bỏ chọn",command=clear_visible_selection).pack(side="left",padx=6)
     ttk.Button(actions,text="Áp dụng",command=apply).pack(side="right")
     ttk.Button(actions,text="Đóng",command=win.destroy).pack(side="right",padx=6)
 
