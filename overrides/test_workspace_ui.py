@@ -76,6 +76,24 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         ]
         self.assertTrue(sheet_buttons, "No worksheet tab button is visible")
 
+    def test_status_bar_tracks_active_sheet_and_selected_cell(self):
+        status = self.application.status
+        self.assertTrue(status.winfo_exists())
+        self.assertTrue(status.winfo_ismapped(),
+                        "Status Bar must remain visible in the spreadsheet workspace")
+        text = str(status.cget("text"))
+        self.assertIn(self.application.current_sheet, text,
+                      "Status Bar does not identify the active worksheet")
+        self.assertIn(self.application.selected_cell, text,
+                      "Status Bar does not identify the active cell")
+
+    def test_cad_ai_is_a_real_ribbon_page(self):
+        pages = self.application.ribbon_pages
+        self.assertIn("CAD & AI", pages)
+        tab_id = pages["CAD & AI"]
+        self.assertEqual(self.application.ribbon.tab(tab_id, "text"), "CAD & AI")
+        self.assertTrue(self.application.ribbon.nametowidget(tab_id).winfo_exists())
+
     def test_name_box_tracks_real_canvas_cell_selection(self):
         cw, rh, row_head, col_head = self.application._lxc_grid_metrics_v048()
         x = row_head + 2 * cw + cw // 2
