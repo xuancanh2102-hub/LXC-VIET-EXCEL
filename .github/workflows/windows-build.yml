@@ -673,13 +673,9 @@ jobs:
                 throw "Installed application bootstrap exited with code $($app.ExitCode)."
               }
               # PyInstaller one-file bootloaders may relaunch from a temporary
-              # _MEI directory, so the visible child does not always have the
-              # installed executable path. The Windows runner is isolated for
-              # this job; match the application process name as a safe fallback.
-              # PyInstaller one-file bootloaders may relaunch from a temporary
-              # _MEI directory, so the visible child does not always have the
-              # installed executable path. The Windows runner is isolated for
-              # this job; use the application process name as a fallback.
+              # _MEI directory, so the visible child may not expose the installed
+              # executable path. The runner is isolated, so match the app name
+              # as a fallback when the exact executable path is unavailable.
               $processRows = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue)
               $ownedIds = @($processRows | Where-Object {
                 $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase)
@@ -722,86 +718,6 @@ jobs:
             # one-file child processes may live below the temporary _MEI folder.
             Get-Process -Name 'LXC VIET EXCEL' -ErrorAction SilentlyContinue |
               Stop-Process -Force -ErrorAction SilentlyContinue
-            if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
-          }
-          $uninstaller = Join-Path $installDir 'unins000.exe'
-          if (!(Test-Path $uninstaller)) { throw 'Installer did not create its uninstaller.' }
-          $remove = Start-Process -FilePath $uninstaller -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART') -Wait -PassThru
-          if ($remove.ExitCode -ne 0) { throw "Silent uninstall failed with exit code $($remove.ExitCode)." }
-          if (Test-Path $installedExe) { throw 'Uninstall smoke test left the application executable behind.' }
-
-      - name: Upload source and compatibility audit
-        uses: actions/upload-artifact@v4
-        with:
-          name: LXC-VIET-EXCEL-0.5.8-Source-Audit
-          path: |
-            ${{ env.PROJECT_DIR }}/audit/**
-            ${{ env.PROJECT_DIR }}/compatibility_audit.py
-          if-no-files-found: error
-          retention-days: 30
-
-
-      - name: Publish stable GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          generate_release_notes: true
-          files: |
-            ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - name: Upload Windows installer artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: LXC-VIET-EXCEL-Standalone-Windows-x64-0.5.8
-          path: |
-            ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
-            ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
-            ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Installed_Screenshot.png
-          if-no-files-found: error
-          retention-days: 30
-)
-              } | ForEach-Object { [int]$_.ProcessId })
-              # On a clean ephemeral runner, include same-name bootloader
-              # descendants even when WMI cannot expose ExecutablePath.
-              if ($ownedIds.Count -eq 0) {
-                $ownedIds = @($processRows | ForEach-Object { [int]$_.ProcessId })
-              }
-              $candidates = @($ownedIds | ForEach-Object {
-                Get-Process -Id $_ -ErrorAction SilentlyContinue
-              } | Where-Object { $_ -and $_.MainWindowHandle -ne [IntPtr]::Zero })
-              $visibleApp = $candidates | Select-Object -First 1
-            } while ($null -eq $visibleApp -and (Get-Date) -lt $deadline)
-            if ($null -eq $visibleApp) {
-              $processInfo = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
-                Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine |
-                Format-Table -AutoSize | Out-String)
-              throw "Installed application did not expose a main window within 45 seconds. Matching executable processes: $processInfo"
-            }
-            Add-Type @'
-          using System;
-          using System.Runtime.InteropServices;
-          public static class LxcWindow {
-            [DllImport("user32.dll")] public static extern bool ShowWindowAsync(IntPtr hWnd, int nCmdShow);
-            [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr hWnd);
-          }
-          '@
-            [void][LxcWindow]::ShowWindowAsync($visibleApp.MainWindowHandle, 3)
-            [void][LxcWindow]::SetForegroundWindow($visibleApp.MainWindowHandle)
-            Start-Sleep -Seconds 2
-            $installedScreenshot = Join-Path $env:PROJECT_DIR 'dist/LXC_VIET_EXCEL_Installed_Screenshot.png'
-            python -c "import pyautogui; pyautogui.screenshot().save(r'$installedScreenshot')"
-            if ($LASTEXITCODE -ne 0 -or !(Test-Path $installedScreenshot) -or (Get-Item $installedScreenshot).Length -lt 30000) {
-              throw 'Installed application screenshot is missing or too small.'
-            }
-            Write-Host "INSTALL SMOKE TEST PASSED: $installedExe"
-            Write-Host "INSTALLED GUI SCREENSHOT: $installedScreenshot"
-          }
-          finally {
-            Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
-              Where-Object { $_.ExecutablePath -and
-                [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase) } |
-              ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
           }
           $uninstaller = Join-Path $installDir 'unins000.exe'
