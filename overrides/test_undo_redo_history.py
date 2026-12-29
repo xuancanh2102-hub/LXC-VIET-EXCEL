@@ -94,5 +94,23 @@ class UndoRedoHistoryTests(unittest.TestCase):
         self.assertEqual(self.app.current_sheet, "Summary")
 
 
+    def test_undo_restores_workbook_and_sheet_scoped_defined_names(self):
+        import app as app_module
+        app_module._lxc_nm_add_056(self.app, "GlobalRate", "Summary!$A$1")
+        app_module._lxc_nm_add_056(self.app, "LocalRate", "Summary!$B$1", "Summary")
+        self.app._lxc_history_push()
+
+        app_module._lxc_nm_delete_056(self.app, "GlobalRate", "Workbook")
+        app_module._lxc_nm_delete_056(self.app, "LocalRate", "Summary")
+        self.assertNotIn("GlobalRate", self.app.wb.defined_names)
+        self.assertNotIn("LocalRate", self.app.wb["Summary"].defined_names)
+
+        self.app.undo()
+
+        self.assertEqual(self.app.wb.defined_names["GlobalRate"].attr_text, "Summary!$A$1")
+        self.assertEqual(self.app.wb["Summary"].defined_names["LocalRate"].attr_text, "Summary!$B$1")
+        self.assertTrue(self.app._dirty)
+
+
 if __name__ == "__main__":
     unittest.main()
