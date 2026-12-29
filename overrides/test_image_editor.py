@@ -45,6 +45,28 @@ class ImageEditorTests(unittest.TestCase):
         app._lxc_image_release_059(self.o,event)
         self.assertTrue(self.o._dirty)
 
+    def test_resize_west_handle_moves_left_anchor(self):
+        self.insert()
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"resize","w")
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=-80,y=0))
+        im=self.o._sheet()._images[0]
+        self.assertEqual((im.width,im.height),(200,100))
+        self.assertEqual(app._lxc_image_anchor_059(im),(1,0))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=-80,y=0))
+
+    def test_resize_north_handle_moves_top_anchor(self):
+        self.insert()
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"resize","n")
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=0,y=-24))
+        im=self.o._sheet()._images[0]
+        self.assertEqual((im.width,im.height),(168,84))
+        self.assertEqual(app._lxc_image_anchor_059(im),(0,1))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=0,y=-24))
+
     def test_drag_moves_image_by_grid_cells(self):
         self.insert()
         self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
