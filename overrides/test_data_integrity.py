@@ -293,5 +293,32 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertFalse(cleared.thickTop)
         self.assertFalse(cleared.thickBot)
 
+
+    def test_sort_translates_relative_and_absolute_formula_references(self):
+        self.ws["A2"] = 2
+        self.ws["A3"] = 1
+        self.ws["B1"] = 10
+        self.ws["C1"] = 20
+        self.ws["D2"] = 3
+        self.ws["D3"] = 4
+        self.ws["B2"] = "=A2+$B$1+C$1+$D2"
+        self.ws["B3"] = "=A3+$B$1+C$1+$D3"
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        # The original row 3 moves upward; relative row references follow it.
+        self.assertEqual(self.ws["B2"].value, "=A2+$B$1+C$1+$D2")
+        # The original row 2 moves downward; absolute references stay fixed.
+        self.assertEqual(self.ws["B3"].value, "=A3+$B$1+C$1+$D3")
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "mixed-references-roundtrip.xlsx"
+            self.wb.save(path)
+            reopened = openpyxl.load_workbook(path, data_only=False)
+            ws = reopened["Data"]
+            self.assertEqual(ws["B2"].value, "=A2+$B$1+C$1+$D2")
+            self.assertEqual(ws["B3"].value, "=A3+$B$1+C$1+$D3")
+            reopened.close()
+
 if __name__ == "__main__":
     unittest.main()
