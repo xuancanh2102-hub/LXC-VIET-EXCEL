@@ -120,15 +120,18 @@ def _lxc_filter_dialog_061(self):
     tk.Label(win,text="Tìm nhanh giá trị (không phân biệt hoa/thường)",fg="#666").pack(anchor="w",padx=14)
     listing=tk.Listbox(win,selectmode="extended",exportselection=False)
     listing.pack(fill="both",expand=True,padx=14,pady=8)
-    values=[]; visible_values=[]
+    values=[]; visible_values=[]; selected_values=set()
     def render_values(*_):
         nonlocal visible_values
-        selected={values[i] for i in listing.curselection() if i < len(visible_values)}
         visible_values=_lxc_filter_search_values_061(values,search_var.get())
         listing.delete(0,"end")
         for value in visible_values: listing.insert("end",value if value else "(Trống)")
         for i,value in enumerate(visible_values):
-            if value in selected: listing.selection_set(i)
+            if value in selected_values: listing.selection_set(i)
+    def update_visible_selection(_event=None):
+        visible=set(visible_values)
+        selected_values.difference_update(visible)
+        selected_values.update(visible_values[i] for i in listing.curselection())
     def refill(*_):
         values.clear()
         idx=headers.index(col_var.get()); col=left+idx
@@ -137,14 +140,15 @@ def _lxc_filter_dialog_061(self):
             text="" if value is None else str(value)
             if text not in values: values.append(text)
         values.sort(key=lambda x:x.casefold())
+        selected_values.clear(); selected_values.update(values)
         search_var.set("")
         render_values()
-        if visible_values: listing.selection_set(0,len(visible_values)-1)
     search_var.trace_add("write",render_values)
+    listing.bind("<<ListboxSelect>>",update_visible_selection)
     combo.bind("<<ComboboxSelected>>",refill); refill()
     actions=tk.Frame(win); actions.pack(fill="x",padx=14,pady=10)
     def apply():
-        chosen=[visible_values[i] for i in listing.curselection()]
+        chosen=list(selected_values)
         try:
             hidden=self._lxc_filter_apply_061(top,bottom,left,right,left+headers.index(col_var.get()),chosen)
             win.destroy()
