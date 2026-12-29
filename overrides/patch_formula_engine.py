@@ -505,6 +505,7 @@ history = '''    def _lxc_history_push(self):
         keep_vba=bool(self.path and Path(self.path).suffix.lower()==".xlsm")
         self.wb=openpyxl.load_workbook(io.BytesIO(payload),keep_vba=keep_vba)
         if self.current_sheet not in self.wb.sheetnames: self.current_sheet=self.wb.sheetnames[0]
+        self._dirty=True
         self.render_sheet()
         return "break"
 
