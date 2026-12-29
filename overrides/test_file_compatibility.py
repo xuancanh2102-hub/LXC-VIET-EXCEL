@@ -395,5 +395,38 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
                 instance.open_file(path)
             warning.assert_called_once()
 
+
+    def test_csv_quoted_delimiters_quotes_and_embedded_newlines(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "quoted.csv"
+            rows = [
+                ["Mã", "Tên", "Ghi chú"],
+                ["00123", "Kính; cường lực", 'Ghi "chú"'],
+                ["00456", "Máy mài", "Dòng 1\\nDòng 2"],
+            ]
+            with source.open("w", encoding="utf-8-sig", newline="") as stream:
+                csv.writer(stream, delimiter=";", lineterminator="\\n").writerows(rows)
+            instance = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as showerror:
+                instance.open_file(source)
+            self.assertEqual(showerror.call_count, 0)
+            ws = instance.wb.active
+            self.assertEqual(ws["A2"].value, "00123")
+            self.assertEqual(ws["B2"].value, "Kính; cường lực")
+            self.assertEqual(ws["C2"].value, 'Ghi "chú"')
+            self.assertEqual(ws["C3"].value, "Dòng 1\\nDòng 2")
+
+    def test_csv_utf16_big_endian_bom_preserves_chinese_and_vietnamese(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "utf16be.csv"
+            source.write_bytes("Mã;Tên\\n00123;Cửa kính 中文\\n".encode("utf-16-be"))
+            source.write_bytes(b"\\xfe\\xff" + source.read_bytes())
+            instance = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as showerror:
+                instance.open_file(source)
+            self.assertEqual(showerror.call_count, 0)
+            self.assertEqual(instance.wb.active["A2"].value, "00123")
+            self.assertEqual(instance.wb.active["B2"].value, "Cửa kính 中文")
+
 if __name__ == "__main__":
     unittest.main()
