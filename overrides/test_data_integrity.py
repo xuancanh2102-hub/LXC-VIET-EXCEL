@@ -219,10 +219,6 @@ class DataIntegrityTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             _lxc_assert_rows_unmerged_v054(self.ws, 2, 3)
 
-
-if __name__ == "__main__":
-    unittest.main()
-
     def test_sort_preserves_all_row_dimension_flags_through_xlsx_roundtrip(self):
         self.ws["A2"] = 2
         self.ws["B2"] = "second"
@@ -374,3 +370,6 @@ if __name__ == "__main__":
         self.assertFalse(cleared.collapsed)
         self.assertFalse(cleared.thickTop)
         self.assertFalse(cleared.thickBot)
+
+if __name__ == "__main__":
+    unittest.main()
