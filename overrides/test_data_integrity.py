@@ -203,6 +203,17 @@ class DataIntegrityTests(unittest.TestCase):
             self.assertIsNone(ws["A4"].value)
             reopened.close()
 
+    def test_duplicate_removal_clears_row_dimension_style(self):
+        self.app._lxc_selection_range_v048 = (2, 1, 3, 1)
+        self.ws["A2"], self.ws["A3"] = "same", "same"
+        self.ws.row_dimensions[3].font = Font(underline="single")
+
+        with patch("app.messagebox.showinfo"):
+            SpreadsheetApp._lxc_remove_duplicates_v049(self.app)
+
+        self.assertIsNone(self.ws["A3"].value)
+        self.assertFalse(self.ws.row_dimensions[3].has_style)
+
     def test_merged_cells_are_rejected_before_row_mutation(self):
         self.ws.merge_cells("A2:B2")
         with self.assertRaises(ValueError):

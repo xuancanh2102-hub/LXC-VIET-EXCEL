@@ -50,6 +50,7 @@ def _lxc_row_snapshot_v054(ws, row, max_col):
         "collapsed": dim.collapsed,
         "thickTop": dim.thickTop,
         "thickBot": dim.thickBot,
+        "row_style": copy(dim._style) if dim.has_style else None,
     }
     return {"cells": cells, "row_props": row_props, "source_row": row}
 
@@ -98,6 +99,7 @@ def _lxc_clear_row_v054(ws, row, max_col):
     dim.collapsed = False
     dim.thickTop = False
     dim.thickBot = False
+    dim._style = None
 
 
 def _lxc_header_candidate_v054(ws, top, left, right, bottom):
