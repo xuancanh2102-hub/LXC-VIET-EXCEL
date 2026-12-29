@@ -131,6 +131,7 @@ def _lxc_image_drag_059(self,event):
     dx=x-st["x"]; dy=y-st["y"]; zoom=max(.1,getattr(self,"_zoom_percent",100)/100)
     if not st["history"] and abs(dx)+abs(dy)>2:
         self._lxc_history_push(); st["history"]=True
+    cw,rh,_,_=self._lxc_grid_metrics_v048()
     if st["mode"]=="resize":
         h=st["handle"] or "se"; sx=-1 if "w" in h else (1 if "e" in h else 0); sy=-1 if "n" in h else (1 if "s" in h else 0)
         w=max(12,int(st["w"]+dx*sx/(zoom*st.get("render_scale",1.0)))); ht=max(12,int(st["h"]+dy*sy/(zoom*st.get("render_scale",1.0))))
@@ -148,7 +149,6 @@ def _lxc_image_drag_059(self,event):
             row=max(0,row+round(dy/max(1,rh*zoom*st.get("render_scale",1.0))))
         _lxc_image_set_anchor_059(im,row,col)
     else:
-        cw,rh,_,_=self._lxc_grid_metrics_v048()
         _lxc_image_set_anchor_059(im,st["row"]+round(dy/max(1,rh)),st["col"]+round(dx/max(1,cw)))
     st["changed"]=st["changed"] or abs(dx)+abs(dy)>2
     self._lxc_grid_draw_v048(); return "break"
