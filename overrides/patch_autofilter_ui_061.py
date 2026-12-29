@@ -100,6 +100,14 @@ def _lxc_filter_search_values_061(values, query):
         return list(values)
     return [value for value in values if needle in str(value).casefold()]
 
+def _lxc_filter_update_selection_061(selected_values, visible_values, selected_indices):
+    """Update only visible choices, preserving selections hidden by search."""
+    visible=list(visible_values)
+    updated=set(selected_values)
+    updated.difference_update(visible)
+    updated.update(visible[i] for i in selected_indices if 0 <= i < len(visible))
+    return updated
+
 def _lxc_filter_dialog_061(self):
     import tkinter as tk
     from tkinter import ttk, messagebox
@@ -135,9 +143,9 @@ def _lxc_filter_dialog_061(self):
         for i,value in enumerate(visible_values):
             if value in selected_values: listing.selection_set(i)
     def update_visible_selection(_event=None):
-        visible=set(visible_values)
-        selected_values.difference_update(visible)
-        selected_values.update(visible_values[i] for i in listing.curselection())
+        selected_values.clear()
+        selected_values.update(_lxc_filter_update_selection_061(
+            selected_values,visible_values,listing.curselection()))
     def refill(*_):
         values.clear()
         idx=headers.index(col_var.get()); col=left+idx
@@ -167,6 +175,7 @@ def _lxc_filter_dialog_061(self):
     ttk.Button(actions,text="Đóng",command=win.destroy).pack(side="right",padx=6)
 
 SpreadsheetApp._lxc_filter_search_values_061=staticmethod(_lxc_filter_search_values_061)
+SpreadsheetApp._lxc_filter_update_selection_061=staticmethod(_lxc_filter_update_selection_061)
 SpreadsheetApp._lxc_filter_apply_061=_lxc_filter_apply_061
 SpreadsheetApp._lxc_filter_restore_061=_lxc_filter_restore_061
 SpreadsheetApp._lxc_filter_clear_061=_lxc_filter_clear_061
