@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 import openpyxl
-from openpyxl.styles import PatternFill
+from openpyxl.styles import Font, PatternFill
 
 from app import (
     SpreadsheetApp,
@@ -150,12 +150,14 @@ class DataIntegrityTests(unittest.TestCase):
         self.ws["C2"].comment = openpyxl.comments.Comment("Row two note", "LXC")
         self.ws["C2"].hyperlink = "https://example.com/mirror"
         self.ws.row_dimensions[2].height = 32
+        self.ws.row_dimensions[2].font = Font(bold=True)
 
         self.ws["A3"] = 1
         self.ws["B3"] = "=A3*10"
         self.ws["C3"] = "Glass"
         self.ws["C3"].fill = PatternFill("solid", fgColor="FF00FF00")
         self.ws.row_dimensions[3].height = 18
+        self.ws.row_dimensions[3].font = Font(italic=True)
 
         SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
 
@@ -168,11 +170,15 @@ class DataIntegrityTests(unittest.TestCase):
             self.assertEqual((ws["A2"].value, ws["B2"].value, ws["C2"].value), (1, "=A2*10", "Glass"))
             self.assertEqual(ws["C2"].fill.fgColor.rgb, "FF00FF00")
             self.assertEqual(ws.row_dimensions[2].height, 18)
+            self.assertTrue(ws.row_dimensions[2].font.italic)
+            self.assertFalse(ws.row_dimensions[2].font.bold)
             self.assertEqual((ws["A3"].value, ws["B3"].value, ws["C3"].value), (2, "=A3*10", "Mirror"))
             self.assertEqual(ws["C3"].fill.fgColor.rgb, "FFFF0000")
             self.assertEqual(ws["C3"].comment.text, "Row two note")
             self.assertEqual(ws["C3"].hyperlink.target, "https://example.com/mirror")
             self.assertEqual(ws.row_dimensions[3].height, 32)
+            self.assertTrue(ws.row_dimensions[3].font.bold)
+            self.assertFalse(ws.row_dimensions[3].font.italic)
             reopened.close()
 
     def test_duplicate_removal_survives_real_xlsx_save_and_reload(self):
