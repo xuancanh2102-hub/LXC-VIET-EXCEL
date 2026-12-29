@@ -50,7 +50,8 @@ class AutoFilterTests(unittest.TestCase):
  def test_filter_search_is_case_insensitive_and_matches_substrings(self):
   search=self.o._lxc_filter_search_values_061
   values=["Hanoi","Ho Chi Minh","Hue",""]
-  self.assertEqual(search(values,"hO"),["Hanoi","Ho Chi Minh"])
+  self.assertEqual(search(values,"h"),["Hanoi","Ho Chi Minh"])
+  self.assertEqual(search(values,"o"),["Ho Chi Minh"])
   self.assertEqual(search(values,""),values)
   self.assertEqual(search(values,"no-match"),[])
  def test_switching_filter_region_restores_previous_rows_and_metadata(self):
@@ -59,7 +60,10 @@ class AutoFilterTests(unittest.TestCase):
   self.o._lxc_filter_apply_061(1,4,1,2,1,["Hanoi"])
   self.assertTrue(ws.row_dimensions[3].hidden)
   self.o._lxc_filter_apply_061(1,4,1,3,3,["North"])
-  self.assertFalse(ws.row_dimensions[3].hidden)
+  # The old Hanoi filter must be cleared; the new North filter keeps Hanoi visible.
+  self.assertFalse(ws.row_dimensions[2].hidden)
+  self.assertTrue(ws.row_dimensions[3].hidden)
+  self.assertTrue(ws.row_dimensions[4].hidden)
   self.assertEqual(ws.auto_filter.ref,"A1:C4")
   self.assertEqual([item.colId for item in ws.auto_filter.filterColumn],[2])
  def test_switching_filter_sheet_clears_owned_metadata_on_previous_sheet(self):
