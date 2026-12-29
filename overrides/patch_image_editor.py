@@ -139,7 +139,14 @@ def _lxc_image_drag_059(self,event):
             if abs(dx)>=abs(dy):ht=max(12,int(w*ratio))
             else:w=max(12,int(ht/ratio))
         _lxc_image_set_size_059(im,min(4000,w),min(3000,ht))
-        row,col=_lxc_image_anchor_059(im); _lxc_image_set_anchor_059(im,row,col)
+        # West/north handles move the top-left anchor as well as changing size.
+        # Keep the opposite (east/south) edge approximately fixed to the grid.
+        row,col=st["row"],st["col"]
+        if "w" in h:
+            col=max(0,col+round(dx/max(1,cw*zoom*st.get("render_scale",1.0))))
+        if "n" in h:
+            row=max(0,row+round(dy/max(1,rh*zoom*st.get("render_scale",1.0))))
+        _lxc_image_set_anchor_059(im,row,col)
     else:
         cw,rh,_,_=self._lxc_grid_metrics_v048()
         _lxc_image_set_anchor_059(im,st["row"]+round(dy/max(1,rh)),st["col"]+round(dx/max(1,cw)))
