@@ -737,5 +737,6 @@ jobs:
           path: |
             ${{ env.PROJECT_DIR }}/installer/LXC_VIET_EXCEL_Complete_Setup_x64.exe
             ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Windows_Screenshot.png
+            ${{ env.PROJECT_DIR }}/dist/LXC_VIET_EXCEL_Installed_Screenshot.png
           if-no-files-found: error
           retention-days: 30
