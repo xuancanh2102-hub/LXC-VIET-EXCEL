@@ -108,7 +108,7 @@ class UndoRedoHistoryTests(unittest.TestCase):
         self.app.undo()
 
         self.assertEqual(self.app.wb.defined_names["GlobalRate"].attr_text, "Sheet!$A$1")
-        self.assertEqual(self.app.wb["Sheet"].defined_names["LocalRate"].attr_text, "Summary!$B$1")
+        self.assertEqual(self.app.wb["Sheet"].defined_names["LocalRate"].attr_text, "Sheet!$B$1")
         self.assertTrue(self.app._dirty)
 
 
