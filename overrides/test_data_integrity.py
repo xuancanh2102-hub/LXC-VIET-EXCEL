@@ -1,5 +1,7 @@
 """Regression tests for whole-row sort and duplicate removal."""
 import unittest
+import tempfile
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -138,6 +140,62 @@ class DataIntegrityTests(unittest.TestCase):
         self.assertEqual((self.ws["A2"].value, self.ws["B2"].value), ("Glass", 10))
         self.assertEqual((self.ws["A3"].value, self.ws["B3"].value), ("Mirror", 5))
         self.assertIsNone(self.ws["A4"].value)
+
+
+    def test_sorted_rows_survive_real_xlsx_save_and_reload(self):
+        self.ws["A2"] = 2
+        self.ws["B2"] = "=A2*10"
+        self.ws["C2"] = "Mirror"
+        self.ws["C2"].fill = PatternFill("solid", fgColor="FFFF0000")
+        self.ws["C2"].comment = openpyxl.comments.Comment("Row two note", "LXC")
+        self.ws["C2"].hyperlink = "https://example.com/mirror"
+        self.ws.row_dimensions[2].height = 32
+
+        self.ws["A3"] = 1
+        self.ws["B3"] = "=A3*10"
+        self.ws["C3"] = "Glass"
+        self.ws["C3"].fill = PatternFill("solid", fgColor="FF00FF00")
+        self.ws.row_dimensions[3].height = 18
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "sorted-roundtrip.xlsx"
+            self.wb.save(path)
+            reopened = openpyxl.load_workbook(path, data_only=False)
+            ws = reopened["Data"]
+
+            self.assertEqual((ws["A2"].value, ws["B2"].value, ws["C2"].value), (1, "=A2*10", "Glass"))
+            self.assertEqual(ws["C2"].fill.fgColor.rgb, "FF00FF00")
+            self.assertEqual(ws.row_dimensions[2].height, 18)
+            self.assertEqual((ws["A3"].value, ws["B3"].value, ws["C3"].value), (2, "=A3*10", "Mirror"))
+            self.assertEqual(ws["C3"].fill.fgColor.rgb, "FFFF0000")
+            self.assertEqual(ws["C3"].comment.text, "Row two note")
+            self.assertEqual(ws["C3"].hyperlink.target, "https://example.com/mirror")
+            self.assertEqual(ws.row_dimensions[3].height, 32)
+            reopened.close()
+
+    def test_duplicate_removal_survives_real_xlsx_save_and_reload(self):
+        self.app._lxc_selection_range_v048 = (2, 1, 4, 1)
+        self.ws["A2"], self.ws["B2"] = "Glass", 10
+        self.ws["A3"], self.ws["B3"] = "Glass", 10
+        self.ws["A4"], self.ws["B4"] = "Mirror", 5
+        self.ws["B4"].fill = PatternFill("solid", fgColor="FF0000FF")
+
+        with patch("app.messagebox.showinfo"):
+            SpreadsheetApp._lxc_remove_duplicates_v049(self.app)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "deduplicated-roundtrip.xlsx"
+            self.wb.save(path)
+            reopened = openpyxl.load_workbook(path, data_only=False)
+            ws = reopened["Data"]
+
+            self.assertEqual((ws["A2"].value, ws["B2"].value), ("Glass", 10))
+            self.assertEqual((ws["A3"].value, ws["B3"].value), ("Mirror", 5))
+            self.assertEqual(ws["B3"].fill.fgColor.rgb, "FF0000FF")
+            self.assertIsNone(ws["A4"].value)
+            reopened.close()
 
     def test_merged_cells_are_rejected_before_row_mutation(self):
         self.ws.merge_cells("A2:B2")
