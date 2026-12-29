@@ -53,6 +53,27 @@ class AutoFilterTests(unittest.TestCase):
   self.assertEqual(search(values,"hO"),["Hanoi","Ho Chi Minh"])
   self.assertEqual(search(values,""),values)
   self.assertEqual(search(values,"no-match"),[])
+ def test_switching_filter_region_restores_previous_rows_and_metadata(self):
+  ws=self.o._sheet()
+  for row in [["City","Sales","Zone"],["Hanoi",10,"North"],["HCMC",20,"South"],["Hue",30,"Central"]]: ws.append(row)
+  self.o._lxc_filter_apply_061(1,4,1,2,1,["Hanoi"])
+  self.assertTrue(ws.row_dimensions[3].hidden)
+  self.o._lxc_filter_apply_061(1,4,1,3,3,["North"])
+  self.assertFalse(ws.row_dimensions[3].hidden)
+  self.assertEqual(ws.auto_filter.ref,"A1:C4")
+  self.assertEqual([item.colId for item in ws.auto_filter.filterColumn],[2])
+ def test_switching_filter_sheet_clears_owned_metadata_on_previous_sheet(self):
+  first=self.o._sheet()
+  for row in [["City"],["Hanoi"],["HCMC"]]: first.append(row)
+  self.o._lxc_filter_apply_061(1,3,1,1,1,["Hanoi"])
+  second=self.o.wb.create_sheet("Other")
+  for row in [["Type"],["Glass"],["Mirror"]]: second.append(row)
+  self.o._sheet=lambda:second
+  self.o._lxc_filter_apply_061(1,3,1,1,1,["Glass"])
+  self.assertFalse(first.row_dimensions[3].hidden)
+  self.assertIsNone(first.auto_filter.ref)
+  self.assertEqual(len(first.auto_filter.filterColumn),0)
+  self.assertEqual(second.auto_filter.ref,"A1:A3")
  def test_filter_rejects_empty_selection(self):
   ws=self.o._sheet()
   with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
