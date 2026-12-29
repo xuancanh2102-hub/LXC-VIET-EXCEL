@@ -88,27 +88,27 @@ class UndoRedoHistoryTests(unittest.TestCase):
         detail["B2"] = "=Summary!A1*3"
         self.app.undo()
 
-        self.assertEqual(self.app.wb["Summary"]["A1"].value, 7)
-        self.assertTrue(self.app.wb["Summary"]["A1"].font.bold)
+        self.assertEqual(self.app.wb["Sheet"]["A1"].value, 7)
+        self.assertTrue(self.app.wb["Sheet"]["A1"].font.bold)
         self.assertEqual(self.app.wb["Details"]["B2"].value, "=Summary!A1*2")
-        self.assertEqual(self.app.current_sheet, "Summary")
+        self.assertEqual(self.app.current_sheet, "Sheet")
 
 
     def test_undo_restores_workbook_and_sheet_scoped_defined_names(self):
         import app as app_module
-        app_module._lxc_nm_add_056(self.app, "GlobalRate", "Summary!$A$1")
-        app_module._lxc_nm_add_056(self.app, "LocalRate", "Summary!$B$1", "Summary")
+        app_module._lxc_nm_add_056(self.app, "GlobalRate", "Sheet!$A$1")
+        app_module._lxc_nm_add_056(self.app, "LocalRate", "Sheet!$B$1", "Sheet")
         self.app._lxc_history_push()
 
         app_module._lxc_nm_delete_056(self.app, "GlobalRate", "Workbook")
-        app_module._lxc_nm_delete_056(self.app, "LocalRate", "Summary")
+        app_module._lxc_nm_delete_056(self.app, "LocalRate", "Sheet")
         self.assertNotIn("GlobalRate", self.app.wb.defined_names)
-        self.assertNotIn("LocalRate", self.app.wb["Summary"].defined_names)
+        self.assertNotIn("LocalRate", self.app.wb["Sheet"].defined_names)
 
         self.app.undo()
 
-        self.assertEqual(self.app.wb.defined_names["GlobalRate"].attr_text, "Summary!$A$1")
-        self.assertEqual(self.app.wb["Summary"].defined_names["LocalRate"].attr_text, "Summary!$B$1")
+        self.assertEqual(self.app.wb.defined_names["GlobalRate"].attr_text, "Sheet!$A$1")
+        self.assertEqual(self.app.wb["Sheet"].defined_names["LocalRate"].attr_text, "Summary!$B$1")
         self.assertTrue(self.app._dirty)
 
 
