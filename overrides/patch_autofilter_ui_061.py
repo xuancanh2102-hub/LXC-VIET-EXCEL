@@ -88,8 +88,6 @@ def _lxc_filter_clear_061(self):
     # switched to another sheet before pressing Clear Filter.
     ws=getattr(self,"_lxc_filter_ws_061",None) or self._sheet()
     self._lxc_filter_restore_061()
-    ws.auto_filter.ref=None
-    ws.auto_filter.filterColumn=[]
     self._dirty=True
     try:
         if hasattr(self,"_lxc_grid_render_sheet_v048"): self._lxc_grid_render_sheet_v048()
