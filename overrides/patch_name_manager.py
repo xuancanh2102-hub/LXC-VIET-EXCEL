@@ -115,11 +115,27 @@ SpreadsheetApp._lxc_nm_delete_056=_lxc_nm_delete_056
 SpreadsheetApp.name_manager=_lxc_name_manager_056
 SpreadsheetApp._lxc_nm_validate_056=staticmethod(_lxc_nm_validate_056)
 SpreadsheetApp._lxc_original_refresh_menus_056=SpreadsheetApp._refresh_menus
+def _lxc_nm_ensure_menu_056(menu,command):
+    label="Name Manager / Quản lý vùng tên"
+    try:
+        last=menu.index("end")
+        if last is not None:
+            for index in range(int(last)+1):
+                if menu.entrycget(index,"label")==label:
+                    return False
+    except Exception:
+        # Some lightweight test doubles do not expose menu introspection.
+        # In production, Tk Menu supports index/entrycget.
+        pass
+    menu.add_separator()
+    menu.add_command(label=label,command=command)
+    return True
+
 def _lxc_refresh_menus_056(self):
     result=self._lxc_original_refresh_menus_056()
-    self.edit_menu.add_separator()
-    self.edit_menu.add_command(label="Name Manager / Quản lý vùng tên",command=self.name_manager)
+    _lxc_nm_ensure_menu_056(self.edit_menu,self.name_manager)
     return result
+SpreadsheetApp._lxc_nm_ensure_menu_056=staticmethod(_lxc_nm_ensure_menu_056)
 SpreadsheetApp._refresh_menus=_lxc_refresh_menus_056
 '''
 candidate=source[:anchor.start()]+runtime+"\n\n"+source[anchor.start():]
