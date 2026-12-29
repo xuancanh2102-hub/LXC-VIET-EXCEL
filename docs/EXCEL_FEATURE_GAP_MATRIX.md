@@ -18,7 +18,7 @@ This is an engineering backlog, not a claim that the features below have already
 | XLSX open/save | Một phần | Add broad real-world round-trip fixtures; verify styles, drawings, links, formulas, print settings, tables, and extensions without silent loss. |
 | XLSM preservation | Một phần | Preserve VBA project only; test actual macro-containing fixtures. Never execute VBA without a reviewed sandbox. |
 | XLS legacy format | Một phần | Values-focused path; full legacy formulas/styles/charts are not guaranteed. |
-| CSV import/export | Một phần | Flat current-sheet export; add import wizard, encoding/delimiter preview, locale-aware numbers/dates, and explicit loss warnings. |
+| CSV import/export | Một phần | Import regression coverage now includes UTF-8 BOM, UTF-16 (LE/BE BOM), CP1258 Vietnamese, comma/semicolon/tab/pipe delimiters, quoted delimiters/quotes, embedded newlines, and leading-zero identifiers. Still needs an interactive import preview, explicit encoding/delimiter override, locale-aware numbers/dates, formula-injection policy, and export-loss warnings. |
 | ODS interoperability | Một phần | Expand round-trip fixtures and report feature loss, not only successful conversion. |
 | Formula calculation | Một phần | Add dependency graph, recalculation, cross-sheet/range references, dates, lookup, financial/statistical/text functions, error propagation, circular-reference handling, and conformance suite. |
 | Cell formatting, number formats, borders, merge, wrap, AutoFit | Một phần | Complete format painter, styles dialog, custom formats, row/column hide/unhide, outline/grouping, and richer alignment. |
