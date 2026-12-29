@@ -74,6 +74,13 @@ class AutoFilterTests(unittest.TestCase):
   self.assertIsNone(first.auto_filter.ref)
   self.assertEqual(len(first.auto_filter.filterColumn),0)
   self.assertEqual(second.auto_filter.ref,"A1:A3")
+ def test_search_selection_update_preserves_values_hidden_by_query(self):
+  update=self.o._lxc_filter_update_selection_061
+  selected={"Hanoi","Hue"}
+  result=update(selected,["Hanoi","Ho Chi Minh"],[1])
+  self.assertEqual(result,{"Hue","Ho Chi Minh"})
+  result=update(result,["Hue"],[])
+  self.assertEqual(result,{"Ho Chi Minh"})
  def test_filter_rejects_empty_selection(self):
   ws=self.o._sheet()
   with self.assertRaises(ValueError): self.o._lxc_filter_apply_061(1,2,1,1,1,[])
