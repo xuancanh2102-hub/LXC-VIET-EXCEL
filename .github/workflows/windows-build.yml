@@ -672,13 +672,22 @@ jobs:
               if ($app.HasExited -and $app.ExitCode -ne 0) {
                 throw "Installed application bootstrap exited with code $($app.ExitCode)."
               }
-              $candidates = @(Get-Process -Name 'LXC VIET EXCEL' -ErrorAction SilentlyContinue)
-              $visibleApp = $candidates | Where-Object { $_.MainWindowHandle -ne [IntPtr]::Zero } | Select-Object -First 1
+              # Resolve processes by their full executable path. Process-name
+              # lookup can miss a PyInstaller child when the bootstrap exits.
+              $ownedIds = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
+                Where-Object { $_.ExecutablePath -and
+                  [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase) } |
+                ForEach-Object { [int]$_.ProcessId })
+              $candidates = @($ownedIds | ForEach-Object {
+                Get-Process -Id $_ -ErrorAction SilentlyContinue
+              } | Where-Object { $_ -and $_.MainWindowHandle -ne [IntPtr]::Zero })
+              $visibleApp = $candidates | Select-Object -First 1
             } while ($null -eq $visibleApp -and (Get-Date) -lt $deadline)
             if ($null -eq $visibleApp) {
-              $processInfo = @(Get-Process -Name 'LXC VIET EXCEL' -ErrorAction SilentlyContinue |
-                Select-Object Id, HasExited, MainWindowHandle, StartTime | Format-Table -AutoSize | Out-String)
-              throw "Installed application did not expose a main window within 45 seconds. Processes: $processInfo"
+              $processInfo = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
+                Select-Object ProcessId, ParentProcessId, ExecutablePath, CommandLine |
+                Format-Table -AutoSize | Out-String)
+              throw "Installed application did not expose a main window within 45 seconds. Matching executable processes: $processInfo"
             }
             Add-Type @'
           using System;
@@ -700,8 +709,10 @@ jobs:
             Write-Host "INSTALLED GUI SCREENSHOT: $installedScreenshot"
           }
           finally {
-            Get-Process -Name 'LXC VIET EXCEL' -ErrorAction SilentlyContinue |
-              Stop-Process -Force -ErrorAction SilentlyContinue
+            Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
+              Where-Object { $_.ExecutablePath -and
+                [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase) } |
+              ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
             if (!$app.HasExited) { Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue }
           }
           $uninstaller = Join-Path $installDir 'unins000.exe'
