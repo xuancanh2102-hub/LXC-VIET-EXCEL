@@ -172,7 +172,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
     def test_csv_cp1258_encoding_is_detected_and_preserves_vietnamese(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "windows_vietnamese.csv"
-            payload = "Mã;Tên;Số lượng\\n00123;Cửa kính;2\\n00456;Máy mài;3\\n"
+            payload = "Mã;Tên;Số lượng\n00123;Cửa kính;2\n00456;Máy mài;3\n"
             source.write_bytes(payload.encode("cp1258"))
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
@@ -185,7 +185,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
     def test_csv_pipe_delimiter_is_detected(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "pipe.csv"
-            source.write_text("Code|Description|Qty\\n001|Tempered glass|4\\n002|Mirror|5\\n",
+            source.write_text("Code|Description|Qty\n001|Tempered glass|4\n002|Mirror|5\n",
                               encoding="utf-8")
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
@@ -402,10 +402,10 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             rows = [
                 ["Mã", "Tên", "Ghi chú"],
                 ["00123", "Kính; cường lực", 'Ghi "chú"'],
-                ["00456", "Máy mài", "Dòng 1\\nDòng 2"],
+                ["00456", "Máy mài", "Dòng 1\nDòng 2"],
             ]
             with source.open("w", encoding="utf-8-sig", newline="") as stream:
-                csv.writer(stream, delimiter=";", lineterminator="\\n").writerows(rows)
+                csv.writer(stream, delimiter=";", lineterminator="\n").writerows(rows)
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
                 instance.open_file(source)
@@ -414,13 +414,13 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             self.assertEqual(ws["A2"].value, "00123")
             self.assertEqual(ws["B2"].value, "Kính; cường lực")
             self.assertEqual(ws["C2"].value, 'Ghi "chú"')
-            self.assertEqual(ws["C3"].value, "Dòng 1\\nDòng 2")
+            self.assertEqual(ws["C3"].value, "Dòng 1\nDòng 2")
 
     def test_csv_utf16_big_endian_bom_preserves_chinese_and_vietnamese(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "utf16be.csv"
-            source.write_bytes("Mã;Tên\\n00123;Cửa kính 中文\\n".encode("utf-16-be"))
-            source.write_bytes(b"\\xfe\\xff" + source.read_bytes())
+            source.write_bytes("Mã;Tên\n00123;Cửa kính 中文\n".encode("utf-16-be"))
+            source.write_bytes(b"\xfe\xff" + source.read_bytes())
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
                 instance.open_file(source)
