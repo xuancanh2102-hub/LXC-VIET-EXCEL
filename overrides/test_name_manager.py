@@ -27,4 +27,25 @@ class NameManagerTests(unittest.TestCase):
   app._lxc_nm_add_056(self.obj,"Budget","Sheet!$B$1","Sheet")
   app._lxc_nm_delete_056(self.obj,"Budget","Workbook")
   self.assertNotIn("Budget",self.obj.wb.defined_names); self.assertIn("Budget",self.obj.wb["Sheet"].defined_names)
+ def test_sheet_scoped_name_survives_xlsx_roundtrip(self):
+  app._lxc_nm_add_056(self.obj,"LocalRate","Sheet!$C$3","Sheet")
+  with tempfile.TemporaryDirectory() as folder:
+   path=os.path.join(folder,"sheet-name.xlsx"); self.obj.wb.save(path)
+   loaded=load_workbook(path)
+   self.assertEqual(loaded["Sheet"].defined_names["LocalRate"].attr_text,"Sheet!$C$3")
+ def test_name_manager_menu_is_added_only_once(self):
+  class Menu:
+   def __init__(self): self.items=[]
+   def index(self,where): return len(self.items)-1 if self.items else None
+   def entrycget(self,index,key): return self.items[index].get(key,"")
+   def add_separator(self): self.items.append({"label":""})
+   def add_command(self,**kwargs): self.items.append(kwargs)
+  menu=Menu()
+  command=lambda:None
+  self.assertTrue(app._lxc_nm_ensure_menu_056(menu,command))
+  self.assertFalse(app._lxc_nm_ensure_menu_056(menu,command))
+  self.assertFalse(app._lxc_nm_ensure_menu_056(menu,command))
+  labels=[item.get("label","") for item in menu.items]
+  self.assertEqual(labels.count("Name Manager / Quản lý vùng tên"),1)
+  self.assertEqual(len(menu.items),2)
 if __name__=="__main__": unittest.main()
