@@ -23,9 +23,15 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
     if not selected_values:
         raise ValueError("Hãy chọn ít nhất một giá trị để lọc.")
     region=(start_row,end_row,start_col,end_col)
-    if (getattr(self,"_lxc_filter_ws_061",None) is not ws or
-        getattr(self,"_lxc_filter_region_061",None)!=region):
-        self._lxc_filter_restore_061()
+    old_ws=getattr(self,"_lxc_filter_ws_061",None)
+    old_region=getattr(self,"_lxc_filter_region_061",None)
+    if old_ws is not ws or old_region!=region:
+        if old_ws is not None:
+            self._lxc_filter_restore_061()
+            # Remove only the native AutoFilter metadata owned by this
+            # interactive filter before activating a different region/sheet.
+            old_ws.auto_filter.ref=None
+            old_ws.auto_filter.filterColumn=[]
         self._lxc_filter_ws_061=ws
         self._lxc_filter_region_061=region
         self._lxc_filter_original_hidden_061={
