@@ -28,12 +28,13 @@ def _lxc_filter_apply_061(self, start_row, end_row, start_col, end_col, filter_c
     if old_ws is not ws or old_region!=region:
         if old_ws is not None:
             self._lxc_filter_restore_061()
-            # Remove only the native AutoFilter metadata owned by this
-            # interactive filter before activating a different region/sheet.
-            old_ws.auto_filter.ref=None
-            old_ws.auto_filter.filterColumn=[]
+            # Restore the prior native AutoFilter metadata rather than
+            # destroying filters that existed before the interactive session.
+            old_ws.auto_filter= getattr(self,"_lxc_filter_original_autofilter_061",None) or old_ws.auto_filter
         self._lxc_filter_ws_061=ws
         self._lxc_filter_region_061=region
+        from copy import deepcopy
+        self._lxc_filter_original_autofilter_061=deepcopy(ws.auto_filter)
         self._lxc_filter_original_hidden_061={
             row:bool(ws.row_dimensions[row].hidden) for row in range(start_row+1,end_row+1)
         }
@@ -71,6 +72,11 @@ def _lxc_filter_restore_061(self):
     if ws is not None:
         for row,was_hidden in getattr(self,"_lxc_filter_original_hidden_061",{}).items():
             ws.row_dimensions[row].hidden=was_hidden
+        original=getattr(self,"_lxc_filter_original_autofilter_061",None)
+        if original is not None:
+            from copy import deepcopy
+            ws.auto_filter=deepcopy(original)
+    self._lxc_filter_original_autofilter_061=None
     self._lxc_filter_ws_061=None
     self._lxc_filter_original_hidden_061={}
     self._lxc_filter_criteria_061={}
@@ -143,9 +149,10 @@ def _lxc_filter_dialog_061(self):
         for i,value in enumerate(visible_values):
             if value in selected_values: listing.selection_set(i)
     def update_visible_selection(_event=None):
+        updated=_lxc_filter_update_selection_061(
+            selected_values,visible_values,listing.curselection())
         selected_values.clear()
-        selected_values.update(_lxc_filter_update_selection_061(
-            selected_values,visible_values,listing.curselection()))
+        selected_values.update(updated)
     def refill(*_):
         values.clear()
         idx=headers.index(col_var.get()); col=left+idx
