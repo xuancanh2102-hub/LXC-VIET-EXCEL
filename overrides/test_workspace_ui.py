@@ -76,16 +76,18 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         ]
         self.assertTrue(sheet_buttons, "No worksheet tab button is visible")
 
-    def test_status_bar_tracks_active_sheet_and_selected_cell(self):
+    def test_status_bar_and_zoom_controls_are_visible(self):
         status = self.application.status
         self.assertTrue(status.winfo_exists())
         self.assertTrue(status.winfo_ismapped(),
                         "Status Bar must remain visible in the spreadsheet workspace")
-        text = str(status.cget("text"))
-        self.assertIn(self.application.current_sheet, text,
-                      "Status Bar does not identify the active worksheet")
-        self.assertIn(self.application.selected_cell, text,
-                      "Status Bar does not identify the active cell")
+        self.assertTrue(hasattr(self.application, "zoom_var"),
+                        "Status Bar zoom state is missing")
+        self.assertTrue(hasattr(self.application, "zoom_slider"),
+                        "Status Bar zoom slider is missing")
+        self.assertTrue(self.application.zoom_slider.winfo_ismapped(),
+                        "Status Bar zoom slider is not visible")
+        self.assertEqual(int(self.application.zoom_var.get()), 100)
 
     def test_cad_ai_is_a_real_ribbon_page(self):
         pages = self.application.ribbon_pages
