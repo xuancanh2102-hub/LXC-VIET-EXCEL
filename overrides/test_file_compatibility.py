@@ -1,4 +1,5 @@
 import csv
+import unicodedata
 import tempfile
 import unittest
 from pathlib import Path
