@@ -87,6 +87,13 @@ def _lxc_filter_clear_061(self):
     except Exception: pass
     return True
 
+def _lxc_filter_search_values_061(values, query):
+    """Return values matching a case-insensitive substring query."""
+    needle=str(query or "").casefold().strip()
+    if not needle:
+        return list(values)
+    return [value for value in values if needle in str(value).casefold()]
+
 def _lxc_filter_dialog_061(self):
     import tkinter as tk
     from tkinter import ttk, messagebox
@@ -108,23 +115,36 @@ def _lxc_filter_dialog_061(self):
     col_var=tk.StringVar(value=headers[0])
     combo=ttk.Combobox(win,textvariable=col_var,values=headers,state="readonly")
     combo.pack(fill="x",padx=14,pady=4)
+    search_var=tk.StringVar()
+    ttk.Entry(win,textvariable=search_var).pack(fill="x",padx=14,pady=(6,2))
+    tk.Label(win,text="Tìm nhanh giá trị (không phân biệt hoa/thường)",fg="#666").pack(anchor="w",padx=14)
     listing=tk.Listbox(win,selectmode="extended",exportselection=False)
     listing.pack(fill="both",expand=True,padx=14,pady=8)
-    values=[]
+    values=[]; visible_values=[]
+    def render_values(*_):
+        nonlocal visible_values
+        selected={values[i] for i in listing.curselection() if i < len(visible_values)}
+        visible_values=_lxc_filter_search_values_061(values,search_var.get())
+        listing.delete(0,"end")
+        for value in visible_values: listing.insert("end",value if value else "(Trống)")
+        for i,value in enumerate(visible_values):
+            if value in selected: listing.selection_set(i)
     def refill(*_):
-        listing.delete(0,"end"); values.clear()
+        values.clear()
         idx=headers.index(col_var.get()); col=left+idx
         for row in range(top+1,bottom+1):
             value=ws.cell(row,col).value
             text="" if value is None else str(value)
             if text not in values: values.append(text)
         values.sort(key=lambda x:x.casefold())
-        for value in values: listing.insert("end",value if value else "(Trống)")
-        if values: listing.selection_set(0,len(values)-1)
+        search_var.set("")
+        render_values()
+        if visible_values: listing.selection_set(0,len(visible_values)-1)
+    search_var.trace_add("write",render_values)
     combo.bind("<<ComboboxSelected>>",refill); refill()
     actions=tk.Frame(win); actions.pack(fill="x",padx=14,pady=10)
     def apply():
-        chosen=[values[i] for i in listing.curselection()]
+        chosen=[visible_values[i] for i in listing.curselection()]
         try:
             hidden=self._lxc_filter_apply_061(top,bottom,left,right,left+headers.index(col_var.get()),chosen)
             win.destroy()
@@ -136,6 +156,7 @@ def _lxc_filter_dialog_061(self):
     ttk.Button(actions,text="Áp dụng",command=apply).pack(side="right")
     ttk.Button(actions,text="Đóng",command=win.destroy).pack(side="right",padx=6)
 
+SpreadsheetApp._lxc_filter_search_values_061=staticmethod(_lxc_filter_search_values_061)
 SpreadsheetApp._lxc_filter_apply_061=_lxc_filter_apply_061
 SpreadsheetApp._lxc_filter_restore_061=_lxc_filter_restore_061
 SpreadsheetApp._lxc_filter_clear_061=_lxc_filter_clear_061
