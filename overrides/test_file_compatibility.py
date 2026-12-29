@@ -154,7 +154,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             self.assertEqual(showerror.call_count, 0)
             self.assertEqual(instance.wb.active["A2"].value, "00123")
             self.assertEqual(instance.wb.active["B2"].value, "Kính cường lực")
-            self.assertEqual(instance.wb.active["B3"].value, "Cà phê")
+            self.assertEqual(instance.wb.active["B3"].value, "Máy mài")
             self.assertEqual(instance.wb.active["C3"].value, "3")
 
     def test_csv_utf16_sniff_and_save(self):
@@ -182,6 +182,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             self.assertEqual(showerror.call_count, 0)
             self.assertEqual(instance.wb.active["A2"].value, "00123")
             self.assertEqual(instance.wb.active["B2"].value, "Máy mài")
+            self.assertEqual(instance.wb.active["B3"].value, "Cà phê")
             self.assertEqual(instance.wb.active["C3"].value, "3")
 
     def test_csv_pipe_delimiter_is_detected(self):
