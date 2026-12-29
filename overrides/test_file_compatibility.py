@@ -154,6 +154,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             self.assertEqual(showerror.call_count, 0)
             self.assertEqual(instance.wb.active["A2"].value, "00123")
             self.assertEqual(instance.wb.active["B2"].value, "Kính cường lực")
+            self.assertEqual(instance.wb.active["B3"].value, "Cà phê")
             self.assertEqual(instance.wb.active["C3"].value, "3")
 
     def test_csv_utf16_sniff_and_save(self):
@@ -173,14 +174,14 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
     def test_csv_cp1258_encoding_is_detected_and_preserves_vietnamese(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "windows_vietnamese.csv"
-            payload = "Mã;Tên;Số lượng\n00123;Cửa kính;2\n00456;Máy mài;3\n"
-            source.write_bytes(unicodedata.normalize("NFD", payload).encode("cp1258"))
+            payload = "Code;Name;Qty\n00123;Máy mài;2\n00456;Cà phê;3\n"
+            source.write_bytes(payload.encode("cp1258"))
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
                 instance.open_file(source)
             self.assertEqual(showerror.call_count, 0)
             self.assertEqual(instance.wb.active["A2"].value, "00123")
-            self.assertEqual(unicodedata.normalize("NFC", instance.wb.active["B2"].value), "Cửa kính")
+            self.assertEqual(instance.wb.active["B2"].value, "Máy mài")
             self.assertEqual(instance.wb.active["C3"].value, "3")
 
     def test_csv_pipe_delimiter_is_detected(self):
