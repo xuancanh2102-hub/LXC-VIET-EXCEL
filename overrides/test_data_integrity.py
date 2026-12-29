@@ -222,3 +222,78 @@ class DataIntegrityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+    def test_sort_preserves_all_row_dimension_flags_through_xlsx_roundtrip(self):
+        self.ws["A2"] = 2
+        self.ws["B2"] = "second"
+        self.ws["A3"] = 1
+        self.ws["B3"] = "first"
+
+        self.ws.row_dimensions[2].height = 34
+        self.ws.row_dimensions[2].hidden = True
+        self.ws.row_dimensions[2].outlineLevel = 2
+        self.ws.row_dimensions[2].collapsed = True
+        self.ws.row_dimensions[2].thickTop = True
+
+        self.ws.row_dimensions[3].height = 21
+        self.ws.row_dimensions[3].hidden = False
+        self.ws.row_dimensions[3].outlineLevel = 1
+        self.ws.row_dimensions[3].collapsed = False
+        self.ws.row_dimensions[3].thickBot = True
+
+        SpreadsheetApp._lxc_sort_selection_v049(self.app, False)
+
+        # Row 3 (the first item) moves to row 2, and row 2 moves to row 3.
+        self.assertEqual(self.ws.row_dimensions[2].height, 21)
+        self.assertFalse(self.ws.row_dimensions[2].hidden)
+        self.assertEqual(self.ws.row_dimensions[2].outlineLevel, 1)
+        self.assertFalse(self.ws.row_dimensions[2].collapsed)
+        self.assertFalse(self.ws.row_dimensions[2].thickTop)
+        self.assertTrue(self.ws.row_dimensions[2].thickBot)
+
+        self.assertEqual(self.ws.row_dimensions[3].height, 34)
+        self.assertTrue(self.ws.row_dimensions[3].hidden)
+        self.assertEqual(self.ws.row_dimensions[3].outlineLevel, 2)
+        self.assertTrue(self.ws.row_dimensions[3].collapsed)
+        self.assertTrue(self.ws.row_dimensions[3].thickTop)
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "row-dimensions-roundtrip.xlsx"
+            self.wb.save(path)
+            reopened = openpyxl.load_workbook(path)
+            ws = reopened["Data"]
+            self.assertEqual(ws.row_dimensions[2].height, 21)
+            self.assertFalse(ws.row_dimensions[2].hidden)
+            self.assertEqual(ws.row_dimensions[2].outlineLevel, 1)
+            self.assertFalse(ws.row_dimensions[2].collapsed)
+            self.assertTrue(ws.row_dimensions[2].thickBot)
+            self.assertEqual(ws.row_dimensions[3].height, 34)
+            self.assertTrue(ws.row_dimensions[3].hidden)
+            self.assertEqual(ws.row_dimensions[3].outlineLevel, 2)
+            self.assertTrue(ws.row_dimensions[3].collapsed)
+            self.assertTrue(ws.row_dimensions[3].thickTop)
+            reopened.close()
+
+    def test_duplicate_removal_clears_row_dimension_flags(self):
+        self.app._lxc_selection_range_v048 = (2, 1, 3, 1)
+        self.ws["A2"], self.ws["B2"] = "Glass", "kept"
+        self.ws["A3"], self.ws["B3"] = "Glass", "removed"
+        dim = self.ws.row_dimensions[3]
+        dim.height = 28
+        dim.hidden = True
+        dim.outlineLevel = 3
+        dim.collapsed = True
+        dim.thickTop = True
+        dim.thickBot = True
+
+        with patch("app.messagebox.showinfo"):
+            SpreadsheetApp._lxc_remove_duplicates_v049(self.app)
+
+        cleared = self.ws.row_dimensions[3]
+        self.assertIsNone(cleared.height)
+        self.assertFalse(cleared.hidden)
+        self.assertEqual(cleared.outlineLevel, 0)
+        self.assertFalse(cleared.collapsed)
+        self.assertFalse(cleared.thickTop)
+        self.assertFalse(cleared.thickBot)
