@@ -88,10 +88,10 @@ class UndoRedoHistoryTests(unittest.TestCase):
         detail["B2"] = "=Summary!A1*3"
         self.app.undo()
 
-        self.assertEqual(self.app.wb["Sheet"]["A1"].value, 7)
-        self.assertTrue(self.app.wb["Sheet"]["A1"].font.bold)
+        self.assertEqual(self.app.wb["Summary"]["A1"].value, 7)
+        self.assertTrue(self.app.wb["Summary"]["A1"].font.bold)
         self.assertEqual(self.app.wb["Details"]["B2"].value, "=Summary!A1*2")
-        self.assertEqual(self.app.current_sheet, "Sheet")
+        self.assertEqual(self.app.current_sheet, "Summary")
 
 
     def test_undo_restores_workbook_and_sheet_scoped_defined_names(self):
