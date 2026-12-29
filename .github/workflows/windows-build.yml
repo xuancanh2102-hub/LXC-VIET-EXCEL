@@ -676,11 +676,21 @@ jobs:
               # _MEI directory, so the visible child does not always have the
               # installed executable path. The Windows runner is isolated for
               # this job; match the application process name as a safe fallback.
+              # PyInstaller one-file bootloaders may relaunch from a temporary
+              # _MEI directory, so the visible child does not always have the
+              # installed executable path. The Windows runner is isolated for
+              # this job; use the application process name as a fallback.
               $processRows = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue)
               $ownedIds = @($processRows | Where-Object {
-                ($_.ExecutablePath -and
-                  [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase)) -or
-                ($_.ExecutablePath -and $_.ExecutablePath -match '\\_MEI[^\\]*\\LXC VIET EXCEL\.exe
+                $_.ExecutablePath -and [string]::Equals($_.ExecutablePath, $installedExe, [StringComparison]::OrdinalIgnoreCase)
+              } | ForEach-Object { [int]$_.ProcessId })
+              if ($ownedIds.Count -eq 0) {
+                $ownedIds = @($processRows | ForEach-Object { [int]$_.ProcessId })
+              }
+              $candidates = @($ownedIds | ForEach-Object {
+                Get-Process -Id $_ -ErrorAction SilentlyContinue
+              } | Where-Object { $_ -and $_.MainWindowHandle -ne [IntPtr]::Zero })
+              $visibleApp = $candidates | Select-Object -First 1
             } while ($null -eq $visibleApp -and (Get-Date) -lt $deadline)
             if ($null -eq $visibleApp) {
               $processInfo = @(Get-CimInstance Win32_Process -Filter "Name = 'LXC VIET EXCEL.exe'" -ErrorAction SilentlyContinue |
