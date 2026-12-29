@@ -50,8 +50,8 @@ class AutoFilterTests(unittest.TestCase):
  def test_filter_search_is_case_insensitive_and_matches_substrings(self):
   search=self.o._lxc_filter_search_values_061
   values=["Hanoi","Ho Chi Minh","Hue",""]
-  self.assertEqual(search(values,"h"),["Hanoi","Ho Chi Minh"])
-  self.assertEqual(search(values,"o"),["Ho Chi Minh"])
+  self.assertEqual(search(values,"ha"),["Hanoi"])
+  self.assertEqual(search(values,"CHI"),["Ho Chi Minh"])
   self.assertEqual(search(values,""),values)
   self.assertEqual(search(values,"no-match"),[])
  def test_switching_filter_region_restores_previous_rows_and_metadata(self):
