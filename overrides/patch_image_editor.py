@@ -149,7 +149,14 @@ def _lxc_image_drag_059(self,event):
             row=max(0,row+round(dy/max(1,rh*zoom*st.get("render_scale",1.0))))
         _lxc_image_set_anchor_059(im,row,col)
     else:
-        _lxc_image_set_anchor_059(im,st["row"]+round(dy/max(1,rh)),st["col"]+round(dx/max(1,cw)))
+        # Grid metrics are logical (unzoomed) cell sizes, while pointer deltas
+        # are canvas pixels. Divide by zoom so cell movement remains consistent.
+        cell_w=max(1,cw*zoom); cell_h=max(1,rh*zoom)
+        _lxc_image_set_anchor_059(
+            im,
+            st["row"]+round(dy/cell_h),
+            st["col"]+round(dx/cell_w),
+        )
     st["changed"]=st["changed"] or abs(dx)+abs(dy)>2
     self._lxc_grid_draw_v048(); return "break"
 
