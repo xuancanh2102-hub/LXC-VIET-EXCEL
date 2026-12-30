@@ -15,7 +15,13 @@ def _lxc_csv_decode(raw):
         return raw.decode("utf-8-sig")
     for encoding in ("utf-8", "cp1258", "cp1252"):
         try:
-            return raw.decode(encoding)
+            decoded = raw.decode(encoding)
+            # Windows-1258 represents several Vietnamese tone marks as
+            # combining characters. Normalize them for consistent worksheet text.
+            if encoding == "cp1258":
+                import unicodedata
+                decoded = unicodedata.normalize("NFC", decoded)
+            return decoded
         except UnicodeDecodeError:
             continue
     return raw.decode("latin-1")
