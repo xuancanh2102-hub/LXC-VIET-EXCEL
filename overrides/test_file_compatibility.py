@@ -190,6 +190,21 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             self.assertEqual(ws["B3"].value, "Tấm kính, Low-E")
             self.assertEqual(ws["C3"].value, 'Nội dung "đã kiểm tra"')
 
+            # Export and reopen the imported file to catch quote/newline loss
+            # in the save path, not just errors in the CSV reader.
+            output = Path(td) / "quoted_roundtrip.csv"
+            with mock.patch.object(app.messagebox, "showinfo"):
+                self.assertTrue(instance.save_to(output))
+            restored = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as reopen_error:
+                restored.open_file(output)
+            self.assertEqual(reopen_error.call_count, 0)
+            roundtrip = restored.wb.active
+            self.assertEqual(roundtrip["A2"].value, "0007")
+            self.assertEqual(roundtrip["B2"].value, "Kính; cường lực")
+            self.assertEqual(roundtrip["C2"].value, "Dòng một\\nDòng hai")
+            self.assertEqual(roundtrip["C3"].value, 'Nội dung "đã kiểm tra"')
+
     def test_csv_cp1258_vietnamese_fallback(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "legacy_vietnamese.csv"
