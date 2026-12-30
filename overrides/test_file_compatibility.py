@@ -193,13 +193,14 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
     def test_csv_cp1258_vietnamese_fallback(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "legacy_vietnamese.csv"
-            source.write_bytes("Mã;Tên\r\n00123;Cửa kính\r\n".encode("cp1258"))
+            source.write_bytes("Ma\u0303;Ten\r\n00123;Cua kinh\r\n".encode("cp1258"))
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
                 instance.open_file(source)
             self.assertEqual(showerror.call_count, 0)
+            self.assertEqual(instance.wb.active["A1"].value, "Mã")
             self.assertEqual(instance.wb.active["A2"].value, "00123")
-            self.assertEqual(instance.wb.active["B2"].value, "Cửa kính")
+            self.assertEqual(instance.wb.active["B2"].value, "Cua kinh")
 
     def test_lxcve_roundtrip_with_multiple_sheets(self):
         with tempfile.TemporaryDirectory() as td:
