@@ -168,6 +168,39 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
                 self.assertTrue(instance.save_to(output))
             self.assertIn("Cửa kính", output.read_text(encoding="utf-8-sig"))
 
+    def test_csv_quoted_delimiters_and_multiline_cells(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "quoted.csv"
+            rows = [
+                ["Mã", "Mô tả", "Ghi chú"],
+                ["0007", "Kính; cường lực", "Dòng một\\nDòng hai"],
+                ["0008", 'Tấm kính, Low-E', 'Nội dung "đã kiểm tra"'],
+            ]
+            with source.open("w", encoding="utf-8-sig", newline="") as stream:
+                writer = csv.writer(stream, delimiter=";", lineterminator="\\r\\n")
+                writer.writerows(rows)
+            instance = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as showerror:
+                instance.open_file(source)
+            self.assertEqual(showerror.call_count, 0)
+            ws = instance.wb.active
+            self.assertEqual(ws["A2"].value, "0007")
+            self.assertEqual(ws["B2"].value, "Kính; cường lực")
+            self.assertEqual(ws["C2"].value, "Dòng một\\nDòng hai")
+            self.assertEqual(ws["B3"].value, "Tấm kính, Low-E")
+            self.assertEqual(ws["C3"].value, 'Nội dung "đã kiểm tra"')
+
+    def test_csv_cp1258_vietnamese_fallback(self):
+        with tempfile.TemporaryDirectory() as td:
+            source = Path(td) / "legacy_vietnamese.csv"
+            source.write_bytes("Mã;Tên\\r\\n00123;Cửa kính\\r\\n".encode("cp1258"))
+            instance = make_app()
+            with mock.patch.object(app.messagebox, "showerror") as showerror:
+                instance.open_file(source)
+            self.assertEqual(showerror.call_count, 0)
+            self.assertEqual(instance.wb.active["A2"].value, "00123")
+            self.assertEqual(instance.wb.active["B2"].value, "Cửa kính")
+
     def test_lxcve_roundtrip_with_multiple_sheets(self):
         with tempfile.TemporaryDirectory() as td:
             path = Path(td) / "workbook.lxcve"
