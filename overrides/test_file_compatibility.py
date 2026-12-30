@@ -202,7 +202,7 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             roundtrip = restored.wb.active
             self.assertEqual(roundtrip["A2"].value, "0007")
             self.assertEqual(roundtrip["B2"].value, "Kính; cường lực")
-            self.assertEqual(roundtrip["C2"].value, "Dòng một\\nDòng hai")
+            self.assertEqual(roundtrip["C2"].value, "Dòng một\nDòng hai")
             self.assertEqual(roundtrip["C3"].value, 'Nội dung "đã kiểm tra"')
 
     def test_csv_cp1258_vietnamese_fallback(self):
