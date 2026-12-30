@@ -95,6 +95,30 @@ class ImageEditorTests(unittest.TestCase):
         app._lxc_image_release_059(self.o,SimpleNamespace(x=80,y=48))
         self.assertTrue(self.o._dirty)
 
+    def test_drag_moves_exact_cells_at_200_percent_zoom(self):
+        self.insert()
+        self.o._zoom_percent=200
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
+        # At 200% zoom, 160x96 canvas pixels represent 1 column and 2 rows.
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=160,y=96))
+        self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(3,2))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=160,y=96))
+        self.assertTrue(self.o._dirty)
+
+    def test_drag_moves_exact_cells_at_75_percent_zoom(self):
+        self.insert()
+        self.o._zoom_percent=75
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
+        # At 75% zoom, 60x36 canvas pixels represent 1 column and 2 rows.
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=60,y=36))
+        self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(3,2))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=60,y=36))
+        self.assertTrue(self.o._dirty)
+
     def test_xlsx_roundtrip_keeps_size_and_anchor(self):
         self.insert(); app._lxc_image_resize_059(self.o,240,120,False)
         app._lxc_image_set_anchor_059(self.o._sheet()._images[0],5,4)
