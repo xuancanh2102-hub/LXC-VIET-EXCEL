@@ -173,11 +173,11 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             source = Path(td) / "quoted.csv"
             rows = [
                 ["Mã", "Mô tả", "Ghi chú"],
-                ["0007", "Kính; cường lực", "Dòng một\\nDòng hai"],
+                ["0007", "Kính; cường lực", "Dòng một\nDòng hai"],
                 ["0008", 'Tấm kính, Low-E', 'Nội dung "đã kiểm tra"'],
             ]
             with source.open("w", encoding="utf-8-sig", newline="") as stream:
-                writer = csv.writer(stream, delimiter=";", lineterminator="\\r\\n")
+                writer = csv.writer(stream, delimiter=";", lineterminator="\r\n")
                 writer.writerows(rows)
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
@@ -186,14 +186,14 @@ class ExcelFileCompatibilityTests(unittest.TestCase):
             ws = instance.wb.active
             self.assertEqual(ws["A2"].value, "0007")
             self.assertEqual(ws["B2"].value, "Kính; cường lực")
-            self.assertEqual(ws["C2"].value, "Dòng một\\nDòng hai")
+            self.assertEqual(ws["C2"].value, "Dòng một\nDòng hai")
             self.assertEqual(ws["B3"].value, "Tấm kính, Low-E")
             self.assertEqual(ws["C3"].value, 'Nội dung "đã kiểm tra"')
 
     def test_csv_cp1258_vietnamese_fallback(self):
         with tempfile.TemporaryDirectory() as td:
             source = Path(td) / "legacy_vietnamese.csv"
-            source.write_bytes("Mã;Tên\\r\\n00123;Cửa kính\\r\\n".encode("cp1258"))
+            source.write_bytes("Mã;Tên\r\n00123;Cửa kính\r\n".encode("cp1258"))
             instance = make_app()
             with mock.patch.object(app.messagebox, "showerror") as showerror:
                 instance.open_file(source)
