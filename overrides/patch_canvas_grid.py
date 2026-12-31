@@ -8,12 +8,12 @@ s=s.replace('("▦","Mở Calc",self.launch_libreoffice)','("▦","Mở tệp",s
 # Pack fixed bottom bars before the expanding grid; otherwise Tk's packer can
 # allocate all remaining vertical space to the grid and hide both bars.
 old_grid_pack = '        self.grid_frame=ttk.Frame(main,padding=(8,0)); self.grid_frame.pack(fill="both",expand=True)' + "\n"
-new_grid_pack = '        self.grid_frame=ttk.Frame(main,padding=(8,0))\\n'
+new_grid_pack = '        self.grid_frame=ttk.Frame(main,padding=(8,0))\n'
 if s.count(old_grid_pack) != 1:
     raise SystemExit("Cannot locate unique initial grid pack statement")
 s = s.replace(old_grid_pack, new_grid_pack, 1)
 old_status_pack = '        self.status_frame.pack(fill="x",side="bottom")' + "\n"
-new_status_pack = old_status_pack + '        self.grid_frame.pack(fill="both",expand=True)\\n'
+new_status_pack = old_status_pack + '        self.grid_frame.pack(fill="both",expand=True)\n'
 if s.count(old_status_pack) != 1:
     raise SystemExit("Cannot locate unique status frame pack statement")
 s = s.replace(old_status_pack, new_status_pack, 1)
