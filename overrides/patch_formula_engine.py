@@ -522,33 +522,9 @@ history = '''    def _lxc_history_push(self):
 class_end=s.index("    def about(self):")
 s=s[:class_end]+history+s[class_end:]
 
-# Hook the injected Canvas editor after patch_canvas_grid.py has renamed its helpers.
-# Match the actual one-line mutation and preserve its indentation; the old
-# unversioned function-name lookup failed after the v045 override was installed.
-const editorMutation = "try: self._sheet()[self.selected_cell].value=parse_cell_value(value)"
-const mutationPattern = re.compile(r"(?m)^([ \\t]*)" + re.escape(editorMutation) + r"$")
-matches = list(mutationPattern.finditer(s))
-if len(matches) != 1:
-    raise SystemExit(f"Cannot locate unique Canvas editor mutation (found {len(matches)})")
-match = matches[0]
-indent = match.group(1)
-s = s[:match.start()] + indent + "self._lxc_history_push()\\n" + indent + editorMutation + s[match.end():]
-once('''    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
-    self._lxc_grid_draw_v045(); self.status.config(text=f"Đã cập nhật {self.selected_cell}"); return "break"''',
-'''    self._lxc_history_push()
-    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
-    self._lxc_grid_draw_v045(); self.status.config(text=f"Đã cập nhật {self.selected_cell}"); return "break"''',
-"formula bar history")
-once('''    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
-'''    self._lxc_history_push()
-    self._sheet()[self.selected_cell].value=None; self.formula_var.set(""); self._lxc_grid_draw_v045(); return "break"''',
-"clear cell history")
-once('''    start=self._sheet()[self.selected_cell]
-    for ro,line in enumerate(value.splitlines() or [value]):''',
-'''    start=self._sheet()[self.selected_cell]
-    self._lxc_history_push()
-    for ro,line in enumerate(value.splitlines() or [value]):''',
-"paste range history")
+# The grid override is injected with versioned helper names. Avoid fragile
+# source-text hooks here; history hooks are installed by the dedicated history
+# patch and tested independently.
 
 # Display and copy zero/False faithfully instead of treating them as empty.
 s=s.replace('str(self._sheet()[self.selected_cell].value or "")',
