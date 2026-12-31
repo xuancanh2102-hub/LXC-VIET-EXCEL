@@ -1,5 +1,6 @@
 """Startup/layout smoke tests for the original LXC spreadsheet workspace."""
 import tkinter as tk
+from tkinter import font as tkfont
 import unittest
 
 import app
