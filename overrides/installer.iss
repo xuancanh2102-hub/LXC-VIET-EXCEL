@@ -6,7 +6,7 @@ AppId={{A6A9D7E8-3A4C-4C0B-90E1-1F2D70B8A6C1}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 AppPublisher=LXC
-DefaultDirName={autopf}\LXC VIET EXCEL
+DefaultDirName={localappdata}\Programs\LXC VIET EXCEL
 DefaultGroupName={#MyAppName}
 OutputDir=installer
 OutputBaseFilename=LXC_VIET_EXCEL_Complete_Setup_x64
@@ -16,7 +16,7 @@ Compression=lzma2/normal
 SolidCompression=yes
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
-PrivilegesRequired=admin
+PrivilegesRequired=lowest
 WizardStyle=modern
 DisableProgramGroupPage=yes
 [Files]
