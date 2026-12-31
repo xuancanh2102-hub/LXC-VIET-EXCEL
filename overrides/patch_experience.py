@@ -770,11 +770,6 @@ if not entry: raise SystemExit("Cannot locate main startup guard")
 s=s[:entry.start()]+runtime+"\n\n"+s[entry.start():]
 p.write_text(s,encoding="utf-8")
 print("LXC VIET EXCEL 0.4.8 colorful language flags, command strip, styled grid, ranges, zoom, history and safety prompts installed")
-)
-    if not packed_status.search(s):
-        raise SystemExit("Experience patch anchor missing: status zoom strip (pristine and grid-reordered forms)")
-    s=packed_status.sub(status_block,s,count=1)
-
 # Helpers and replacement Canvas methods are inserted before the main guard so
 # the application uses them at first launch, not after mainloop().
 helpers = r'''
