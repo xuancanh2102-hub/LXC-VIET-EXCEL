@@ -456,7 +456,7 @@ def _lxc_grid_draw_autofit_v050(self):
         fill = "#d3e8fb" if c1 <= col <= c2 else "#e6f0fa"
         canvas.create_rectangle(x, top, x + width, top + colhead, fill=fill, outline="#c4d4e2")
         canvas.create_text(x + width / 2, top + colhead / 2, text=col_name(col),
-                           fill="#244f75", font=("Segoe UI", max(7, int(9 * zoom / 100)), "bold"))
+                           fill="#244f75", font=("Segoe UI", max(7, round(9 * zoom / 100)), "bold"))
     for row in range(first_row, last_row + 1):
         y = _lxc_grid_row_y_v050(self, row)
         height = _lxc_grid_row_y_v050(self, row + 1) - y
@@ -464,7 +464,7 @@ def _lxc_grid_draw_autofit_v050(self):
                                 fill="#d3e8fb" if r1 <= row <= r2 else "#eff5fa",
                                 outline="#d4e0e9")
         canvas.create_text(left + rowhead / 2, y + height / 2, text=str(row),
-                           fill="#55718a", font=("Segoe UI", max(7, int(9 * zoom / 100))))
+                           fill="#55718a", font=("Segoe UI", max(7, round(9 * zoom / 100))))
         col = first_col
         while col <= last_col:
             cell = ws.cell(row, col)
@@ -497,7 +497,7 @@ def _lxc_grid_draw_autofit_v050(self):
                 font = cell.font
                 fg = _lxc_cell_color_v048(font.color, "#23384a")
                 family = font.name or "Segoe UI"
-                size = max(7, min(20, int((font.sz or 9) * zoom / 100)))
+                size = max(7, min(20, round((font.sz or 9) * zoom / 100)))
                 style = []
                 if font.bold: style.append("bold")
                 if font.italic: style.append("italic")
