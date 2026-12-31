@@ -99,9 +99,10 @@ class ImageEditorTests(unittest.TestCase):
         self.insert()
         self.o._zoom_percent=200
         self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
-        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        # Grid metrics are already zoom-scaled: 160x48 at 200%.
+        self.o._lxc_grid_metrics_v048=lambda:(160,48,44,28)
         app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
-        # At 200% zoom, 160x96 canvas pixels represent 1 column and 2 rows.
+        # One column and two rows at the current canvas zoom.
         app._lxc_image_drag_059(self.o,SimpleNamespace(x=160,y=96))
         self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(3,2))
         app._lxc_image_release_059(self.o,SimpleNamespace(x=160,y=96))
@@ -111,9 +112,10 @@ class ImageEditorTests(unittest.TestCase):
         self.insert()
         self.o._zoom_percent=75
         self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
-        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        # Grid metrics are already zoom-scaled: 60x18 at 75%.
+        self.o._lxc_grid_metrics_v048=lambda:(60,18,44,28)
         app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
-        # At 75% zoom, 60x36 canvas pixels represent 1 column and 2 rows.
+        # One column and two rows at the current canvas zoom.
         app._lxc_image_drag_059(self.o,SimpleNamespace(x=60,y=36))
         self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(3,2))
         app._lxc_image_release_059(self.o,SimpleNamespace(x=60,y=36))
