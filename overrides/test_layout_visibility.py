@@ -35,6 +35,17 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
         self.assertLess(positions["tabs"], positions["status_frame"])
         self.assertLess(positions["status_frame"], positions["grid_frame"],
                         "expanding grid must be packed after fixed bottom bars")
+        grid_pack = next(
+            node for node in ast.walk(self.build_ui)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "pack" and isinstance(node.func.value, ast.Attribute)
+            and isinstance(node.func.value.value, ast.Name)
+            and node.func.value.value.id == "self" and node.func.value.attr == "grid_frame"
+        )
+        self.assertFalse(
+            any(keyword.arg == "before" for keyword in grid_pack.keywords),
+            "expanding grid must not be packed before the fixed bottom status bar",
+        )
 
     def test_grid_frame_has_only_one_initial_pack_call(self):
         calls = []
