@@ -17,24 +17,18 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name == "_build_ui"
         )
 
-    def test_fixed_bottom_bars_are_packed_before_expanding_grid(self):
-        positions = {}
-        for node in ast.walk(self.build_ui):
-            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
-                continue
-            if node.func.attr != "pack" or not isinstance(node.func.value, ast.Attribute):
-                continue
-            receiver = node.func.value
-            if not (isinstance(receiver.value, ast.Name) and receiver.value.id == "self"):
-                continue
-            if receiver.attr in {"grid_frame", "status_frame", "tabs"}:
-                positions.setdefault(receiver.attr, node.lineno)
-        self.assertIn("status_frame", positions)
-        self.assertIn("grid_frame", positions)
-        self.assertIn("tabs", positions)
-        self.assertLess(positions["tabs"], positions["status_frame"])
-        self.assertLess(positions["status_frame"], positions["grid_frame"],
-                        "expanding grid must be packed after fixed bottom bars")
+    def test_status_bar_uses_fixed_bottom_overlay_and_grid_reserves_space(self):
+        status_place = next(
+            node for node in ast.walk(self.build_ui)
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "place" and isinstance(node.func.value, ast.Attribute)
+            and isinstance(node.func.value.value, ast.Name)
+            and node.func.value.value.id == "self" and node.func.value.attr == "status_frame"
+        )
+        place_args = {kw.arg: kw.value for kw in status_place.keywords}
+        self.assertIn("relwidth", place_args)
+        self.assertIn("height", place_args)
+        self.assertIn("rely", place_args)
         grid_pack = next(
             node for node in ast.walk(self.build_ui)
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
@@ -42,10 +36,9 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
             and isinstance(node.func.value.value, ast.Name)
             and node.func.value.value.id == "self" and node.func.value.attr == "grid_frame"
         )
-        self.assertFalse(
-            any(keyword.arg == "before" for keyword in grid_pack.keywords),
-            "expanding grid must not be packed before the fixed bottom status bar",
-        )
+        pady = next((kw.value for kw in grid_pack.keywords if kw.arg == "pady"), None)
+        self.assertIsNotNone(pady, "worksheet must reserve space for the fixed status bar")
+        self.assertFalse(any(kw.arg == "before" for kw in grid_pack.keywords))
 
     def test_grid_frame_has_only_one_initial_pack_call(self):
         calls = []
