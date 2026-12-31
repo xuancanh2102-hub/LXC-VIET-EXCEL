@@ -104,7 +104,14 @@ legacy_status = '''        self.status=ttk.Label(main,text="Sẵn sàng     |   
 if legacy_status in s:
     s=s.replace(legacy_status,status_block,1)
 else:
-    packed_status = re.compile(r'(?m)^        self\.status=ttk\.Label\(main,text="Sẵn sàng     \\|     Zoom 100%",anchor="w",padding=\(8,6\)\); self\.grid_frame\.pack\(fill="both",expand=True,before=self\.status\); self\.status\.pack\(fill="x",side="bottom"\)
+    # Earlier grid patch revisions place the status label and grid pack calls
+    # on one physical line. Match the stable widget constructor instead of
+    # compiling a brittle multi-line regular expression.
+    status_line = next((line for line in s.splitlines()
+                        if 'self.status=ttk.Label(main' in line), None)
+    if status_line is None:
+        raise SystemExit("Cannot locate existing Status Bar widget")
+    s = s.replace(status_line, status_block, 1)
 
 # Helpers and replacement Canvas methods are inserted before the main guard so
 # the application uses them at first launch, not after mainloop().
