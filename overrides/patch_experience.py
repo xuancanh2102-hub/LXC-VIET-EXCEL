@@ -84,7 +84,6 @@ once('''        self.ribbon=ttk.Notebook(main); self.ribbon.pack(fill="x")
 # the original status Label. Accept both the pristine and already-reordered form.
 status_block = '''        self.status_frame=tk.Frame(main,bg="#f3f7fb",highlightbackground="#d6e1eb",highlightthickness=1)
         self.status=ttk.Label(self.status_frame,text="Sẵn sàng",anchor="w",padding=(9,5))
-        self.grid_frame.pack(fill="both",expand=True,before=self.status_frame)
         self.status.pack(side="left",fill="x",expand=True)
         tk.Button(self.status_frame,text="−",command=lambda:self._zoom(-1),bg="#f3f7fb",
                   fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
@@ -99,7 +98,9 @@ status_block = '''        self.status_frame=tk.Frame(main,bg="#f3f7fb",highlight
         self.zoom_label.pack(side="left",padx=(0,8))
         tk.Button(self.status_frame,text="+",command=lambda:self._zoom(1),bg="#f3f7fb",
                   fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
-        self.status_frame.pack(fill="x",side="bottom")'''
+        # Pack fixed bottom bars before the expanding worksheet grid.
+        self.status_frame.pack(fill="x",side="bottom")
+        self.grid_frame.pack(fill="both",expand=True,before=self.status_frame)'''
 legacy_status = '''        self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")'''
 if legacy_status in s:
     s=s.replace(legacy_status,status_block,1)
