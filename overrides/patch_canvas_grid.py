@@ -12,11 +12,12 @@ new_grid_pack = '        self.grid_frame=ttk.Frame(main,padding=(8,0))\n'
 if s.count(old_grid_pack) != 1:
     raise SystemExit("Cannot locate unique initial grid pack statement")
 s = s.replace(old_grid_pack, new_grid_pack, 1)
-status_pack_pattern = r'(?m)^([ \t]*)self\.status\.pack\(fill=["\x27]x["\x27],\s*side=["\x27]bottom["\x27]\)\s*$'
+status_pack_pattern = r'(?m)^([ \t]*).*self\.status\b.*\.pack\(.*\).*$'
 status_pack_matches = list(re.finditer(status_pack_pattern, s))
 if len(status_pack_matches) != 1:
-    raise SystemExit(f"Cannot locate unique status label pack statement (found {len(status_pack_matches)})")
+    raise SystemExit(f"Cannot locate unique status pack statement (found {len(status_pack_matches)})")
 status_match = status_pack_matches[0]
+status_line = status_match.group(0)
 status_indent = status_match.group(1)
 grid_pack_line = status_indent + 'self.grid_frame.pack(fill="both",expand=True,before=self.status)'
 s = s[:status_match.start()] + grid_pack_line + '\n' + s[status_match.start():]
