@@ -38,6 +38,23 @@ class CalcEntryPointTests(unittest.TestCase):
         for key in ('"calc_engine"', '"calc_open_file"'):
             self.assertGreaterEqual(self.source.count(key), 3)
 
+    def test_restore_grid_uses_valid_sibling_pack_anchors(self):
+        method = self.methods["_restore_lxc_grid"]
+        expected = {"formula_frame", "grid_frame", "tabs"}
+        found = set()
+        for node in ast.walk(method):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            if node.func.attr != "pack" or not isinstance(node.func.value, ast.Attribute):
+                continue
+            receiver = node.func.value
+            if not (isinstance(receiver.value, ast.Name) and receiver.value.id == "self"):
+                continue
+            before = next((kw.value for kw in node.keywords if kw.arg == "before"), None)
+            if isinstance(before, ast.Attribute) and isinstance(before.value, ast.Name) and before.value.id == "self":
+                if receiver.attr in expected and before.attr == "status_frame":
+                    found.add(receiver.attr)
+        self.assertEqual(found, expected, "worksheet widgets must pack before their sibling status_frame")
 
 if __name__ == "__main__":
     unittest.main()
