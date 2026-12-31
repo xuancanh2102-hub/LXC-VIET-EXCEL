@@ -67,6 +67,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_autofit.py') (Join-Path $project 'patch_autofit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_layout_visibility.py') (Join-Path $project 'tests/test_layout_visibility.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_tools.py') (Join-Path $project 'patch_ribbon_tools.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_image_objects.py') (Join-Path $project 'patch_image_objects.py') -Force
@@ -202,6 +203,7 @@ jobs:
               throw "$Label failed with exit code $LASTEXITCODE."
             }
           }
+          Invoke-PythonTests @('-m','unittest','tests.test_layout_visibility','-v') 'Worksheet tabs/status-bar layout visibility tests'
           Invoke-PythonTests @('-m','unittest','tests.test_image_editor','tests.test_image_localization_072','tests.test_image_drag_cache_074','tests.test_image_drag_throttle_075','-v') 'Image editing/localization tests'
           Invoke-PythonTests @('-m','unittest','tests.test_workspace_ui','-v') 'Workspace UI tests'
           Invoke-PythonTests @('-m','unittest','tests.test_formula_performance','-v') 'Formula correctness/performance tests'
@@ -278,6 +280,7 @@ jobs:
           Copy-Item (Join-Path $PWD 'overrides/patch_autofit.py') (Join-Path $project 'patch_autofit.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_calc_entrypoint.py') (Join-Path $project 'patch_calc_entrypoint.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/test_calc_entrypoint.py') (Join-Path $project 'tests/test_calc_entrypoint.py') -Force
+          Copy-Item (Join-Path $PWD 'overrides/test_layout_visibility.py') (Join-Path $project 'tests/test_layout_visibility.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_formula_performance.py') (Join-Path $project 'patch_formula_performance.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_ribbon_tools.py') (Join-Path $project 'patch_ribbon_tools.py') -Force
           Copy-Item (Join-Path $PWD 'overrides/patch_image_objects.py') (Join-Path $project 'patch_image_objects.py') -Force
