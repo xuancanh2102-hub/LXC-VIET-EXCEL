@@ -229,8 +229,8 @@ def _lxc_set_language_v048(self, code):
 def _lxc_grid_metrics_v048(self):
     zoom=max(70,min(160,int(getattr(self,"_zoom_percent",100))))
     scale=zoom/100.0
-    return (max(56,int(80*scale)),max(20,int(24*scale)),
-            max(34,int(44*scale)),max(22,int(28*scale)))
+    return (max(56,round(80*scale)),max(20,round(24*scale)),
+            max(34,round(44*scale)),max(22,round(28*scale)))
 
 def _lxc_cell_color_v048(color, default):
     try:
