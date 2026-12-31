@@ -56,5 +56,21 @@ class CalcEntryPointTests(unittest.TestCase):
                     found.add(receiver.attr)
         self.assertEqual(found, expected, "worksheet widgets must pack before their sibling status_frame")
 
+    def test_calc_host_uses_valid_sibling_pack_anchor(self):
+        method = self.methods["_show_calc_host"]
+        found = False
+        for node in ast.walk(method):
+            if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Attribute):
+                continue
+            if node.func.attr != "pack" or not isinstance(node.func.value, ast.Attribute):
+                continue
+            receiver = node.func.value
+            if not (isinstance(receiver.value, ast.Name) and receiver.value.id == "self" and receiver.attr == "calc_host"):
+                continue
+            before = next((kw.value for kw in node.keywords if kw.arg == "before"), None)
+            found = (isinstance(before, ast.Attribute) and isinstance(before.value, ast.Name)
+                     and before.value.id == "self" and before.attr == "status_frame")
+        self.assertTrue(found, "Calc host must pack before sibling status_frame")
+
 if __name__ == "__main__":
     unittest.main()
