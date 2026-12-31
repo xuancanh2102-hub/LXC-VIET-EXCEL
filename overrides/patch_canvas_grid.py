@@ -12,9 +12,19 @@ new_grid_pack = '        self.grid_frame=ttk.Frame(main,padding=(8,0))\n'
 if s.count(old_grid_pack) != 1:
     raise SystemExit("Cannot locate unique initial grid pack statement")
 s = s.replace(old_grid_pack, new_grid_pack, 1)
-# Defer the expanding grid pack until after the status Label has been
-# constructed. The final layout block below inserts it after the status line.
-status_pack_pattern = r'(?m)^([ \\t]*).*self\\.status\\b.*\\.pack\\(.*\\).*p.write_text(s,encoding="utf-8")
+# Insert the grid pack after the status Label has been instantiated.
+status_pack_pattern = r'(?m)^([ \t]*)(.*?)(self\.status\.pack\(.*)$'
+status_pack_matches = list(re.finditer(status_pack_pattern, s))
+if len(status_pack_matches) != 1:
+    raise SystemExit(f"Cannot locate unique status pack statement (found {len(status_pack_matches)})")
+status_match = status_pack_matches[0]
+indent, prefix, pack_call = status_match.groups()
+if "self.status" not in prefix or "=" not in prefix:
+    raise SystemExit("Status Label must be created before its pack call")
+grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.status)'
+replacement = indent + prefix + grid_pack + "; " + pack_call
+s = s[:status_match.start()] + replacement + s[status_match.end():]
+p.write_text(s,encoding="utf-8")
 
 def _lxc_grid_cell_text(self,value):
     if value is None: return ""
