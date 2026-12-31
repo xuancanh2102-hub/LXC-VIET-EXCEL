@@ -77,10 +77,24 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         self.assertTrue(sheet_buttons, "No worksheet tab button is visible")
 
     def test_status_bar_and_zoom_controls_are_visible(self):
+        self.root.update_idletasks()
+        self.root.update()
         status = self.application.status
+        frame = self.application.status_frame
+        grid = self.application.grid_frame
         self.assertTrue(status.winfo_exists())
-        self.assertTrue(status.winfo_ismapped(),
-                        "Status Bar must remain visible in the spreadsheet workspace")
+        self.assertTrue(frame.winfo_exists())
+        self.assertTrue(frame.winfo_ismapped(), "Status Bar frame is not mapped")
+        self.assertGreaterEqual(frame.winfo_height(), 38,
+                                "Status Bar is mapped but has no usable height")
+        self.assertGreater(frame.winfo_width(), 500,
+                           "Status Bar does not span the worksheet workspace")
+        self.assertLessEqual(frame.winfo_rooty() + frame.winfo_height(),
+                             self.root.winfo_rooty() + self.root.winfo_height(),
+                             "Status Bar falls outside the application window")
+        self.assertLessEqual(grid.winfo_rooty() + grid.winfo_height(),
+                             frame.winfo_rooty(),
+                             "Worksheet grid overlaps the fixed Status Bar")
         self.assertTrue(hasattr(self.application, "zoom_var"),
                         "Status Bar zoom state is missing")
         self.assertTrue(hasattr(self.application, "zoom_slider"),
