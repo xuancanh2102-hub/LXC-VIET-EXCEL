@@ -143,15 +143,17 @@ def _lxc_image_drag_059(self,event):
         # West/north handles move the top-left anchor as well as changing size.
         # Keep the opposite (east/south) edge approximately fixed to the grid.
         row,col=st["row"],st["col"]
+        # Grid metrics already include the current zoom factor. Do not apply
+        # zoom a second time when translating pointer movement into cells.
         if "w" in h:
-            col=max(0,col+round(dx/max(1,cw*zoom*st.get("render_scale",1.0))))
+            col=max(0,col+round(dx/max(1,cw)))
         if "n" in h:
-            row=max(0,row+round(dy/max(1,rh*zoom*st.get("render_scale",1.0))))
+            row=max(0,row+round(dy/max(1,rh)))
         _lxc_image_set_anchor_059(im,row,col)
     else:
-        # Grid metrics are logical (unzoomed) cell sizes, while pointer deltas
-        # are canvas pixels. Divide by zoom so cell movement remains consistent.
-        cell_w=max(1,cw*zoom); cell_h=max(1,rh*zoom)
+        # _lxc_grid_metrics_v048 already returns zoom-scaled canvas cell sizes.
+        # Dividing by zoom again caused images to jump too few/many cells.
+        cell_w=max(1,cw); cell_h=max(1,rh)
         _lxc_image_set_anchor_059(
             im,
             st["row"]+round(dy/cell_h),
