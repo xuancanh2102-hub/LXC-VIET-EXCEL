@@ -124,5 +124,33 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         self.assertEqual(self.application.name_entry.get(), "C4")
 
 
+    def test_zoom_scales_cell_geometry_and_cell_text_together(self):
+        canvas = self.application.grid_canvas
+        self.application._sheet()["A1"] = "Zoom test"
+        self.application._lxc_zoom_changed_v048("100")
+        self.root.update_idletasks()
+        cell_100 = canvas.coords(canvas.find_withtag("lxc-cell-A1")[0])
+        text_100 = next(
+            item for item in canvas.find_all()
+            if canvas.type(item) == "text" and canvas.itemcget(item, "text") == "Zoom test"
+        )
+        font_100 = tkfont.Font(root=self.root, font=canvas.itemcget(text_100, "font")).cget("size")
+
+        self.application._lxc_zoom_changed_v048("150")
+        self.root.update_idletasks()
+        cell_150 = canvas.coords(canvas.find_withtag("lxc-cell-A1")[0])
+        text_150 = next(
+            item for item in canvas.find_all()
+            if canvas.type(item) == "text" and canvas.itemcget(item, "text") == "Zoom test"
+        )
+        font_150 = tkfont.Font(root=self.root, font=canvas.itemcget(text_150, "font")).cget("size")
+
+        self.assertGreater(cell_150[2] - cell_150[0], cell_100[2] - cell_100[0],
+                           "Column width did not grow with Zoom")
+        self.assertGreater(cell_150[3] - cell_150[1], cell_100[3] - cell_100[1],
+                           "Row height did not grow with Zoom")
+        self.assertGreater(font_150, font_100,
+                           "Cell text font size did not grow with Zoom")
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
