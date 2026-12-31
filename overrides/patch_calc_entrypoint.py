@@ -73,5 +73,13 @@ for old, new, label in [
         raise SystemExit(f"Calc restore layout anchor missing: {label}")
     source = source.replace(old, new, 1)
 
+# The Calc host is also a child of main. Anchor it to the sibling status_frame,
+# not to the nested status Label, to avoid TclError when opening Calc.
+replace_once(
+    'self.calc_host.pack(fill="both", expand=True, before=self.status)',
+    'self.calc_host.pack(fill="both", expand=True, before=self.status_frame)',
+    "Calc host sibling pack anchor",
+)
+
 path.write_text(source, encoding="utf-8")
 print("Calc engine entry points exposed in File menu and Ribbon.")
