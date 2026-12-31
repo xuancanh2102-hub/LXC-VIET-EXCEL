@@ -98,9 +98,11 @@ status_block = '''        self.status_frame=tk.Frame(main,bg="#f3f7fb",highlight
         self.zoom_label.pack(side="left",padx=(0,8))
         tk.Button(self.status_frame,text="+",command=lambda:self._zoom(1),bg="#f3f7fb",
                   fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
-        # Pack fixed bottom bars before the expanding worksheet grid.
-        self.status_frame.pack(fill="x",side="bottom")
-        self.grid_frame.pack(fill="both",expand=True)'''
+        # Keep the status bar in a fixed bottom overlay and reserve its height
+        # from the worksheet area. This remains visible on short Windows screens.
+        self.grid_frame.pack(fill="both",expand=True,pady=(0,42))
+        self.status_frame.place(relx=0,rely=1,relwidth=1,anchor="sw",height=42)
+        self.status_frame.lift()'''
 legacy_status = '''        self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")'''
 if legacy_status in s:
     s=s.replace(legacy_status,status_block,1)
