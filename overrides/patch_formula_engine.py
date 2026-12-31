@@ -523,12 +523,15 @@ class_end=s.index("    def about(self):")
 s=s[:class_end]+history+s[class_end:]
 
 # Hook the runtime Canvas mutators before they change the workbook.
-once('''        try: self._sheet()[self.selected_cell].value=parse_cell_value(value)
-        except Exception: self._sheet()[self.selected_cell].value=value''',
-'''        self._lxc_history_push()
-        try: self._sheet()[self.selected_cell].value=parse_cell_value(value)
-        except Exception: self._sheet()[self.selected_cell].value=value''',
-"grid editor history")
+# The standalone Canvas editor is injected by patch_canvas_grid.py and its
+# method body has a compact layout. Match the mutation statement itself rather
+# than depending on the legacy method's surrounding try/except formatting.
+editor_mutation = "try: self._sheet()[self.selected_cell].value=parse_cell_value(value)"
+if editor_mutation not in s:
+    raise SystemExit("Cannot locate standalone grid editor value mutation")
+if "self._lxc_history_push()" not in s[s.rfind("def _lxc_grid_finish_edit"):s.find("def _lxc_grid_commit_formula")]:
+    s = s.replace(editor_mutation, "self._lxc_history_push()\n        " + editor_mutation, 1)
+
 once('''    self._sheet()[self.selected_cell].value=parse_cell_value(self.formula_var.get())
     self._lxc_grid_draw_v045(); self.status.config(text=f"Đã cập nhật {self.selected_cell}"); return "break"''',
 '''    self._lxc_history_push()
