@@ -56,5 +56,22 @@ replace_once(
     "Chinese Ribbon translations",
 )
 
+
+# Restore the native LXC grid using sibling widgets as pack anchors.
+# self.status is a Label child of status_frame, not a sibling of the
+# formula/grid/tabs widgets; using it as before= raises TclError on return
+# from embedded Calc and can leave the workbook UI hidden.
+for old, new, label in [
+    ('self.formula_frame.pack(fill="x", before=self.status)',
+     'self.formula_frame.pack(fill="x", before=self.status_frame)', "formula frame"),
+    ('self.grid_frame.pack(fill="both", expand=True, before=self.status)',
+     'self.grid_frame.pack(fill="both", expand=True, before=self.status_frame)', "grid frame"),
+    ('self.tabs.pack(fill="x", side="bottom", before=self.status)',
+     'self.tabs.pack(fill="x", side="bottom", before=self.status_frame)', "sheet tabs"),
+]:
+    if old not in source:
+        raise SystemExit(f"Calc restore layout anchor missing: {label}")
+    source = source.replace(old, new, 1)
+
 path.write_text(source, encoding="utf-8")
 print("Calc engine entry points exposed in File menu and Ribbon.")
