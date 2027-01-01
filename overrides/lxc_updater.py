@@ -1,6 +1,6 @@
 """Secure, opt-in in-app updater for LXC VIET EXCEL."""
 from __future__ import annotations
-import hashlib, json, os, re, tempfile, urllib.request
+import hashlib, json, os, re, tempfile, urllib.request, urllib.error
 from pathlib import Path
 
 REPOSITORY = "xuancanh2102-hub/LXC-VIET-EXCEL"
@@ -19,8 +19,15 @@ def get_latest_release(current_version: str, opener=None) -> dict | None:
     request = urllib.request.Request(LATEST_RELEASE_API, headers={
         "Accept": "application/vnd.github+json", "User-Agent": "LXC-VIET-EXCEL-Updater",
         "X-GitHub-Api-Version": "2022-11-28"})
-    with (opener or urllib.request.urlopen)(request, timeout=20) as response:
-        payload = json.loads(response.read().decode("utf-8"))
+    try:
+        with (opener or urllib.request.urlopen)(request, timeout=20) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        # A repository with no published stable Release returns 404 here.
+        # Treat it as "no update published", not as a network failure.
+        if exc.code == 404:
+            return None
+        raise
     if payload.get("draft") or payload.get("prerelease"):
         return None
     tag = payload.get("tag_name", "")
