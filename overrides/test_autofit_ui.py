@@ -126,8 +126,13 @@ class AutoFitGeometryTests(unittest.TestCase):
         self.assertNotIn('_lxc_grid_render_sheet_v048(self)', render)
 
     def test_base_renderer_is_captured_before_autofit_replaces_render_sheet(self):
-        self.assertTrue(callable(getattr(
-            app.SpreadsheetApp, "_lxc_autofit_base_renderer_v050", None)))
+        base = getattr(app.SpreadsheetApp, "_lxc_autofit_base_renderer_v050", None)
+        legacy = getattr(app.SpreadsheetApp, "_lxc_grid_render_sheet_v045", None)
+        wrapper = getattr(app.SpreadsheetApp, "_lxc_grid_render_sheet_v048", None)
+        self.assertTrue(callable(base))
+        self.assertTrue(callable(legacy))
+        self.assertIs(base, legacy)
+        self.assertIsNot(base, wrapper)
 
 
 if __name__ == "__main__":
