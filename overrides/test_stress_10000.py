@@ -290,4 +290,6 @@ for _part in range(9):
     _stop = (10025 * (_part + 1)) // 9
     SCENARIO_COSTS[f"test_additional_input_formula_part_{_part + 1:02d}"] = (_stop - _start) * 4
 
+TenThousandRegressionScenarios.SCENARIO_COSTS = SCENARIO_COSTS
+
 if __name__=="__main__": unittest.main(verbosity=2)
