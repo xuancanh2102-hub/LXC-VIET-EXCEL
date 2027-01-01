@@ -569,7 +569,16 @@ def _lxc_grid_render_autofit_v050(self):
         if not restored:
             _lxc_autofit_all_v050(self)
         self._lxc_autofit_sheet_key_v050 = key
-    _lxc_grid_render_sheet_v048(self)
+    # The pre-AutoFit canvas renderer is installed by patch_canvas_grid.py.
+    # Call that bound method directly; the v048 module-level name is not defined.
+    renderer = getattr(self, "_lxc_grid_render_sheet_v045", None)
+    if callable(renderer):
+        renderer()
+    else:
+        # Keep lightweight integrations usable when only the base renderer exists.
+        base_renderer = getattr(self, "render_sheet", None)
+        if callable(base_renderer) and base_renderer is not _lxc_grid_render_autofit_v050:
+            base_renderer()
 
 def _lxc_wrap_commit_formula_v050(original):
     def wrapped(self, *args, **kwargs):
