@@ -131,9 +131,9 @@ class ImageEditorTests(unittest.TestCase):
         self.o._lxc_grid_col_x_v050=lambda _self,col:col_left.get(col,324+(col-4)*80)
         self.o._lxc_grid_row_y_v050=lambda _self,row:row_top.get(row,124+(row-4)*24)
         self.o._lxc_grid_find_col_v050=lambda _self,x: next(
-            (col for col in range(1,5) if self.o._lxc_grid_col_x_v050(col)<=x<self.o._lxc_grid_col_x_v050(col+1)),4)
+            (col for col in range(1,5) if self.o._lxc_grid_col_x_v050(self.o,col)<=x<self.o._lxc_grid_col_x_v050(self.o,col+1)),4)
         self.o._lxc_grid_find_row_v050=lambda _self,y: next(
-            (row for row in range(1,5) if self.o._lxc_grid_row_y_v050(row)<=y<self.o._lxc_grid_row_y_v050(row+1)),4)
+            (row for row in range(1,5) if self.o._lxc_grid_row_y_v050(self.o,row)<=y<self.o._lxc_grid_row_y_v050(self.o,row+1)),4)
         app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
         # Move from B2 to C3 using actual custom widths/heights, not default 80x24.
         app._lxc_image_drag_059(self.o,SimpleNamespace(x=140,y=48))
