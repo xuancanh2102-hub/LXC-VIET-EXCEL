@@ -685,9 +685,9 @@ def _lxc_grid_copy_v048(self, event=None):
         for col in range(c1, c2 + 1):
             value = ws.cell(row, col).value
             values.append("" if value is None else str(value))
-        rows.append("\\t".join(values))
+        rows.append("\t".join(values))
     self.root.clipboard_clear()
-    self.root.clipboard_append("\\n".join(rows))
+    self.root.clipboard_append("\n".join(rows))
     return "break"
 
 def _lxc_grid_drag_v048(self, event):
