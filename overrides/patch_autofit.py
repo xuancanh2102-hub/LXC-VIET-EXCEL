@@ -432,6 +432,29 @@ def _lxc_grid_begin_edit_autofit_v050(self, event=None):
     self._grid_editor.bind("<Escape>", lambda e: _lxc_grid_finish_edit_v048(self, False))
     return "break"
 
+def _lxc_cell_color_v048(color, default):
+    """Convert an openpyxl Color to a Tk-safe #RRGGBB value."""
+    if color is None:
+        return default
+    try:
+        kind = getattr(color, "type", None)
+        if kind == "rgb":
+            value = str(getattr(color, "rgb", "") or "")
+            if len(value) in (6, 8):
+                return "#" + value[-6:]
+        if kind == "indexed":
+            from openpyxl.styles.colors import COLOR_INDEX
+            index = int(color.indexed)
+            if 0 <= index < len(COLOR_INDEX):
+                return "#" + COLOR_INDEX[index][-6:]
+        if kind == "theme":
+            # Theme indices are workbook-specific; retain the neutral default
+            # rather than applying a misleading hard-coded theme palette.
+            return default
+    except (TypeError, ValueError, AttributeError, IndexError):
+        pass
+    return default
+
 def _lxc_grid_draw_autofit_v050(self):
     zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
     self._zoom_percent = zoom
@@ -718,6 +741,10 @@ SpreadsheetApp._lxc_grid_copy_v048 = _lxc_grid_copy_v048
 # The application method owns clipboard parsing, selection expansion and
 # workbook history handling; keep one implementation instead of duplicating it.
 def _lxc_grid_paste_v048(self, event=None):
+    # Headless workbook integrations have no Tk grid to redraw after paste.
+    # Keep the data operation usable without invoking the real Canvas renderer.
+    if not hasattr(self, "grid_frame") or not hasattr(self, "grid_canvas"):
+        self._lxc_grid_render_sheet_v045 = lambda: None
     # Older paste_cell implementations call the v045 renderer directly.
     # Lightweight callers and compatibility tests may only expose the current
     # renderer, so bridge that legacy name before entering the shared paste path.
