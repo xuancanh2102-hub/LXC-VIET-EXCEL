@@ -121,6 +121,25 @@ class ImageEditorTests(unittest.TestCase):
         app._lxc_image_release_059(self.o,SimpleNamespace(x=60,y=36))
         self.assertTrue(self.o._dirty)
 
+    def test_drag_uses_variable_row_and_column_boundaries(self):
+        self.insert()
+        self.o.grid_canvas=SimpleNamespace(canvasx=lambda x:x,canvasy=lambda y:y)
+        self.o._lxc_grid_metrics_v048=lambda:(80,24,44,28)
+        # Custom column widths: column 1=80px, column 2=140px, column 3=60px.
+        col_left={1:44,2:124,3:264,4:324}
+        row_top={1:28,2:52,3:100,4:124}
+        self.o._lxc_grid_col_x_v050=lambda col:col_left.get(col,324+(col-4)*80)
+        self.o._lxc_grid_row_y_v050=lambda row:row_top.get(row,124+(row-4)*24)
+        self.o._lxc_grid_find_col_v050=lambda x: next(
+            (col for col in range(1,5) if self.o._lxc_grid_col_x_v050(col)<=x<self.o._lxc_grid_col_x_v050(col+1)),4)
+        self.o._lxc_grid_find_row_v050=lambda y: next(
+            (row for row in range(1,5) if self.o._lxc_grid_row_y_v050(row)<=y<self.o._lxc_grid_row_y_v050(row+1)),4)
+        app._lxc_image_press_059(self.o,SimpleNamespace(x=0,y=0),0,"move")
+        # Move from B2 to C3 using actual custom widths/heights, not default 80x24.
+        app._lxc_image_drag_059(self.o,SimpleNamespace(x=140,y=48))
+        self.assertEqual(app._lxc_image_anchor_059(self.o._sheet()._images[0]),(2,2))
+        app._lxc_image_release_059(self.o,SimpleNamespace(x=140,y=48))
+
     def test_xlsx_roundtrip_keeps_size_and_anchor(self):
         self.insert(); app._lxc_image_resize_059(self.o,240,120,False)
         app._lxc_image_set_anchor_059(self.o._sheet()._images[0],5,4)
