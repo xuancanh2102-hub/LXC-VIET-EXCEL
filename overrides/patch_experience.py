@@ -100,9 +100,11 @@ status_block = '''        self.status_frame=tk.Frame(main,bg="#f3f7fb",highlight
                   fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
         # Keep the status bar in a fixed bottom overlay and reserve its height
         # from the worksheet area. This remains visible on short Windows screens.
-        self.grid_frame.pack(fill="both",expand=True,pady=(0,42))
-        self.status_frame.place(relx=0,rely=1,relwidth=1,anchor="sw",height=42)
-        self.status_frame.lift()'''
+        # Pack the status bar as a real bottom sibling of the expanding grid.
+        # A place()-only overlay can be covered by later-created canvas/scrollbars
+        # on compact Windows desktops even when Tk reports it as mapped.
+        self.status_frame.pack(side="bottom",fill="x",before=self.grid_frame)
+        self.grid_frame.pack(fill="both",expand=True)'''
 legacy_status = '''        self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")'''
 if legacy_status in s:
     s=s.replace(legacy_status,status_block,1)
