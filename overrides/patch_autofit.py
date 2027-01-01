@@ -699,6 +699,15 @@ SpreadsheetApp._lxc_grid_copy_v048 = _lxc_grid_copy_v048
 # The application method owns clipboard parsing, selection expansion and
 # workbook history handling; keep one implementation instead of duplicating it.
 def _lxc_grid_paste_v048(self, event=None):
+    # Older paste_cell implementations call the v045 renderer directly.
+    # Lightweight callers and compatibility tests may only expose the current
+    # renderer, so bridge that legacy name before entering the shared paste path.
+    if not hasattr(self, "_lxc_grid_render_sheet_v045"):
+        renderer = getattr(self, "_lxc_grid_render_sheet_v048", None)
+        if not callable(renderer):
+            renderer = getattr(self, "render_sheet", None)
+        if callable(renderer):
+            self._lxc_grid_render_sheet_v045 = renderer
     return self.paste_cell()
 
 SpreadsheetApp._lxc_grid_paste_v048 = _lxc_grid_paste_v048
