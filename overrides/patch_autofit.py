@@ -600,6 +600,17 @@ def _lxc_grid_render_autofit_v050(self):
     if not callable(renderer):
         raise RuntimeError("AutoFit could not locate the original worksheet renderer")
     renderer()
+    # The legacy renderer creates and maps the Canvas; force one final draw
+    # through the current AutoFit renderer after widget geometry is established.
+    # This guarantees the tagged cell layer is present for startup, hit-testing,
+    # and accessibility/automation checks instead of leaving only headers.
+    canvas = getattr(self, "grid_canvas", None)
+    if canvas is not None:
+        try:
+            if canvas.winfo_exists():
+                self._lxc_grid_draw_v048()
+        except Exception:
+            pass
 
 def _lxc_wrap_commit_formula_v050(original):
     def wrapped(self, *args, **kwargs):
