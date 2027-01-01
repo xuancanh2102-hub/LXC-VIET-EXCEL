@@ -43,7 +43,7 @@ def main() -> int:
     def module_for(name):
         # unittest discovery can import tests as either `test_x` or
         # `tests.test_x` depending on the checkout/package layout.
-        module_obj = module_for(name) or sys.modules.get(name.rsplit('.', 1)[-1])
+        module_obj = sys.modules.get(name) or sys.modules.get(name.rsplit('.', 1)[-1])
         if module_obj is not None:
             return module_obj
         # Last-resort identity lookup avoids silently dropping a stress manifest
