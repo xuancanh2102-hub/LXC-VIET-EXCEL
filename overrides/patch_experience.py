@@ -112,4 +112,63 @@ indent=lines[idx][:len(lines[idx])-len(lines[idx].lstrip())]
 lines[idx]=status_block+"\n"
 s="".join(lines)
 
+# Vector flag and active/hover helpers required by the compact language selector.
+s += r'''
+def _lxc_draw_flag_v048(canvas, code):
+    canvas.delete("all")
+    w,h=26,18
+    if code == "vi":
+        canvas.create_rectangle(0,0,w,h,fill="#da251d",outline="#da251d")
+        import math as _math
+        pts=[]
+        for i in range(10):
+            radius=6.2 if i%2==0 else 2.7
+            angle=-_math.pi/2+i*_math.pi/5
+            pts.extend((13+radius*_math.cos(angle),9+radius*_math.sin(angle)))
+        canvas.create_polygon(*pts,fill="#ffdf00",outline="#ffdf00")
+    elif code == "zh":
+        canvas.create_rectangle(0,0,w,h,fill="#de2910",outline="#de2910")
+        canvas.create_text(6,5,text="★",fill="#ffde00",font=("Arial",8,"bold"))
+        for x,y in ((13,3),(16,6),(16,10),(13,14)):
+            canvas.create_text(x,y,text="★",fill="#ffde00",font=("Arial",4,"bold"))
+    else:
+        canvas.create_rectangle(0,0,w,h,fill="#21468b",outline="#21468b")
+        canvas.create_rectangle(0,7,26,11,fill="#fff",outline="")
+        canvas.create_rectangle(11,0,15,18,fill="#fff",outline="")
+        canvas.create_rectangle(0,8,26,10,fill="#c8102e",outline="")
+        canvas.create_rectangle(12,0,14,18,fill="#c8102e",outline="")
+
+def _lxc_language_hover_v049(self, widget, hovered):
+    try:
+        code=next(k for k,v in self._lang_controls.items() if v.get("frame") is widget)
+        active=str(self.lang_var.get()).lower()
+        selected=(code==active)
+        widget.itemconfigure(self._lang_controls[code]["shape"],
+            fill="#fff0bf" if hovered or selected else "#f3f8ff",
+            outline="#e4a900" if hovered or selected else "#c5dced",
+            width=1.5 if hovered else 1.2)
+    except Exception:
+        return
+
+def _lxc_refresh_language_controls_v048(self):
+    try:
+        width=max(700,int(self.banner.winfo_width()))
+        controls=(("vi",104),("en",84),("zh",76))
+        gap=8
+        x=width-18-sum(w for _,w in controls)-gap*(len(controls)-1)
+        active=str(self.lang_var.get()).lower()
+        for code,card_width in controls:
+            item=self._lang_controls[code]
+            self.banner.coords(item["window"],x+card_width/2,58)
+            chosen=(code==active)
+            self.banner.itemconfigure(item["shape"],fill="#fff0bf" if chosen else "#f3f8ff",
+                                      outline="#e4a900" if chosen else "#c5dced")
+            x+=card_width+gap
+    except Exception:
+        return
+
+SpreadsheetApp._lxc_language_hover_v049 = _lxc_language_hover_v049
+SpreadsheetApp._lxc_refresh_language_controls_v048 = _lxc_refresh_language_controls_v048
+'''
+
 p.write_text(s, encoding="utf-8")
