@@ -609,6 +609,16 @@ def _lxc_grid_render_autofit_v050(self):
         try:
             if canvas.winfo_exists():
                 self._lxc_grid_draw_v048()
+                # Tk may deliver the first Configure event before the grid's
+                # geometry is final. Redraw once after idle layout so the first
+                # visible viewport always contains selectable worksheet cells.
+                def _lxc_first_viewport_draw_v050():
+                    try:
+                        if canvas.winfo_exists():
+                            self._lxc_grid_draw_v048()
+                    except Exception:
+                        pass
+                self.root.after_idle(_lxc_first_viewport_draw_v050)
         except Exception:
             pass
 
