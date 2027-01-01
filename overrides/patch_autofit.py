@@ -620,6 +620,25 @@ def _lxc_autofit_set_language_v050(original):
         return result
     return wrapped
 
+# LXC compatibility bridge: keep the v048 names used by the UI, tests and later patches.
+def _lxc_grid_metrics_v048(self):
+    zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
+    scale = zoom / 100.0
+    return max(1, int(round(80 * scale))), max(1, int(round(24 * scale))), 44, 28
+
+def _lxc_cell_display_v048(self, cell):
+    try:
+        return self._display_value(cell.value)
+    except Exception:
+        return "" if getattr(cell, "value", None) is None else str(cell.value)
+
+SpreadsheetApp._lxc_grid_metrics_v048 = _lxc_grid_metrics_v048
+SpreadsheetApp._lxc_grid_copy_v048 = SpreadsheetApp._lxc_grid_copy_v045
+SpreadsheetApp._lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
+_lxc_grid_copy_v048 = SpreadsheetApp._lxc_grid_copy_v045
+_lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
+_lxc_cell_display_v048 = _lxc_cell_display_v048
+
 # Assign helpers first so wrappers and event bindings always resolve the same code.
 SpreadsheetApp._lxc_size_maps_v050 = _lxc_size_maps_v050
 SpreadsheetApp._lxc_store_col_dimension_v050 = _lxc_store_col_dimension_v050
