@@ -624,7 +624,7 @@ def _lxc_autofit_set_language_v050(original):
 def _lxc_grid_metrics_v048(self):
     zoom = max(70, min(160, int(getattr(self, "_zoom_percent", 100))))
     scale = zoom / 100.0
-    return max(1, int(round(80 * scale))), max(1, int(round(24 * scale))), 44, 28
+    return max(1, int(round(80 * scale))), max(1, int(round(24 * scale))), max(1, int(round(44 * scale))), max(1, int(round(28 * scale)))
 
 def _lxc_cell_display_v048(self, cell):
     value = getattr(cell, "value", None)
@@ -653,6 +653,14 @@ def _lxc_cell_display_v048(self, cell):
 
 _lxc_original_save_to_compat_v048 = SpreadsheetApp.save_to
 def _lxc_save_to_clean_v048(self, *args, **kwargs):
+    workbook = getattr(self, "wb", None)
+    if workbook is not None:
+        try:
+            workbook.calculation.calcMode = "auto"
+            workbook.calculation.fullCalcOnLoad = True
+            workbook.calculation.forceFullCalc = True
+        except (AttributeError, TypeError):
+            pass
     result = _lxc_original_save_to_compat_v048(self, *args, **kwargs)
     if result:
         self._dirty = False
@@ -660,9 +668,34 @@ def _lxc_save_to_clean_v048(self, *args, **kwargs):
 SpreadsheetApp.save_to = _lxc_save_to_clean_v048
 
 SpreadsheetApp._lxc_grid_metrics_v048 = _lxc_grid_metrics_v048
-SpreadsheetApp._lxc_grid_copy_v048 = SpreadsheetApp.copy_cell
+def _lxc_grid_copy_v048(self, event=None):
+    ws = self._sheet()
+    selection = getattr(self, "_lxc_selection_range_v048", None)
+    if selection:
+        r1, c1, r2, c2 = selection
+        r1, r2 = min(r1, r2), max(r1, r2)
+        c1, c2 = min(c1, c2), max(c1, c2)
+    else:
+        cell = ws[self.selected_cell]
+        r1 = r2 = cell.row
+        c1 = c2 = cell.column
+    rows = []
+    for row in range(r1, r2 + 1):
+        values = []
+        for col in range(c1, c2 + 1):
+            value = ws.cell(row, col).value
+            values.append("" if value is None else str(value))
+        rows.append("\\t".join(values))
+    self.root.clipboard_clear()
+    self.root.clipboard_append("\\n".join(rows))
+    return "break"
+
+def _lxc_grid_drag_v048(self, event):
+    return _lxc_grid_drag_autofit_v050(self, event)
+
+SpreadsheetApp._lxc_grid_copy_v048 = _lxc_grid_copy_v048
+SpreadsheetApp._lxc_grid_drag_v048 = _lxc_grid_drag_v048
 SpreadsheetApp._lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
-_lxc_grid_copy_v048 = SpreadsheetApp.copy_cell
 _lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
 _lxc_cell_display_v048 = _lxc_cell_display_v048
 
