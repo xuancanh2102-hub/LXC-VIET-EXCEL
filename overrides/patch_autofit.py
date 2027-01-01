@@ -782,7 +782,7 @@ if not anchor:
 runtime += r'''
 
 # Preserve the actual canvas renderer installed by patch_canvas_grid.py.
-SpreadsheetApp._lxc_autofit_base_renderer_v050 = SpreadsheetApp.render_sheet
+SpreadsheetApp._lxc_autofit_base_renderer_v050 = SpreadsheetApp._lxc_grid_render_sheet_v045
 SpreadsheetApp._lxc_autofit_original_build_ui_v050 = SpreadsheetApp._build_ui
 SpreadsheetApp._build_ui = _lxc_autofit_build_ui_v050(SpreadsheetApp._build_ui)
 SpreadsheetApp._lxc_autofit_original_set_language_v050 = SpreadsheetApp.set_language
