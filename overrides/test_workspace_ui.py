@@ -1,5 +1,6 @@
 """Startup/layout smoke tests for the original LXC spreadsheet workspace."""
 import tkinter as tk
+import faulthandler
 from tkinter import font as tkfont
 import unittest
 
@@ -13,7 +14,11 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         print("[workspace-ui] Tk root created", flush=True)
         self.root.geometry("1360x860+10+10")
         print("[workspace-ui] constructing SpreadsheetApp", flush=True)
+        # Emit Python stack snapshots while startup is blocked so CI pinpoints
+        # the exact constructor call instead of waiting for a generic timeout.
+        faulthandler.dump_traceback_later(60, repeat=True)
         self.application = app.SpreadsheetApp(self.root)
+        faulthandler.cancel_dump_traceback_later()
         print("[workspace-ui] SpreadsheetApp constructed", flush=True)
         self.root.update_idletasks()
         print("[workspace-ui] idle tasks processed", flush=True)
@@ -21,6 +26,7 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         print("[workspace-ui] initial Tk update completed", flush=True)
 
     def tearDown(self):
+        faulthandler.cancel_dump_traceback_later()
         try:
             self.root.destroy()
         except tk.TclError:
