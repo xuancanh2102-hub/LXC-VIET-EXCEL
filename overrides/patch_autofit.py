@@ -600,6 +600,17 @@ def _lxc_grid_render_autofit_v050(self):
     if not callable(renderer):
         raise RuntimeError("AutoFit could not locate the original worksheet renderer")
     renderer()
+    # The legacy Canvas setup binds <Configure> to the v045 painter. That
+    # painter clears the canvas and redraws untagged cells, overwriting the
+    # AutoFit viewport after Tk finishes layout. Replace that stale binding
+    # with the active (image-aware) renderer before the first mapped redraw.
+    canvas = getattr(self, "grid_canvas", None)
+    if canvas is not None:
+        try:
+            if canvas.winfo_exists():
+                canvas.bind("<Configure>", lambda event: self._lxc_grid_draw_v048())
+        except Exception:
+            pass
     # The legacy renderer creates and maps the Canvas; force one final draw
     # through the current AutoFit renderer after widget geometry is established.
     # This guarantees the tagged cell layer is present for startup, hit-testing,
