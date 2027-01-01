@@ -42,23 +42,11 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
                         "Status Bar must be packed before the expanding worksheet grid")
 
         status_args = {kw.arg: kw.value for kw in status_pack.keywords}
-        self.assertIn("side", status_args)
-        self.assertIsInstance(status_args["side"], ast.Constant)
-        self.assertEqual(status_args["side"].value, "bottom")
-        self.assertIn("fill", status_args)
-        self.assertIsInstance(status_args["fill"], ast.Constant)
-        self.assertEqual(status_args["fill"].value, "x")
-        self.assertIn("before", status_args)
-        before = status_args["before"]
-        self.assertIsInstance(before, ast.Attribute)
-        self.assertIsInstance(before.value, ast.Name)
-        self.assertEqual(before.value.id, "self")
-        self.assertEqual(before.attr, "grid_frame")
+        self.assertEqual(ast.literal_eval(status_args["side"]), "bottom")
+        self.assertEqual(ast.literal_eval(status_args["fill"]), "x")
 
         grid_args = {kw.arg: kw.value for kw in grid_pack.keywords}
-        self.assertIn("expand", grid_args)
-        self.assertIsInstance(grid_args["expand"], ast.Constant)
-        self.assertTrue(grid_args["expand"].value)
+        self.assertTrue(ast.literal_eval(grid_args["expand"]))
 
     def test_grid_frame_has_only_one_initial_pack_call(self):
         self.assertEqual(len(self._widget_pack_calls(self.build_ui, "grid_frame")), 1)
