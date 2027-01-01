@@ -723,10 +723,19 @@ def _lxc_grid_paste_v048(self, event=None):
     # Older paste_cell implementations call the v045 renderer directly.
     # Lightweight callers and compatibility tests may only expose the current
     # renderer, so bridge that legacy name before entering the shared paste path.
-    if not hasattr(self, "_lxc_grid_render_sheet_v045"):
-        renderer = getattr(self, "_lxc_grid_render_sheet_v048", None)
+    if not callable(getattr(self, "_lxc_grid_render_sheet_v045", None)):
+        # Prefer an instance-provided renderer (used by lightweight integrations
+        # and tests). The class-level v048 alias is the AutoFit wrapper itself and
+        # must never be installed as its own v045 fallback.
+        renderer = self.__dict__.get("render_sheet") if hasattr(self, "__dict__") else None
+        if not callable(renderer):
+            renderer = getattr(self, "_lxc_grid_render_sheet_v048", None)
+            if getattr(renderer, "__func__", None) is _lxc_grid_render_autofit_v050:
+                renderer = None
         if not callable(renderer):
             renderer = getattr(self, "render_sheet", None)
+            if getattr(renderer, "__func__", None) is _lxc_grid_render_autofit_v050:
+                renderer = None
         if callable(renderer):
             self._lxc_grid_render_sheet_v045 = renderer
     return self.paste_cell()
