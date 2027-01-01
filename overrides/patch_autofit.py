@@ -694,6 +694,15 @@ def _lxc_grid_drag_v048(self, event):
     return _lxc_grid_drag_autofit_v050(self, event)
 
 SpreadsheetApp._lxc_grid_copy_v048 = _lxc_grid_copy_v048
+
+# Module-level compatibility entrypoint retained for older callers/tests.
+# The application method owns clipboard parsing, selection expansion and
+# workbook history handling; keep one implementation instead of duplicating it.
+def _lxc_grid_paste_v048(self, event=None):
+    return self.paste_cell()
+
+SpreadsheetApp._lxc_grid_paste_v048 = _lxc_grid_paste_v048
+
 SpreadsheetApp._lxc_grid_drag_v048 = _lxc_grid_drag_v048
 SpreadsheetApp._lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
 _lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
