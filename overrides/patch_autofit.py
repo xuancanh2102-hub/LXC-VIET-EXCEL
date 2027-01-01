@@ -569,16 +569,14 @@ def _lxc_grid_render_autofit_v050(self):
         if not restored:
             _lxc_autofit_all_v050(self)
         self._lxc_autofit_sheet_key_v050 = key
-    # The pre-AutoFit canvas renderer is installed by patch_canvas_grid.py.
-    # Call that bound method directly; the v048 module-level name is not defined.
-    renderer = getattr(self, "_lxc_grid_render_sheet_v045", None)
-    if callable(renderer):
-        renderer()
-    else:
-        # Keep lightweight integrations usable when only the base renderer exists.
-        base_renderer = getattr(self, "render_sheet", None)
-        if callable(base_renderer) and base_renderer is not _lxc_grid_render_autofit_v050:
-            base_renderer()
+    # patch_canvas_grid.py installs the concrete canvas renderer before this
+    # patch runs. Capture that method on the class before replacing render_sheet
+    # below; looking up self.render_sheet here would resolve to this wrapper and
+    # recurse indefinitely.
+    renderer = getattr(self, "_lxc_autofit_base_renderer_v050", None)
+    if not callable(renderer):
+        raise RuntimeError("AutoFit could not locate the original worksheet renderer")
+    renderer()
 
 def _lxc_wrap_commit_formula_v050(original):
     def wrapped(self, *args, **kwargs):
@@ -783,6 +781,8 @@ if not anchor:
 # Assign the final UI wrappers before the application startup guard executes.
 runtime += r'''
 
+# Preserve the actual canvas renderer installed by patch_canvas_grid.py.
+SpreadsheetApp._lxc_autofit_base_renderer_v050 = SpreadsheetApp.render_sheet
 SpreadsheetApp._lxc_autofit_original_build_ui_v050 = SpreadsheetApp._build_ui
 SpreadsheetApp._build_ui = _lxc_autofit_build_ui_v050(SpreadsheetApp._build_ui)
 SpreadsheetApp._lxc_autofit_original_set_language_v050 = SpreadsheetApp.set_language
