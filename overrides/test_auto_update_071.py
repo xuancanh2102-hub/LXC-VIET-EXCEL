@@ -1,4 +1,4 @@
-import hashlib, json, tempfile, unittest
+import hashlib, json, tempfile, unittest, urllib.error, io
 from pathlib import Path
 import lxc_updater
 
@@ -24,6 +24,11 @@ class UpdaterTests(unittest.TestCase):
     def test_no_update_when_current_is_latest(self):
         body = json.dumps({"tag_name":"v0.5.4","draft":False,"prerelease":False,"assets":[]}).encode()
         self.assertIsNone(lxc_updater.get_latest_release("0.5.4", opener=lambda *a,**k: Response(body)))
+
+    def test_missing_github_release_is_treated_as_no_update(self):
+        def missing_release(*args, **kwargs):
+            raise urllib.error.HTTPError("https://api.github.com/releases/latest",404,"Not Found",{},io.BytesIO(b"{}"))
+        self.assertIsNone(lxc_updater.get_latest_release("0.5.8", opener=missing_release))
     def test_download_verifies_hash_and_saves(self):
         payload=b"test installer bytes"
         release={"version":"0.6.0","url":"https://github.com/example/release/setup.exe",
