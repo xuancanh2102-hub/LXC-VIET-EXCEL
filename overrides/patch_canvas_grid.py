@@ -210,7 +210,7 @@ SpreadsheetApp.commit_formula=_lxc_grid_commit_formula
 SpreadsheetApp.clear_cell=_lxc_grid_clear
 SpreadsheetApp.copy_cell=_lxc_grid_copy
 SpreadsheetApp.paste_cell=_lxc_grid_paste
-SpreadsheetApp._lxc_grid_render_sheet_v045=_lxc_grid_render_sheet
+SpreadsheetApp._lxc_grid_render_sheet=_lxc_grid_render_sheet
 SpreadsheetApp.render_sheet=_lxc_grid_render_sheet
 """
 tree = ast.parse(s)
