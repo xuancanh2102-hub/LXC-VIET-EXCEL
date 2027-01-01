@@ -40,6 +40,22 @@ def main() -> int:
         module = case.__class__.__module__
         by_module.setdefault(module, []).append(case)
 
+    def module_for(name):
+        # unittest discovery can import tests as either `test_x` or
+        # `tests.test_x` depending on the checkout/package layout.
+        module_obj = module_for(name) or sys.modules.get(name.rsplit('.', 1)[-1])
+        if module_obj is not None:
+            return module_obj
+        # Last-resort identity lookup avoids silently dropping a stress manifest
+        # when a loader uses a non-canonical module key.
+        for candidate in tuple(sys.modules.values()):
+            if candidate is not None and any(
+                getattr(candidate, cls.__name__, None) is cls
+                for cls in {case.__class__ for case in by_module.get(name, [])}
+            ):
+                return candidate
+        return None
+
     if not by_module:
         print("ERROR: unittest discovery found no tests.")
         return 2
@@ -83,7 +99,7 @@ def main() -> int:
     )
     expected_total = 0
     for module in modules:
-        module_obj = sys.modules.get(module)
+        module_obj = module_for(module)
         weights = getattr(module_obj, "SCENARIO_COSTS", None) if module_obj else None
         if isinstance(weights, dict):
             module_total = sum(weights.values())
@@ -132,7 +148,7 @@ def main() -> int:
         if "scenarios" in case.__class__.__dict__
     ]
     expected_shard_scenarios = sum(
-        int(getattr(sys.modules.get(case.__class__.__module__), "SCENARIO_COSTS", {})
+        int(getattr(module_for(case.__class__.__module__), "SCENARIO_COSTS", {})
             .get(case._testMethodName, 0))
         for case in selected_stress_cases
     )
