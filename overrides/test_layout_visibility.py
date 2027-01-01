@@ -17,39 +17,51 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
             if isinstance(node, ast.FunctionDef) and node.name == "_build_ui"
         )
 
-    def test_status_bar_uses_fixed_bottom_overlay_and_grid_reserves_space(self):
-        status_place = next(
-            node for node in ast.walk(self.build_ui)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "place" and isinstance(node.func.value, ast.Attribute)
+    @staticmethod
+    def _widget_pack_calls(function, widget_name):
+        return [
+            node for node in ast.walk(function)
+            if isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Attribute)
+            and node.func.attr == "pack"
+            and isinstance(node.func.value, ast.Attribute)
             and isinstance(node.func.value.value, ast.Name)
-            and node.func.value.value.id == "self" and node.func.value.attr == "status_frame"
-        )
-        place_args = {kw.arg: kw.value for kw in status_place.keywords}
-        self.assertIn("relwidth", place_args)
-        self.assertIn("height", place_args)
-        self.assertIn("rely", place_args)
-        grid_pack = next(
-            node for node in ast.walk(self.build_ui)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-            and node.func.attr == "pack" and isinstance(node.func.value, ast.Attribute)
-            and isinstance(node.func.value.value, ast.Name)
-            and node.func.value.value.id == "self" and node.func.value.attr == "grid_frame"
-        )
-        pady = next((kw.value for kw in grid_pack.keywords if kw.arg == "pady"), None)
-        self.assertIsNotNone(pady, "worksheet must reserve space for the fixed status bar")
-        self.assertFalse(any(kw.arg == "before" for kw in grid_pack.keywords))
+            and node.func.value.value.id == "self"
+            and node.func.value.attr == widget_name
+        ]
+
+    def test_status_bar_is_packed_at_bottom_before_expanding_grid(self):
+        status_calls = self._widget_pack_calls(self.build_ui, "status_frame")
+        grid_calls = self._widget_pack_calls(self.build_ui, "grid_frame")
+        self.assertEqual(len(status_calls), 1, "Status Bar must have one initial pack call")
+        self.assertEqual(len(grid_calls), 1, "worksheet grid must have one initial pack call")
+
+        status_pack = status_calls[0]
+        grid_pack = grid_calls[0]
+        self.assertLess(status_pack.lineno, grid_pack.lineno,
+                        "Status Bar must be packed before the expanding worksheet grid")
+
+        status_args = {kw.arg: kw.value for kw in status_pack.keywords}
+        self.assertIn("side", status_args)
+        self.assertIsInstance(status_args["side"], ast.Constant)
+        self.assertEqual(status_args["side"].value, "bottom")
+        self.assertIn("fill", status_args)
+        self.assertIsInstance(status_args["fill"], ast.Constant)
+        self.assertEqual(status_args["fill"].value, "x")
+        self.assertIn("before", status_args)
+        before = status_args["before"]
+        self.assertIsInstance(before, ast.Attribute)
+        self.assertIsInstance(before.value, ast.Name)
+        self.assertEqual(before.value.id, "self")
+        self.assertEqual(before.attr, "grid_frame")
+
+        grid_args = {kw.arg: kw.value for kw in grid_pack.keywords}
+        self.assertIn("expand", grid_args)
+        self.assertIsInstance(grid_args["expand"], ast.Constant)
+        self.assertTrue(grid_args["expand"].value)
 
     def test_grid_frame_has_only_one_initial_pack_call(self):
-        calls = []
-        for node in ast.walk(self.build_ui):
-            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                    and node.func.attr == "pack" and isinstance(node.func.value, ast.Attribute)
-                    and isinstance(node.func.value.value, ast.Name)
-                    and node.func.value.value.id == "self"
-                    and node.func.value.attr == "grid_frame"):
-                calls.append(node)
-        self.assertEqual(len(calls), 1)
+        self.assertEqual(len(self._widget_pack_calls(self.build_ui, "grid_frame")), 1)
 
 
 if __name__ == "__main__":
