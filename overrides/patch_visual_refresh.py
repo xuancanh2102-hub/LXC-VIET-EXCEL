@@ -120,7 +120,7 @@ def _lxc_modern_build_ui_052(self):
         _lxc_modern_style_widget_052(self, self.root)
         if hasattr(self, "status"):
             try: self.status.configure(background="#eaf0f7", foreground="#49657d",
-                                        font=("Segoe UI", 9), padding=(10, 7))
+                                        font=("Segoe UI", 9), padding=(10, 9))
             except Exception: pass
         if hasattr(self, "banner"):
             try: self.banner.configure(height=124)
