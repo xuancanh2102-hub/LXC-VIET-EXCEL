@@ -170,6 +170,39 @@ def _lxc_refresh_language_controls_v048(self):
 SpreadsheetApp._lxc_language_hover_v049 = _lxc_language_hover_v049
 SpreadsheetApp._lxc_refresh_language_controls_v048 = _lxc_refresh_language_controls_v048
 
+def _lxc_zoom_changed_v048(self, value):
+    """Apply one zoom value consistently to cell geometry and rendered text."""
+    try:
+        zoom=max(70,min(160,int(round(float(value)/5)*5)))
+        self._zoom_percent=zoom
+        label=getattr(self,"zoom_label",None)
+        if label is not None and label.winfo_exists():
+            label.configure(text=f"{zoom}%")
+        draw=getattr(self,"_lxc_grid_draw_v048",None)
+        if callable(draw):
+            draw()
+        canvas=getattr(self,"grid_canvas",None)
+        if canvas is not None and canvas.winfo_exists():
+            canvas.update_idletasks()
+    except (TypeError,ValueError):
+        return
+
+def _lxc_zoom_step_v048(self, direction=0):
+    current=max(70,min(160,int(getattr(self,"_zoom_percent",100))))
+    if direction==0:
+        target=100
+    else:
+        target=max(70,min(160,current+(10 if direction>0 else -10)))
+    slider=getattr(self,"zoom_slider",None)
+    if slider is not None and slider.winfo_exists():
+        slider.set(target)
+    else:
+        _lxc_zoom_changed_v048(self,target)
+    return target
+
+SpreadsheetApp._lxc_zoom_changed_v048=_lxc_zoom_changed_v048
+SpreadsheetApp._zoom=_lxc_zoom_step_v048
+
 def _lxc_autosum_v048(self):
     """Insert an Excel-style SUM formula for the contiguous values above the active cell."""
     import re as _re
