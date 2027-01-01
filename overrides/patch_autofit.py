@@ -645,7 +645,6 @@ SpreadsheetApp._lxc_grid_draw = _lxc_grid_draw_autofit_v050
 SpreadsheetApp._lxc_grid_refresh = _lxc_grid_refresh_autofit_v050
 SpreadsheetApp.render_sheet = _lxc_grid_render_autofit_v050
 SpreadsheetApp.begin_edit = _lxc_grid_begin_edit_autofit_v050
-SpreadsheetApp._lxc_grid_finish_edit_v048 = _lxc_grid_finish_edit_v048
 SpreadsheetApp.commit_formula = _lxc_wrap_commit_formula_v050(SpreadsheetApp.commit_formula)
 SpreadsheetApp._lxc_grid_finish_edit_v048 = _lxc_wrap_finish_edit_v050(SpreadsheetApp._lxc_grid_finish_edit_v048)
 SpreadsheetApp.paste_cell = _lxc_wrap_paste_v050(SpreadsheetApp.paste_cell)
