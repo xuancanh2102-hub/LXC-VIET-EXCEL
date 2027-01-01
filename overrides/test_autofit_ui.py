@@ -118,11 +118,17 @@ class AutoFitGeometryTests(unittest.TestCase):
         self.assertIn("_lxc_store_row_dimension_v050", drag)
 
 
-    def test_autofit_renderer_calls_installed_legacy_canvas_renderer(self):
+    def test_autofit_renderer_uses_captured_base_renderer_without_recursion(self):
         import inspect
         render = inspect.getsource(app.SpreadsheetApp._lxc_grid_render_sheet_v048)
-        self.assertIn('_lxc_grid_render_sheet_v045', render)
+        self.assertIn('_lxc_autofit_base_renderer_v050', render)
+        self.assertNotIn('getattr(self, "render_sheet"', render)
         self.assertNotIn('_lxc_grid_render_sheet_v048(self)', render)
+
+    def test_base_renderer_is_captured_before_autofit_replaces_render_sheet(self):
+        import inspect
+        source = inspect.getsource(app.SpreadsheetApp)
+        self.assertIn('_lxc_autofit_base_renderer_v050', source)
 
 
 if __name__ == "__main__":
