@@ -8,11 +8,17 @@ import app
 
 class WorkspaceStartupUiTests(unittest.TestCase):
     def setUp(self):
+        print("[workspace-ui] creating Tk root", flush=True)
         self.root = tk.Tk()
+        print("[workspace-ui] Tk root created", flush=True)
         self.root.geometry("1360x860+10+10")
+        print("[workspace-ui] constructing SpreadsheetApp", flush=True)
         self.application = app.SpreadsheetApp(self.root)
+        print("[workspace-ui] SpreadsheetApp constructed", flush=True)
         self.root.update_idletasks()
+        print("[workspace-ui] idle tasks processed", flush=True)
         self.root.update()
+        print("[workspace-ui] initial Tk update completed", flush=True)
 
     def tearDown(self):
         try:
