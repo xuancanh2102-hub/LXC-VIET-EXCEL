@@ -146,19 +146,30 @@ def _lxc_image_drag_059(self,event):
         # Grid metrics already include the current zoom factor. Do not apply
         # zoom a second time when translating pointer movement into cells.
         if "w" in h:
-            col=max(0,col+round(dx/max(1,cw)))
+            if callable(getattr(self,"_lxc_grid_find_col_v050",None)):
+                anchor_x=self._lxc_grid_col_x_v050(self,st["col"]+1)+dx
+                col=max(0,self._lxc_grid_find_col_v050(self,anchor_x)-1)
+            else:
+                col=max(0,col+round(dx/max(1,cw)))
         if "n" in h:
-            row=max(0,row+round(dy/max(1,rh)))
+            if callable(getattr(self,"_lxc_grid_find_row_v050",None)):
+                anchor_y=self._lxc_grid_row_y_v050(self,st["row"]+1)+dy
+                row=max(0,self._lxc_grid_find_row_v050(self,anchor_y)-1)
+            else:
+                row=max(0,row+round(dy/max(1,rh)))
         _lxc_image_set_anchor_059(im,row,col)
     else:
-        # _lxc_grid_metrics_v048 already returns zoom-scaled canvas cell sizes.
-        # Dividing by zoom again caused images to jump too few/many cells.
-        cell_w=max(1,cw); cell_h=max(1,rh)
-        _lxc_image_set_anchor_059(
-            im,
-            st["row"]+round(dy/cell_h),
-            st["col"]+round(dx/cell_w),
-        )
+        # Resolve the pointer against actual variable row/column boundaries.
+        # Uniform-cell fallback keeps compatibility with older grid builds.
+        if callable(getattr(self,"_lxc_grid_find_col_v050",None)) and callable(getattr(self,"_lxc_grid_find_row_v050",None)):
+            start_x=self._lxc_grid_col_x_v050(self,st["col"]+1)
+            start_y=self._lxc_grid_row_y_v050(self,st["row"]+1)
+            target_col=max(0,self._lxc_grid_find_col_v050(self,start_x+dx)-1)
+            target_row=max(0,self._lxc_grid_find_row_v050(self,start_y+dy)-1)
+        else:
+            target_col=st["col"]+round(dx/max(1,cw))
+            target_row=st["row"]+round(dy/max(1,rh))
+        _lxc_image_set_anchor_059(im,target_row,target_col)
     st["changed"]=st["changed"] or abs(dx)+abs(dy)>2
     self._lxc_grid_draw_v048(); return "break"
 
@@ -181,7 +192,12 @@ def _lxc_image_draw_059(self):
         left=cv.canvasx(0); top=cv.canvasy(0); refs=[]
         imgs=list(self._sheet()._images); selected=getattr(self,"_lxc_selected_image_059",None)
         for i,im in enumerate(imgs):
-            row,col=_lxc_image_anchor_059(im); x=rh0+col*cw-left; y=ch0+row*rh-top
+            row,col=_lxc_image_anchor_059(im)
+            if callable(getattr(self,"_lxc_grid_col_x_v050",None)) and callable(getattr(self,"_lxc_grid_row_y_v050",None)):
+                x=self._lxc_grid_col_x_v050(col+1)-left
+                y=self._lxc_grid_row_y_v050(row+1)-top
+            else:
+                x=rh0+col*cw-left; y=ch0+row*rh-top
             native_w,native_h=_lxc_image_size_059(im)
             render_scale=min(1.0,1600/max(1,native_w),1200/max(1,native_h))
             w=max(1,round(native_w*render_scale*zoom)); h=max(1,round(native_h*render_scale*zoom))
