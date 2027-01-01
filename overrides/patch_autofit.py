@@ -660,9 +660,9 @@ def _lxc_save_to_clean_v048(self, *args, **kwargs):
 SpreadsheetApp.save_to = _lxc_save_to_clean_v048
 
 SpreadsheetApp._lxc_grid_metrics_v048 = _lxc_grid_metrics_v048
-SpreadsheetApp._lxc_grid_copy_v048 = SpreadsheetApp._lxc_grid_copy_v045
+SpreadsheetApp._lxc_grid_copy_v048 = SpreadsheetApp.copy_cell
 SpreadsheetApp._lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
-_lxc_grid_copy_v048 = SpreadsheetApp._lxc_grid_copy_v045
+_lxc_grid_copy_v048 = SpreadsheetApp.copy_cell
 _lxc_grid_click_v048 = _lxc_grid_click_autofit_v050
 _lxc_cell_display_v048 = _lxc_cell_display_v048
 
