@@ -66,7 +66,7 @@ once('''        self.ribbon=ttk.Notebook(main); self.ribbon.pack(fill="x")
             ("≡","Trái",lambda:self.format_cell("align_left")),("☷","Giữa",lambda:self.format_cell("align_center")),
             ("≣","Phải",lambda:self.format_cell("align_right")),("₫","Tiền tệ",lambda:self.format_cell("number_currency")),
             ("%","Phần trăm",lambda:self.format_cell("number_percent")),("▰","Màu nền",lambda:self.format_cell("fill_color")),
-            ("A","Màu chữ",lambda:self.format_cell("font_color")),("Σ","Tự tính tổng",self._lxc_autosum_v048),
+            ("A","Màu chữ",lambda:self.format_cell("font_color")),("Σ","Tự tính tổng",lambda:self._lxc_autosum_v048()),
             ("PDF","Xuất PDF",self.export_pdf)]
         for icon,label,callback in command_items:
             button=tk.Button(self.command_bar,text=f"{icon}\\n{label}",command=callback,
@@ -169,6 +169,23 @@ def _lxc_refresh_language_controls_v048(self):
 
 SpreadsheetApp._lxc_language_hover_v049 = _lxc_language_hover_v049
 SpreadsheetApp._lxc_refresh_language_controls_v048 = _lxc_refresh_language_controls_v048
+
+def _lxc_autosum_v048(self):
+    """Insert an Excel-style SUM formula for the contiguous values above the active cell."""
+    import re as _re
+    address=str(getattr(self,"selected_cell","A1")).upper()
+    match=_re.fullmatch(r"([A-Z]+)([1-9][0-9]*)",address)
+    if not match:
+        return
+    col,row=match.group(1),int(match.group(2))
+    if row <= 1:
+        self.formula_var.set("=SUM()")
+    else:
+        self.formula_var.set(f"=SUM({col}1:{col}{row-1})")
+    self.formula_entry.focus_set()
+    self.formula_entry.icursor("end")
+
+SpreadsheetApp._lxc_autosum_v048 = _lxc_autosum_v048
 '''
 
 p.write_text(s, encoding="utf-8")
