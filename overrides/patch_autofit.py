@@ -138,8 +138,20 @@ def _lxc_font_for_cell_v050(self, cell, cache):
     slant = "italic" if font.italic else "roman"
     key = (family, size, weight, slant)
     if key not in cache:
-        cache[key] = tkfont.Font(root=self.root, family=family, size=size,
-                                 weight=weight, slant=slant)
+        root = getattr(self, "root", None)
+        # Headless compatibility tests use a lightweight root stub without Tcl.
+        # Keep AutoFit deterministic there instead of constructing a Tk font.
+        if root is None or not callable(getattr(getattr(root, "tk", None), "call", None)):
+            class _LxcFallbackFont:
+                def measure(self, value):
+                    return max(1, int(round(len(str(value)) * size * 0.62)))
+                def metrics(self, metric=None):
+                    value = max(10, int(round(size * 1.4)))
+                    return value if metric == "linespace" else {"linespace": value}
+            cache[key] = _LxcFallbackFont()
+        else:
+            cache[key] = tkfont.Font(root=root, family=family, size=size,
+                                     weight=weight, slant=slant)
     return cache[key]
 
 def _lxc_measure_cell_v050(self, cell, cache):
