@@ -627,10 +627,37 @@ def _lxc_grid_metrics_v048(self):
     return max(1, int(round(80 * scale))), max(1, int(round(24 * scale))), 44, 28
 
 def _lxc_cell_display_v048(self, cell):
+    value = getattr(cell, "value", None)
+    if value is None:
+        return ""
+    number_format = str(getattr(cell, "number_format", "") or "General")
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        import re as _re
+        if "%" in number_format:
+            match = _re.search(r"\.([0#]+)", number_format)
+            decimals = len(match.group(1)) if match else 0
+            return f"{value * 100:,.{decimals}f}%"
+        suffix = ""
+        quoted = _re.findall(r'"([^"]*)"', number_format)
+        if quoted:
+            suffix = "".join(quoted)
+        if any(token in number_format for token in (",", "0", "#")):
+            match = _re.search(r"\.([0#]+)", number_format)
+            decimals = len(match.group(1)) if match else 0
+            rendered = f"{value:,.{decimals}f}"
+            return rendered + suffix
     try:
-        return self._display_value(cell.value)
+        return self._display_value(value)
     except Exception:
-        return "" if getattr(cell, "value", None) is None else str(cell.value)
+        return str(value)
+
+_lxc_original_save_to_compat_v048 = SpreadsheetApp.save_to
+def _lxc_save_to_clean_v048(self, *args, **kwargs):
+    result = _lxc_original_save_to_compat_v048(self, *args, **kwargs)
+    if result:
+        self._dirty = False
+    return result
+SpreadsheetApp.save_to = _lxc_save_to_clean_v048
 
 SpreadsheetApp._lxc_grid_metrics_v048 = _lxc_grid_metrics_v048
 SpreadsheetApp._lxc_grid_copy_v048 = SpreadsheetApp._lxc_grid_copy_v045
