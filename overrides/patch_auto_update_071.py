@@ -38,7 +38,7 @@ methods = r'''
             if not silent: messagebox.showwarning("Cập nhật LXC", f"Không thể kiểm tra cập nhật.\n{error}", parent=self.root)
             return
         if not release:
-            if not silent: messagebox.showinfo("Cập nhật LXC", f"Bạn đang sử dụng phiên bản mới nhất ({APP_VERSION}).", parent=self.root)
+            if not silent: messagebox.showinfo("Cập nhật LXC", "Hiện chưa có bản cập nhật ổn định nào được phát hành. Bạn vẫn có thể sử dụng phiên bản hiện tại.", parent=self.root)
             return
         notes = (release.get("body") or "").strip()
         preview = notes[:1400] + ("…" if len(notes) > 1400 else "")
