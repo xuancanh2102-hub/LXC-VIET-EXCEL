@@ -104,6 +104,28 @@ class WorkspaceStartupUiTests(unittest.TestCase):
                         "Status Bar zoom slider is not visible")
         self.assertEqual(int(self.application.zoom_var.get()), 100)
 
+    def test_status_bar_and_zoom_remain_visible_on_compact_screen(self):
+        # Reproduce the 1024x768 Windows desktop screenshot where the overlay
+        # status bar was clipped/covered despite passing the larger-window test.
+        self.root.geometry("1024x768+10+10")
+        self.root.update_idletasks()
+        self.root.update()
+        frame = self.application.status_frame
+        slider = self.application.zoom_slider
+        self.assertTrue(frame.winfo_ismapped(),
+                        "Status Bar is hidden at 1024x768")
+        self.assertTrue(slider.winfo_ismapped(),
+                        "Zoom slider is hidden at 1024x768")
+        self.assertGreaterEqual(frame.winfo_height(), 38)
+        root_bottom = self.root.winfo_rooty() + self.root.winfo_height()
+        frame_bottom = frame.winfo_rooty() + frame.winfo_height()
+        self.assertLessEqual(frame_bottom, root_bottom,
+                             "Status Bar is outside the compact application window")
+        self.assertLessEqual(self.application.grid_frame.winfo_rooty()
+                             + self.application.grid_frame.winfo_height(),
+                             frame.winfo_rooty(),
+                             "Grid overlaps the Status Bar at 1024x768")
+
     def test_cad_ai_is_a_real_ribbon_page(self):
         pages = self.application.ribbon_pages
         self.assertIn("CAD & AI", pages)
