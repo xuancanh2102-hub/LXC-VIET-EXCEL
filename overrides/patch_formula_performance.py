@@ -88,8 +88,8 @@ replace_once(
 )
 
 replace_once(
-    '''    ws=self._sheet()
-    selected=ws[self.selected_cell]
+    '''    ws = self._sheet()
+    selected = ws[self.selected_cell]
 ''',
     '''    ws=self._sheet()
     # Build the formula context once per visible-grid render, not once per formula cell.
