@@ -17,8 +17,17 @@ class WorkspaceStartupUiTests(unittest.TestCase):
         # Emit Python stack snapshots while startup is blocked so CI pinpoints
         # the exact constructor call instead of waiting for a generic timeout.
         faulthandler.dump_traceback_later(60, repeat=True)
-        self.application = app.SpreadsheetApp(self.root)
-        faulthandler.cancel_dump_traceback_later()
+        # Convert startup error dialogs into immediate test failures. A modal
+        # messagebox blocks unattended Windows CI and hides the real exception.
+        original_showerror = app.messagebox.showerror
+        def fail_fast(title, message, **kwargs):
+            raise RuntimeError(f"Startup error dialog: {title}: {message}")
+        app.messagebox.showerror = fail_fast
+        try:
+            self.application = app.SpreadsheetApp(self.root)
+        finally:
+            app.messagebox.showerror = original_showerror
+            faulthandler.cancel_dump_traceback_later()
         print("[workspace-ui] SpreadsheetApp constructed", flush=True)
         self.root.update_idletasks()
         print("[workspace-ui] idle tasks processed", flush=True)
