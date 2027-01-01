@@ -191,6 +191,32 @@ def _lxc_page_setup_058(self):
         messagebox.showinfo("Thiết lập trang in","Đã áp dụng thiết lập trang in cho trang tính hiện tại.",parent=self.root)
     except Exception as exc: messagebox.showerror("Thiết lập trang in",str(exc),parent=self.root)
 
+def _lxc_cut_cell_v048(self):
+    """Cut the selected cell/range using the existing copy path, then clear values."""
+    ws=self._sheet()
+    cell=ws[self.selected_cell]
+    r1,c1,r2,c2=getattr(self,"_lxc_selection_range_v048",
+                        (cell.row,cell.column,cell.row,cell.column))
+    r1,c1,r2,c2=min(r1,r2),min(c1,c2),max(r1,r2),max(c1,c2)
+    copier=getattr(self,"copy_cell",None)
+    if not callable(copier):
+        raise RuntimeError("Lệnh sao chép hiện không khả dụng; không thể cắt vùng chọn.")
+    copier()
+    if hasattr(self,"_lxc_history_push"):
+        self._lxc_history_push()
+    for row in ws.iter_rows(min_row=r1,max_row=r2,min_col=c1,max_col=c2):
+        for item in row:
+            item.value=None
+    self._dirty=True
+    redraw=getattr(self,"_lxc_grid_draw_v048",None) or getattr(self,"_lxc_grid_draw_v045",None)
+    if callable(redraw): redraw()
+    status=getattr(self,"status",None)
+    if status is not None and hasattr(status,"config"):
+        status.config(text=f"Đã cắt vùng {ws.cell(r1,c1).coordinate}:{ws.cell(r2,c2).coordinate}.")
+    return True
+
+SpreadsheetApp.cut_cell_v048=_lxc_cut_cell_v048
+
 SpreadsheetApp._lxc_apply_page_setup_058=_lxc_apply_page_setup_058
 SpreadsheetApp._lxc_page_setup_058=_lxc_page_setup_058
 SpreadsheetApp._lxc_install_ribbon_tools_058=_lxc_install_ribbon_tools_058
