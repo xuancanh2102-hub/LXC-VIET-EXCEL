@@ -71,20 +71,37 @@ def main() -> int:
         }
     }
 
+    def module_manifests(name: str):
+        """Resolve manifests from the imported module, then its test classes."""
+        cases = by_module[name]
+        module_obj = module_for(name)
+        case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None) if module_obj else None
+        scenario_weights = getattr(module_obj, "SCENARIO_COSTS", None) if module_obj else None
+        if not isinstance(case_weights, dict):
+            for case in cases:
+                candidate = getattr(case.__class__, "CASE_CLASS_COSTS", None)
+                if isinstance(candidate, dict):
+                    case_weights = candidate
+                    break
+        if not isinstance(scenario_weights, dict):
+            for case in cases:
+                candidate = getattr(case.__class__, "SCENARIO_COSTS", None)
+                if isinstance(candidate, dict):
+                    scenario_weights = candidate
+                    break
+        return module_obj, case_weights, scenario_weights
+
     def estimated_module_cost(name: str) -> int:
-        module_obj = sys.modules.get(name)
+        module_obj, case_weights, scenario_weights = module_manifests(name)
         cost = len(by_module[name])
-        if module_obj is not None:
-            case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None)
-            if isinstance(case_weights, dict):
-                cost += sum(int(case_weights.get(case.__class__.__name__, 1)) for case in by_module[name])
-            else:
-                for key, value in vars(module_obj).items():
-                    if key.endswith("_CASES") and isinstance(value, int):
-                        cost += value
-            if any("scenarios" in case.__class__.__dict__ for case in by_module[name]):
-                weights = getattr(module_obj, "SCENARIO_COSTS", None)
-                cost += sum(weights.values()) if isinstance(weights, dict) else args.expected_scenarios
+        if isinstance(case_weights, dict):
+            cost += sum(int(case_weights.get(case.__class__.__name__, 1)) for case in by_module[name])
+        elif module_obj is not None:
+            for key, value in vars(module_obj).items():
+                if key.endswith("_CASES") and isinstance(value, int):
+                    cost += value
+        if any("scenarios" in case.__class__.__dict__ for case in by_module[name]):
+            cost += sum(scenario_weights.values()) if isinstance(scenario_weights, dict) else args.expected_scenarios
         return max(cost, 1)
 
     module_costs = {name: estimated_module_cost(name) for name in by_module}
@@ -99,8 +116,7 @@ def main() -> int:
     )
     expected_total = 0
     for module in modules:
-        module_obj = module_for(module)
-        weights = getattr(module_obj, "SCENARIO_COSTS", None) if module_obj else None
+        module_obj, case_weights, weights = module_manifests(module)
         if isinstance(weights, dict):
             module_total = sum(weights.values())
             expected_total += module_total
@@ -117,7 +133,6 @@ def main() -> int:
                 assignments[target].append(case)
                 loads[target] += cost
         else:
-            case_weights = getattr(module_obj, "CASE_CLASS_COSTS", None) if module_obj else None
             if isinstance(case_weights, dict):
                 for case in by_module[module]:
                     cost = int(case_weights.get(case.__class__.__name__, 1))
@@ -147,11 +162,12 @@ def main() -> int:
         case for case in selected_cases
         if "scenarios" in case.__class__.__dict__
     ]
-    expected_shard_scenarios = sum(
-        int(getattr(module_for(case.__class__.__module__), "SCENARIO_COSTS", {})
-            .get(case._testMethodName, 0))
-        for case in selected_stress_cases
-    )
+    expected_shard_scenarios = 0
+    for case in selected_stress_cases:
+        manifest = getattr(module_for(case.__class__.__module__), "SCENARIO_COSTS", None)
+        if not isinstance(manifest, dict):
+            manifest = getattr(case.__class__, "SCENARIO_COSTS", {})
+        expected_shard_scenarios += int(manifest.get(case._testMethodName, 0))
 
     print(
         "PARALLEL TEST MATRIX: shard {}/{} | modules={} | tests={} | estimated_work={} | expected_scenarios={}".format(
