@@ -193,25 +193,67 @@ jobs:
           python -m pip install -r requirements.txt
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Verify image editing and three-language UI regressions
+      - name: Verify worksheet tabs and status-bar layout
         if: matrix.shard == 0
-        timeout-minutes: 30
+        timeout-minutes: 8
         shell: pwsh
         run: |
-          function Invoke-PythonTests {
-            param([string[]]$TestArgs, [string]$Label)
-            & python @TestArgs
-            if ($LASTEXITCODE -ne 0) {
-              throw "$Label failed with exit code $LASTEXITCODE."
-            }
-          }
-          Invoke-PythonTests @('-m','unittest','tests.test_layout_visibility','-v') 'Worksheet tabs/status-bar layout visibility tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_image_editor','tests.test_image_localization_072','tests.test_image_drag_cache_074','tests.test_image_drag_throttle_075','-v') 'Image editing/localization tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_workspace_ui','-v') 'Workspace UI tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_formula_performance','-v') 'Formula correctness/performance tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_font_family_size_073','tests.test_auto_update_071','-v') 'Font controls/updater tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_formula_extended','tests.test_ribbon_actions_060','tests.test_autofilter_ui_061','-v') 'Formula/ribbon/filter tests'
-          Invoke-PythonTests @('-m','unittest','tests.test_data_validation','tests.test_data_validation_input_067','tests.test_conditional_formatting_062','tests.test_chart_editor_063','tests.test_print_preview_064','tests.test_table_manager_068','tests.test_workbook_tools_065','tests.test_goal_seek_066','tests.test_date_time_069','-v') 'Data tools/print/chart tests'
+          python -m unittest tests.test_layout_visibility -v
+          if ($LASTEXITCODE -ne 0) { throw "Worksheet layout visibility tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify image editing and localization
+        if: matrix.shard == 0
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_image_editor tests.test_image_localization_072 tests.test_image_drag_cache_074 tests.test_image_drag_throttle_075 -v
+          if ($LASTEXITCODE -ne 0) { throw "Image editing/localization tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify workspace startup and responsive UI
+        if: matrix.shard == 0
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_workspace_ui -v
+          if ($LASTEXITCODE -ne 0) { throw "Workspace startup/UI tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify formula correctness and performance
+        if: matrix.shard == 0
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_formula_performance -v
+          if ($LASTEXITCODE -ne 0) { throw "Formula performance tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify font controls and updater
+        if: matrix.shard == 0
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_font_family_size_073 tests.test_auto_update_071 -v
+          if ($LASTEXITCODE -ne 0) { throw "Font controls/updater tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify formula, ribbon and AutoFilter workflows
+        if: matrix.shard == 0
+        timeout-minutes: 12
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_formula_extended tests.test_ribbon_actions_060 tests.test_autofilter_ui_061 -v
+          if ($LASTEXITCODE -ne 0) { throw "Formula/ribbon/filter tests failed." }
+        working-directory: ${{ env.PROJECT_DIR }}
+
+      - name: Verify data tools, charts and print workflows
+        if: matrix.shard == 0
+        timeout-minutes: 15
+        shell: pwsh
+        run: |
+          python -m unittest tests.test_data_validation tests.test_data_validation_input_067 tests.test_conditional_formatting_062 tests.test_chart_editor_063 tests.test_print_preview_064 tests.test_table_manager_068 tests.test_workbook_tools_065 tests.test_goal_seek_066 tests.test_date_time_069 -v
+          if ($LASTEXITCODE -ne 0) { throw "Data tools/print/chart tests failed." }
         working-directory: ${{ env.PROJECT_DIR }}
 
       # Calc interoperability is validated once in the build job using the pinned official MSI.
