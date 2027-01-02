@@ -78,40 +78,6 @@ once('''        self.ribbon=ttk.Notebook(main); self.ribbon.pack(fill="x")
             button.bind("<Leave>",lambda e,w=button:w.configure(bg="#f5f8fc"))
         self.ribbon_pages={}''',"command strip")
 
-status_block = '''        self.status_frame=tk.Frame(main,bg="#f3f7fb",highlightbackground="#d6e1eb",highlightthickness=1)
-        self.status=ttk.Label(self.status_frame,text="Sẵn sàng",anchor="w",padding=(9,5))
-        self.status.pack(side="left",fill="x",expand=True)
-        tk.Button(self.status_frame,text="−",command=lambda:self._zoom(-1),bg="#f3f7fb",
-                  fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
-        self.zoom_var=tk.IntVar(value=100)
-        self.zoom_slider=tk.Scale(self.status_frame,from_=70,to=160,orient="horizontal",
-            showvalue=False,resolution=5,length=145,variable=self.zoom_var,
-            command=self._lxc_zoom_changed_v048,bg="#f3f7fb",fg="#315c80",
-            highlightthickness=0,troughcolor="#d6e5f2",sliderlength=16)
-        self.zoom_slider.pack(side="left",padx=3)
-        self.zoom_label=tk.Label(self.status_frame,text="100%",bg="#f3f7fb",fg="#315c80",
-                                 font=("Segoe UI",9,"bold"),width=5)
-        self.zoom_label.pack(side="left",padx=(0,8))
-        tk.Button(self.status_frame,text="+",command=lambda:self._zoom(1),bg="#f3f7fb",
-                  fg="#315c80",relief="flat",bd=0,width=2).pack(side="left")
-        # Pack the status bar as a real bottom sibling before the expanding grid.
-        # Do not use pack(before=grid_frame): Tk rejects an existing but unpacked sibling.
-        self.status_frame.pack(side="bottom",fill="x")
-        self.grid_frame.pack(fill="both",expand=True)'''
-# Replace the status/grid packing line emitted by patch_canvas_grid.py.
-# That patch intentionally places the grid before the original status label;
-# replace the whole generated line so the new status frame owns its label and
-# the grid is packed afterwards as the expanding sibling.
-lines=s.splitlines(keepends=True)
-matches=[i for i,line in enumerate(lines)
-    if 'self.grid_frame.pack(fill="both",expand=True,before=self.status)' in line]
-if len(matches)!=1:
-    raise SystemExit(f"Experience patch anchor missing: generated status/grid pack line (found {len(matches)})")
-idx=matches[0]
-indent=lines[idx][:len(lines[idx])-len(lines[idx].lstrip())]
-lines[idx]=status_block+"\n"
-s="".join(lines)
-
 # Vector flag and active/hover helpers required by the compact language selector.
 runtime = r'''
 def _lxc_draw_flag_v048(canvas, code):
