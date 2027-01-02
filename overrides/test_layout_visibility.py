@@ -31,7 +31,7 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
         ]
 
     def test_status_bar_is_packed_at_bottom_before_expanding_grid(self):
-        status_calls = self._widget_pack_calls(self.build_ui, "status_frame")
+        status_calls = self._widget_pack_calls(self.build_ui, "status")
         grid_calls = self._widget_pack_calls(self.build_ui, "grid_frame")
         self.assertEqual(len(status_calls), 1, "Status Bar must have one initial pack call")
         self.assertEqual(len(grid_calls), 1, "worksheet grid must have one initial pack call")
