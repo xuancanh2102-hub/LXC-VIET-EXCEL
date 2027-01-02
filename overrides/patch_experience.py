@@ -216,7 +216,19 @@ else:
         lines = s.splitlines(keepends=True)
         insert_at = sum(len(line) for line in lines[:end_line])
     except SyntaxError as exc:
-        fail("Cannot locate SpreadsheetApp runtime insertion point: " + str(exc))
+        # Include the transformed source around the parser failure. Earlier
+        # patchers modify app.py in sequence, so this reveals the exact bad line.
+        lines = s.splitlines()
+        line_no = getattr(exc, "lineno", None)
+        excerpt = []
+        if line_no:
+            first = max(1, line_no - 4)
+            last = min(len(lines), line_no + 4)
+            excerpt = [f"{n}: {lines[n-1]}" for n in range(first, last + 1)]
+        detail = "Cannot locate SpreadsheetApp runtime insertion point: " + str(exc)
+        if excerpt:
+            detail += "\\nTransformed app.py context:\\n" + "\\n".join(excerpt)
+        fail(detail)
 
 s = s[:insert_at] + runtime + "\n\n" + s[insert_at:]
 p.write_text(s, encoding="utf-8")
