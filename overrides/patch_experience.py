@@ -4,16 +4,22 @@ import re, ast
 p = Path("app.py")
 s = p.read_text(encoding="utf-8")
 
+def fail(message):
+    message = str(message)
+    Path("patch_experience_failure.txt").write_text(message + "\\n", encoding="utf-8")
+    print("PATCH_EXPERIENCE_DIAGNOSTIC: " + message, flush=True)
+    raise SystemExit(message)
+
 def once(old, new, label):
     global s
     if old not in s:
-        raise SystemExit("Experience patch anchor missing: " + label)
+        fail("Experience patch anchor missing: " + label)
     s = s.replace(old, new, 1)
 
 # Version is controlled by the same patch pipeline as the final installer.
 s, n = re.subn(r"(?m)^APP_VERSION\s*=\s*['\"][^'\"]+['\"]", 'APP_VERSION = "0.5.4"', s, count=1)
 if n != 1:
-    raise SystemExit("Cannot set app version to 0.5.4")
+    fail("Cannot set app version to 0.5.4")
 
 # Rebuild the language selector with crisp, vector-drawn flags. This avoids
 # dependence on the Windows emoji font and follows the user's LXC demo.
@@ -191,6 +197,6 @@ main_guard = s.rfind('if __name__ == "__main__":')
 if main_guard < 0:
     main_guard = s.rfind("if __name__ == '__main__':")
 if main_guard < 0:
-    raise SystemExit("Main guard anchor missing; refusing to append runtime after application startup")
+    fail("Main guard anchor missing; refusing to append runtime after application startup")
 s = s[:main_guard] + runtime + "\n\n" + s[main_guard:]
 p.write_text(s, encoding="utf-8")
