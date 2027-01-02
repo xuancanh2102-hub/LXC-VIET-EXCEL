@@ -113,7 +113,7 @@ lines[idx]=status_block+"\n"
 s="".join(lines)
 
 # Vector flag and active/hover helpers required by the compact language selector.
-s += r'''
+runtime = r'''
 def _lxc_draw_flag_v048(canvas, code):
     canvas.delete("all")
     w,h=26,18
@@ -221,4 +221,10 @@ def _lxc_autosum_v048(self):
 SpreadsheetApp._lxc_autosum_v048 = _lxc_autosum_v048
 '''
 
+main_guard = s.rfind('if __name__ == "__main__":')
+if main_guard < 0:
+    main_guard = s.rfind("if __name__ == '__main__':")
+if main_guard < 0:
+    raise SystemExit("Main guard anchor missing; refusing to append runtime after application startup")
+s = s[:main_guard] + runtime + "\n\n" + s[main_guard:]
 p.write_text(s, encoding="utf-8")
