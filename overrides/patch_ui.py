@@ -130,8 +130,17 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         self.tree.tag_configure("header",background="#e3f0fb",foreground="#174a78",font=("Segoe UI",9,"bold"))
         self.tree.tag_configure("total",background="#e4f3e9",foreground="#17623c",font=("Segoe UI",10,"bold"))
         self.tabs=tk.Frame(main,bg="#edf4fb"); self.tabs.pack(fill="x")
-        self.status_frame=ttk.Frame(main); self.status_frame.pack(fill="x",side="bottom")
-        self.status=ttk.Label(self.status_frame,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x")
+        self.status_frame=ttk.Frame(main,height=40); self.status_frame.pack(fill="x",side="bottom")
+        self.status_frame.pack_propagate(False)
+        self.status=ttk.Label(self.status_frame,text="Sẵn sàng",anchor="w",padding=(8,6))
+        self.status.pack(side="left",fill="x",expand=True)
+        self.zoom_var=tk.IntVar(value=100)
+        self.zoom_label=ttk.Label(self.status_frame,text="100%",width=5,anchor="e")
+        self.zoom_label.pack(side="right",padx=(4,10))
+        self.zoom_slider=ttk.Scale(self.status_frame,from_=70,to=160,
+            variable=self.zoom_var,command=self._lxc_zoom_changed_v048,length=130)
+        self.zoom_slider.pack(side="right",padx=(8,4),pady=7)
+        ttk.Label(self.status_frame,text="Zoom",anchor="e").pack(side="right",padx=(10,2))
         self.calc_host=ttk.Frame(main,relief="sunken")
 
     def _paint_banner(self,event=None):
