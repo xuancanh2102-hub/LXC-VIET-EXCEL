@@ -21,7 +21,7 @@ status_match = status_pack_matches[0]
 indent, prefix, pack_call = status_match.groups()
 if "self.status" not in prefix or "=" not in prefix:
     raise SystemExit("Status Label must be created before its pack call")
-grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.status)'
+grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.status_frame)'
 replacement = indent + prefix + pack_call + "\n" + indent + grid_pack
 s = s[:status_match.start()] + replacement + s[status_match.end():]
 p.write_text(s,encoding="utf-8")
