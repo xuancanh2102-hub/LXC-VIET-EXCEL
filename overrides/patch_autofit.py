@@ -615,6 +615,16 @@ def _lxc_grid_render_autofit_v050(self):
     if not callable(renderer):
         raise RuntimeError("AutoFit could not locate the original worksheet renderer")
     renderer()
+    # patch_canvas_grid's generated renderer calls the preserved v045 refresh
+    # directly (not self._lxc_grid_refresh), so the wrapper above is bypassed.
+    # Install the final mouse handlers here, after the Canvas exists.
+    canvas = getattr(self, "grid_canvas", None)
+    if canvas is not None:
+        self._lxc_selection_anchor_v048 = getattr(self, "_lxc_selection_anchor_v048", (1, 1))
+        self._lxc_selection_range_v048 = getattr(self, "_lxc_selection_range_v048", (1, 1, 1, 1))
+        canvas.bind("<Button-1>", self._lxc_grid_click_v048)
+        canvas.bind("<B1-Motion>", self._lxc_grid_drag_v048)
+        canvas.bind("<ButtonRelease-1>", self._lxc_grid_release_resize_v050, add="+")
     # The legacy Canvas setup binds <Configure> to the v045 painter. That
     # painter clears the canvas and redraws untagged cells, overwriting the
     # AutoFit viewport after Tk finishes layout. Replace that stale binding
