@@ -196,7 +196,27 @@ SpreadsheetApp._lxc_autosum_v048 = _lxc_autosum_v048
 main_guard = s.rfind('if __name__ == "__main__":')
 if main_guard < 0:
     main_guard = s.rfind("if __name__ == '__main__':")
-if main_guard < 0:
-    fail("Main guard anchor missing; refusing to append runtime after application startup")
-s = s[:main_guard] + runtime + "\n\n" + s[main_guard:]
+
+if main_guard >= 0:
+    # Standard script entrypoint: install helpers before application startup.
+    insert_at = main_guard
+else:
+    # Some source distributions start the app at module scope without a
+    # __main__ guard. Use the parsed end of SpreadsheetApp instead of relying
+    # on a particular entrypoint spelling or app packaging convention.
+    try:
+        tree = ast.parse(s)
+        app_classes = [
+            node for node in tree.body
+            if isinstance(node, ast.ClassDef) and node.name == "SpreadsheetApp"
+        ]
+        if len(app_classes) != 1 or not getattr(app_classes[0], "end_lineno", None):
+            fail("No unique top-level SpreadsheetApp class found for runtime insertion")
+        end_line = app_classes[0].end_lineno
+        lines = s.splitlines(keepends=True)
+        insert_at = sum(len(line) for line in lines[:end_line])
+    except SyntaxError as exc:
+        fail("Cannot locate SpreadsheetApp runtime insertion point: " + str(exc))
+
+s = s[:insert_at] + runtime + "\\n\\n" + s[insert_at:]
 p.write_text(s, encoding="utf-8")
