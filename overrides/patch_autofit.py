@@ -579,6 +579,11 @@ def _lxc_grid_scroll_to_autofit_v050(self, row, col):
 
 def _lxc_grid_refresh_autofit_v050(self):
     _lxc_grid_refresh_v048(self)
+    # Rebind the real Canvas to the final AutoFit-aware handlers. The base
+    # v045 refresh installs its legacy single-cell click callback and does not
+    # provide a drag-selection binding, leaving the range state uninitialized.
+    self.grid_canvas.bind("<Button-1>", self._lxc_grid_click_v048)
+    self.grid_canvas.bind("<B1-Motion>", self._lxc_grid_drag_v048)
     self.grid_canvas.bind("<Motion>", self._lxc_grid_resize_hover_v050, add="+")
     self.grid_canvas.bind("<ButtonRelease-1>", self._lxc_grid_release_resize_v050, add="+")
     return None
