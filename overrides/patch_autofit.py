@@ -578,7 +578,17 @@ def _lxc_grid_scroll_to_autofit_v050(self, row, col):
     self.grid_canvas.yview_moveto(target_y / max(1, total_h))
 
 def _lxc_grid_refresh_autofit_v050(self):
-    _lxc_grid_refresh_v048(self)
+    # Call the preserved concrete Canvas refresh directly. The module-level
+    # _lxc_grid_refresh_v048 name is not defined by the patch chain; resolving
+    # it raises NameError before the selection handlers can be attached.
+    base_refresh = getattr(SpreadsheetApp, "_lxc_grid_refresh_v045", None)
+    if not callable(base_refresh):
+        raise RuntimeError("AutoFit cannot locate the preserved Canvas refresh method")
+    base_refresh(self)
+    if not hasattr(self, "_lxc_selection_anchor_v048"):
+        self._lxc_selection_anchor_v048 = (1, 1)
+    if not hasattr(self, "_lxc_selection_range_v048"):
+        self._lxc_selection_range_v048 = (1, 1, 1, 1)
     # Rebind the real Canvas to the final AutoFit-aware handlers. The base
     # v045 refresh installs its legacy single-cell click callback and does not
     # provide a drag-selection binding, leaving the range state uninitialized.
