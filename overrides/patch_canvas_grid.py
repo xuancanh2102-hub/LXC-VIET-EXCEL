@@ -21,7 +21,7 @@ status_match = status_frame_matches[0]
 indent, pack_call = status_match.groups()
 if 'side="bottom"' not in pack_call:
     raise SystemExit("Status frame must be packed at the bottom before the grid is inserted")
-grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.status_frame)'
+grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.tabs)'
 s = s[:status_match.end()] + "\n" + indent + grid_pack + s[status_match.end():]
 p.write_text(s,encoding="utf-8")
 
