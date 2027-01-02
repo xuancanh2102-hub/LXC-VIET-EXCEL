@@ -13,17 +13,16 @@ if s.count(old_grid_pack) != 1:
     raise SystemExit("Cannot locate unique initial grid pack statement")
 s = s.replace(old_grid_pack, new_grid_pack, 1)
 # Insert the grid pack after the status Label has been instantiated.
-status_pack_pattern = r'(?m)^([ \t]*)(.*?)(self\.status\.pack\(.*)$'
-status_pack_matches = list(re.finditer(status_pack_pattern, s))
-if len(status_pack_matches) != 1:
-    raise SystemExit(f"Cannot locate unique status pack statement (found {len(status_pack_matches)})")
-status_match = status_pack_matches[0]
-indent, prefix, pack_call = status_match.groups()
-if "self.status" not in prefix or "=" not in prefix:
-    raise SystemExit("Status Label must be created before its pack call")
+status_frame_pack_pattern = r'(?m)^([ \\t]*)(self\\.status_frame\\.pack\\(.*\\))\\s*$'
+status_frame_matches = list(re.finditer(status_frame_pack_pattern, s))
+if len(status_frame_matches) != 1:
+    raise SystemExit(f"Cannot locate unique status frame pack statement (found {len(status_frame_matches)})")
+status_match = status_frame_matches[0]
+indent, pack_call = status_match.groups()
+if "side=\\"bottom\\"" not in pack_call:
+    raise SystemExit("Status frame must be packed at the bottom before the grid is inserted")
 grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.status_frame)'
-replacement = indent + prefix + pack_call + "\n" + indent + grid_pack
-s = s[:status_match.start()] + replacement + s[status_match.end():]
+s = s[:status_match.end()] + "\\n" + indent + grid_pack + s[status_match.end():]
 p.write_text(s,encoding="utf-8")
 
 def _lxc_grid_cell_text(self,value):
