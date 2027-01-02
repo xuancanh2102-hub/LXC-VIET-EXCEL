@@ -41,12 +41,16 @@ class WorksheetLayoutVisibilityTests(unittest.TestCase):
         self.assertLess(status_pack.lineno, grid_pack.lineno,
                         "Status Bar must be packed before the expanding worksheet grid")
 
+        # The Canvas-grid patch packs the visible Status Label (not the
+        # obsolete status_frame container), then inserts the expanding grid
+        # immediately before it so the status bar remains at the bottom.
         status_args = {kw.arg: kw.value for kw in status_pack.keywords}
-        self.assertEqual(ast.literal_eval(status_args["side"]), "bottom")
         self.assertEqual(ast.literal_eval(status_args["fill"]), "x")
 
         grid_args = {kw.arg: kw.value for kw in grid_pack.keywords}
         self.assertTrue(ast.literal_eval(grid_args["expand"]))
+        self.assertEqual(grid_args["before"].attr, "status",
+                         "Expanding worksheet grid must be inserted before Status Bar")
 
     def test_grid_frame_has_only_one_initial_pack_call(self):
         self.assertEqual(len(self._widget_pack_calls(self.build_ui, "grid_frame")), 1)
