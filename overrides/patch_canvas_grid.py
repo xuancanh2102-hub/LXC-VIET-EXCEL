@@ -47,7 +47,7 @@ status_pack_nodes = [
 if len(status_pack_nodes) != 1:
     raise SystemExit(f"Expected one self.status.pack call, found {len(status_pack_nodes)}")
 # Remove the provisional insertion and reinsert it after self.status.pack.
-grid_line = re.compile(r'(?m)^[ \t]*self\.grid_frame\.pack\(fill="both",expand=True,before=self\.tabs\)[ \t]*\r?\n?')
+grid_line = re.compile(r'(?m)^[ \t]*self\.grid_frame\.pack\([^\n]*\)[ \t]*\r?\n?')
 s, removed = grid_line.subn("", s, count=1)
 if removed != 1:
     raise SystemExit("Cannot relocate the unique expanding grid pack call")
