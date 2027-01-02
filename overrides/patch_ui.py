@@ -130,7 +130,8 @@ replace_method("_build_ui","set_language",'''    def _build_ui(self):
         self.tree.tag_configure("header",background="#e3f0fb",foreground="#174a78",font=("Segoe UI",9,"bold"))
         self.tree.tag_configure("total",background="#e4f3e9",foreground="#17623c",font=("Segoe UI",10,"bold"))
         self.tabs=tk.Frame(main,bg="#edf4fb"); self.tabs.pack(fill="x")
-        self.status=ttk.Label(main,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x",side="bottom")
+        self.status_frame=ttk.Frame(main); self.status_frame.pack(fill="x",side="bottom")
+        self.status=ttk.Label(self.status_frame,text="Sẵn sàng     |     Zoom 100%",anchor="w",padding=(8,6)); self.status.pack(fill="x")
         self.calc_host=ttk.Frame(main,relief="sunken")
 
     def _paint_banner(self,event=None):
