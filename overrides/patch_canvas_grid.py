@@ -22,7 +22,41 @@ indent, prefix, pack_call = status_match.groups()
 if "self.status_frame=" not in prefix or 'side="bottom"' not in pack_call:
     raise SystemExit("Status frame must be created and packed at the bottom before the grid is inserted")
 grid_pack = 'self.grid_frame.pack(fill="both",expand=True,before=self.tabs)'
-s = s[:status_match.end()] + "\n" + indent + grid_pack + s[status_match.end():]
+# Insert the expanding grid only after the visible Status Label has been packed.
+# This preserves the bottom status area before Tk allocates extra height to the grid.
+import ast
+layout_tree = ast.parse(s)
+layout_class = next((node for node in layout_tree.body
+                     if isinstance(node, ast.ClassDef) and node.name == "SpreadsheetApp"), None)
+if layout_class is None:
+    raise SystemExit("Cannot locate SpreadsheetApp while ordering status and grid")
+layout_builder = next((node for node in layout_class.body
+                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                       and node.name == "_build_ui"), None)
+if layout_builder is None:
+    raise SystemExit("Cannot locate _build_ui while ordering status and grid")
+status_pack_nodes = [
+    node for node in ast.walk(layout_builder)
+    if isinstance(node, ast.Call)
+    and isinstance(node.func, ast.Attribute) and node.func.attr == "pack"
+    and isinstance(node.func.value, ast.Attribute)
+    and isinstance(node.func.value.value, ast.Name)
+    and node.func.value.value.id == "self"
+    and node.func.value.attr == "status"
+]
+if len(status_pack_nodes) != 1:
+    raise SystemExit(f"Expected one self.status.pack call, found {len(status_pack_nodes)}")
+# Remove the provisional insertion and reinsert it after self.status.pack.
+grid_line = re.compile(r'(?m)^[ \\t]*self\\.grid_frame\\.pack\\(fill="both",expand=True,before=self\\.tabs\\)[ \\t]*\\r?\\n?')
+s, removed = grid_line.subn("", s, count=1)
+if removed != 1:
+    raise SystemExit("Cannot relocate the unique expanding grid pack call")
+lines = s.splitlines(keepends=True)
+insert_after = status_pack_nodes[0].end_lineno
+status_line = lines[insert_after - 1]
+line_indent = status_line[:len(status_line) - len(status_line.lstrip(" \\t"))]
+lines.insert(insert_after, line_indent + grid_pack + "\\n")
+s = "".join(lines)
 p.write_text(s,encoding="utf-8")
 
 def _lxc_grid_cell_text(self,value):
