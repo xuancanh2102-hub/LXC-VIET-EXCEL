@@ -6,7 +6,7 @@ s = p.read_text(encoding="utf-8")
 
 def fail(message):
     message = str(message)
-    Path("patch_experience_failure.txt").write_text(message + "\\n", encoding="utf-8")
+    Path("patch_experience_failure.txt").write_text(message + "\n", encoding="utf-8")
     print("PATCH_EXPERIENCE_DIAGNOSTIC: " + message, flush=True)
     raise SystemExit(message)
 
@@ -75,7 +75,7 @@ once('''        self.ribbon=ttk.Notebook(main); self.ribbon.pack(fill="x")
             ("A","Màu chữ",lambda:self.format_cell("font_color")),("Σ","Tự tính tổng",lambda:self._lxc_autosum_v048()),
             ("PDF","Xuất PDF",self.export_pdf)]
         for icon,label,callback in command_items:
-            button=tk.Button(self.command_bar,text=f"{icon}\\n{label}",command=callback,
+            button=tk.Button(self.command_bar,text=f"{icon}\n{label}",command=callback,
                 bg="#f5f8fc",fg="#244f76",activebackground="#dbeeff",activeforeground="#123d64",
                 relief="flat",bd=0,font=("Segoe UI",8,"bold" if icon in ("B","I","U","Σ") else "normal"),
                 padx=6,pady=3,cursor="hand2",takefocus=True)
@@ -218,5 +218,5 @@ else:
     except SyntaxError as exc:
         fail("Cannot locate SpreadsheetApp runtime insertion point: " + str(exc))
 
-s = s[:insert_at] + runtime + "\\n\\n" + s[insert_at:]
+s = s[:insert_at] + runtime + "\n\n" + s[insert_at:]
 p.write_text(s, encoding="utf-8")
